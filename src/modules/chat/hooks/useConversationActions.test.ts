@@ -11,7 +11,7 @@ import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import type { EditFiles, UiAttachment } from "@/modules/chat/types";
+import type { AddedFiles, EditFiles, UiAttachment } from "@/modules/chat/types";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
 const mockRetry = jest.fn<(id: MessageId, options?: RewriteOptions) => Promise<void>>();
@@ -374,37 +374,43 @@ describe("useConversationActions", () => {
   });
 
   describe("an edit with files added to it", () => {
-    const onStored = jest.fn<() => void>();
-    const added: EditFiles = { attachments: [NOTES], onStored };
-
-    it("sends them with an older turn once Delete Later Replies is chosen", () => {
-      const { result } = render();
-      act(() => result.current.rewrite.requestEdit(asMessageId(1), "reworded", added));
-      act(() => result.current.rewrite.confirmDeleteLater());
-      expect(mockEditAndResend).toHaveBeenCalledWith(asMessageId(1), "reworded", expect.objectContaining({ attachments: [NOTES] }));
-      expect(onStored).not.toHaveBeenCalled();
-      mockEditAndResend.mock.calls[0]?.[2]?.onStored();
-      expect(onStored).toHaveBeenCalledTimes(1);
+    let tray: readonly UiAttachment[] = [];
+    const added: AddedFiles = {
+      take: () => {
+        const taken = tray;
+        tray = [];
+        return taken;
+      },
+      giveBack: (files) => {
+        tray = [...files, ...tray];
+      },
+    };
+    beforeEach(() => {
+      tray = [NOTES];
     });
 
-    it("leaves them alone when the question is cancelled", () => {
+    it("sends them with an older turn once Delete Later Replies is chosen, and until then leaves them in the tray", () => {
       const { result } = render();
       act(() => result.current.rewrite.requestEdit(asMessageId(1), "reworded", added));
       act(() => result.current.rewrite.cancel());
-      expect(onStored).not.toHaveBeenCalled();
-      expect(mockEditAndResend).not.toHaveBeenCalled();
+      expect(tray).toEqual([NOTES]);
+      act(() => result.current.rewrite.requestEdit(asMessageId(1), "reworded", added));
+      act(() => result.current.rewrite.confirmDeleteLater());
+      expect(mockEditAndResend).toHaveBeenCalledWith(asMessageId(1), "reworded", expect.objectContaining({ attachments: [NOTES] }));
+      expect(tray).toEqual([]);
     });
 
-    it("hands them to the branch, and takes them out of the tray only once there is one", async () => {
+    it("hands them to the branch, and back to the tray when there is none", async () => {
       mockCreateFork.mockRejectedValueOnce(new Error("disk full"));
       const { result } = render();
       act(() => result.current.rewrite.requestEdit(asMessageId(1), "reworded", added));
       act(() => result.current.rewrite.confirmBranch());
+      expect(tray).toEqual([]);
       await flush();
-      expect(onStored).not.toHaveBeenCalled();
+      expect(tray).toEqual([NOTES]);
       act(() => lastToast().action?.onPress());
       await flush();
-      expect(onStored).toHaveBeenCalledTimes(1);
+      expect(tray).toEqual([]);
       expect(useBranchResumeStore.getState().pending).toEqual({ chatId: BRANCH, content: "reworded", attachments: [NOTES] });
     });
 
@@ -424,9 +430,22 @@ describe("useConversationActions", () => {
       });
       const { result } = render();
       act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded", added));
+      expect(tray).toEqual([]);
       await flush();
+      expect(tray).toEqual(isStored ? [] : [NOTES]);
       lastToast().action?.onPress();
       expect(mockEditAndResend.mock.calls[1]?.[2]?.attachments).toEqual(isStored ? undefined : [NOTES]);
+      expect(tray).toEqual([]);
+    });
+
+    it("Try Again leaves out a file sent or removed since", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("offline"));
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded", added));
+      await flush();
+      tray = [];
+      lastToast().action?.onPress();
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
     });
   });
 

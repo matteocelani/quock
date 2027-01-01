@@ -1,11 +1,12 @@
-// The composer's tray while a message is edited: only what was added to that message. The draft's own files wait with the
-// draft's words, and the files the message already has count towards what it may carry.
+// What the composer's tray holds: the draft's files, or while a message is edited the list of what was added to it. The
+// two are apart, so an edit neither shows nor counts the draft's own files.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
+import { type AttachmentDraft, useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -13,7 +14,8 @@ interface UseEditTrayArgs {
   chatId: ChatId;
   editingId: MessageId | null;
   attachments: UiAttachment[];
-  onAttach: (file: UiAttachment) => boolean;
+  onAttach: AttachmentDraft["add"];
+  onRemoveAttachment: (id: string) => void;
 }
 
 export interface EditTray {
@@ -22,41 +24,56 @@ export interface EditTray {
   keptBytes: number;
   // The tray and the edited message's own files together.
   count: number;
-  // `onAttach`, refusing what would take the edited message past its limit.
   attach: (file: UiAttachment) => boolean;
+  remove: (id: string) => void;
+  // Hands over the files of an edit on its way, or of one that failed and waits in the draft. What is gone stays gone.
+  take: (ids: ReadonlySet<string>) => UiAttachment[];
 }
 
-interface Aside {
-  isEditing: boolean;
-  ids: ReadonlySet<string>;
-}
-
-export function useEditTray({ chatId, editingId, attachments, onAttach }: UseEditTrayArgs): EditTray {
+export function useEditTray({ chatId, editingId, attachments, onAttach, onRemoveAttachment }: UseEditTrayArgs): EditTray {
   const queryClient = useQueryClient();
-  const isEditing = editingId !== null;
-  const [aside, setAside] = useState<Aside>({ isEditing: false, ids: new Set() });
-  // Set while rendering: a frame later, the draft's files would have stood in the edit.
-  if (aside.isEditing !== isEditing) {
-    setAside({ isEditing, ids: new Set(isEditing ? attachments.map(({ id }) => id) : []) });
-  }
-  const tray = useMemo(() => (isEditing ? attachments.filter(({ id }) => !aside.ids.has(id)) : attachments), [aside, attachments, isEditing]);
   // Read once: a message's files do not change while it is edited, and following the cache would follow every step of a reply.
   const kept = useMemo(() => {
     if (editingId === null) return [];
     const rows = queryClient.getQueryData<UseChatData>(queryKeys.chat(chatId))?.attachmentsByMessage.get(editingId) ?? [];
     return rows.filter(({ derivedFrom }) => derivedFrom === null);
   }, [chatId, editingId, queryClient]);
-  const count = tray.length + kept.length;
-  // Counted here and not from a render: two drops in a row are both read before the first one shows.
-  const countRef = useRef<number>(count);
-  countRef.current = count;
-  const attach = useCallback(
-    (file: UiAttachment): boolean => {
-      if (countRef.current >= ATTACHMENT_SELECTION_LIMIT || !onAttach(file)) return false;
-      countRef.current += 1;
-      return true;
-    },
-    [onAttach],
-  );
-  return { tray, keptBytes: kept.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0), count, attach };
+  const added = useAttachmentDraft(ATTACHMENT_SELECTION_LIMIT - kept.length);
+  const isEditing = editingId !== null;
+  const tray = isEditing ? added.attachments : attachments;
+  const latest = { chatId, editingId, attachments, added, onAttach, onRemoveAttachment };
+  const latestRef = useRef(latest);
+  const takenRef = useRef<Set<string>>(new Set());
+  const editedRef = useRef({ chatId, editingId });
+  // An edit left unsent, for another message or for none, gives what was added to it to the draft. Before the paint, or it
+  // would show for a frame under the next message.
+  useLayoutEffect(() => {
+    latestRef.current = latest;
+    const left = editedRef.current;
+    if (left.editingId === editingId && left.chatId === chatId) return;
+    editedRef.current = { chatId, editingId };
+    for (const file of added.attachments) {
+      added.remove(file.id);
+      if (left.chatId === chatId && !takenRef.current.has(file.id)) onAttach(file, true);
+    }
+  });
+  const take = useCallback((ids: ReadonlySet<string>): UiAttachment[] => {
+    const { attachments: draft, added: edit, onRemoveAttachment: removeFromDraft } = latestRef.current;
+    const fromEdit = edit.attachments.filter(({ id }) => ids.has(id));
+    const fromDraft = draft.filter(({ id }) => ids.has(id));
+    fromEdit.forEach(({ id }) => {
+      takenRef.current.add(id);
+      edit.remove(id);
+    });
+    fromDraft.forEach(({ id }) => removeFromDraft(id));
+    return [...fromEdit, ...fromDraft];
+  }, []);
+  return {
+    tray,
+    keptBytes: kept.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0),
+    count: tray.length + kept.length,
+    attach: isEditing ? added.add : onAttach,
+    remove: isEditing ? added.remove : onRemoveAttachment,
+    take,
+  };
 }

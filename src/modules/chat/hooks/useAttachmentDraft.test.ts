@@ -47,6 +47,7 @@ function useComposer(): { draft: ReturnType<typeof useAttachmentDraft>; composer
     isWebSearchOn: false,
     onEditSend: jest.fn(),
     onClearAttachments: draft.clear,
+    onTakeAttachments: () => [],
   });
   return { draft, composer };
 }

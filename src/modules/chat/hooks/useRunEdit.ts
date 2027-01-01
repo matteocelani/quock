@@ -8,7 +8,7 @@ import type { MessageId } from "@/lib/types/ids";
 import type { UseSendMessageResult } from "@/modules/chat/hooks/useSendMessage";
 import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import type { EditFiles } from "@/modules/chat/types";
+import type { AddedFiles, UiAttachment } from "@/modules/chat/types";
 
 interface UseRunEditArgs extends Pick<UseSendMessageResult, "abort" | "editAndResend"> {
   isStreaming: boolean;
@@ -16,48 +16,49 @@ interface UseRunEditArgs extends Pick<UseSendMessageResult, "abort" | "editAndRe
   isBusy: () => boolean;
 }
 
-type RunEdit = (userMessageId: MessageId, newContent: string, files?: EditFiles) => void;
+type RunEdit = (userMessageId: MessageId, newContent: string, added?: AddedFiles) => void;
 
 export function useRunEdit({ abort, editAndResend, isStreaming, isBusy }: UseRunEditArgs): RunEdit {
   const toast = useToast();
   const stopEdit = useEditMessageStore((st) => st.stopEdit);
   return useCallback(
-    (userMessageId, newContent, files): void => {
+    (userMessageId, newContent, added): void => {
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
       if (isBusy()) return;
+      const resend = (attachments: readonly UiAttachment[]): Promise<void> => {
+        if (attachments.length === 0) return editAndResend(userMessageId, newContent);
+        // No tray holds the files now, so a sweep waits until the rows name them or the tray has them back.
+        let isStored = false;
+        let endHold = (): void => undefined;
+        const stored = new Promise<void>((resolve) => {
+          endHold = resolve;
+        });
+        const onStored = (): void => {
+          isStored = true;
+          endHold();
+        };
+        const sending = editAndResend(userMessageId, newContent, { attachments, onStored }).catch((err: unknown) => {
+          if (!isStored) added?.giveBack(attachments);
+          throw err;
+        });
+        void keepFilesWhile(Promise.race([stored, sending]));
+        return sending;
+      };
+      // Taken while the edit is still on: ending it gives the draft what is left in its tray.
+      const attachments = added?.take() ?? [];
       // The edit leaves the composer only now: an older turn asked first, and a refused send keeps it in the field.
       stopEdit();
       // Editing mid-stream means "abandon this answer and re-ask". The pipeline's teardown is ownership-gated, so the
       // aborted stream can't tear down the fresh one that replaces it.
       if (isStreaming) abort();
-      // Once the message has its files, Try Again must not give them to it a second time.
-      let unstored = files;
-      const resend = (): Promise<void> => {
-        if (unstored === undefined) return editAndResend(userMessageId, newContent);
-        const { attachments, onStored } = unstored;
-        // Leaving the chat drops the tiles, so their files are held until the rows name them.
-        let endHold = (): void => undefined;
-        const isStored = new Promise<void>((resolve) => {
-          endHold = resolve;
-        });
-        const sending = editAndResend(userMessageId, newContent, {
-          attachments,
-          onStored: () => {
-            unstored = undefined;
-            onStored();
-            endHold();
-          },
-        });
-        void keepFilesWhile(Promise.race([isStored, sending]));
-        return sending;
-      };
-      void resend().catch((err: unknown) => {
+      void resend(attachments).catch((err: unknown) => {
         console.warn("useRunEdit: editAndResend failed", err);
         if (isSaidOnReply(err)) return; // The reply's own card says so.
         toast(
           editFailedToast((): void => {
-            // A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
-            void resend().catch((again: unknown) => console.warn("useRunEdit: Try Again failed", again));
+            // Only the files still waiting: one removed or sent since is not sent again. A Try Again that fails again has
+            // nothing new to say, so it only leaves a trace in the log.
+            void resend(added?.take() ?? []).catch((again: unknown) => console.warn("useRunEdit: Try Again failed", again));
           }),
         );
       });

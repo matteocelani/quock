@@ -17,6 +17,7 @@ import {
   retryFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -35,11 +36,13 @@ import {
 } from "@/modules/chat/hooks/useSendMessage";
 import { resolveExcerpt } from "@/modules/chat/lib/excerptSelection";
 import { excerptPrompt } from "@/modules/chat/lib/selectionPrompts";
+import { addedFiles } from "@/modules/chat/lib/trayFiles";
 import { continueFailedToast } from "@/modules/chat/lib/sendNotices";
+import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
-import type { EditFiles } from "@/modules/chat/types";
+import type { AddedFiles } from "@/modules/chat/types";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 
 // A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
@@ -126,18 +129,18 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   );
   // `resumeContent` is what the new chat sends on arrival ("Retry in a Branch", "Send in a Branch"). Try Again re-runs
   // the same branch; the ref is set once the callback exists. Returns whether the branch started.
-  const runBranchRef = useRef<(id: MessageId, resume: string | null, files?: EditFiles) => boolean>(() => false);
+  const runBranchRef = useRef<(id: MessageId, resume: string | null, added?: AddedFiles) => boolean>(() => false);
   const runBranch = useCallback(
-    (upToMessageId: MessageId, resumeContent: string | null = null, files?: EditFiles): boolean => {
+    (upToMessageId: MessageId, resumeContent: string | null = null, added?: AddedFiles): boolean => {
       if (isBusy()) return false;
       beginRewrite("fork", chatId);
-      createFork({ sourceId: chatId, upToMessageId })
+      let attachments = added?.take() ?? [];
+      const branching = createFork({ sourceId: chatId, upToMessageId })
         .then((branch) => {
           if (activeChatIdRef.current === chatId) {
             if (resumeContent !== null) {
-              setBranchResume({ chatId: branch.id, content: resumeContent, ...(files && { attachments: files.attachments }) });
-              // Only now: a branch that fails leaves the added files in the tray.
-              files?.onStored();
+              setBranchResume({ chatId: branch.id, content: resumeContent, ...(attachments.length > 0 && { attachments }) });
+              attachments = [];
             }
             // design: 20-conversation.html#Conversation · branch
             router.replace(`/c/${branch.id}`);
@@ -148,11 +151,14 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         })
         .catch((err: unknown) => {
           console.warn("useConversationActions: branch failed", err);
-          toast(branchFailedToast((): void => void runBranchRef.current(upToMessageId, resumeContent, files)));
+          toast(branchFailedToast((): void => void runBranchRef.current(upToMessageId, resumeContent, added)));
         })
         .finally(() => {
+          // No branch to send them in: they wait in the draft of this chat.
+          added?.giveBack(attachments);
           endRewrite("fork", chatId);
         });
+      void keepFilesWhile(branching);
       return true;
     },
     [beginRewrite, chatId, createFork, endRewrite, isBusy, router, setBranchResume, toast],
@@ -271,7 +277,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     if (resume === null) return;
     // A cloud model picked in place of the removed local one: picking it is not sending the chat to it.
     if (lostLocalModelRef.current === chatId && !sendModel.isOnDevice) return;
-    runEdit(lastMessage.id, resume.content, resume.attachments && { attachments: resume.attachments, onStored: () => undefined });
+    runEdit(lastMessage.id, resume.content, resume.attachments && addedFiles(chatId, IS_MAC_BUILD ? chatId : undefined, resume.attachments, false));
   }, [chatId, lastMessage, removedName, runEdit, sendModel, takeBranchResume]);
   return {
     isStreaming,

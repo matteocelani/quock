@@ -16,6 +16,8 @@ interface ComposerSender {
   // On the Mac, the draft it shows: every new chat shares one, whatever its id.
   draftKey?: string | undefined;
   send: () => void;
+  // Takes these files out of its tray, those that are still in it.
+  take: (ids: ReadonlySet<string>) => UiAttachment[];
 }
 
 interface ComposerRestoreState {

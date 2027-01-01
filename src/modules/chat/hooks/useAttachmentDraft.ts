@@ -14,14 +14,15 @@ import type { UiAttachment } from "@/modules/chat/types";
 
 export interface AttachmentDraft {
   attachments: UiAttachment[];
-  // False when the draft is already full, so that whoever brings a file can say so.
-  add: (file: UiAttachment) => boolean;
+  // False when the draft is already full, so that whoever brings a file can say so. One that comes back, from a failed
+  // send or an edit left, always finds its place.
+  add: (file: UiAttachment, isReturning?: boolean) => boolean;
   // By stable id, not index: idempotent against a double-fired tap and immune to a stale index after a re-render.
   remove: (id: string) => void;
   clear: () => void;
 }
 
-export function useAttachmentDraft(): AttachmentDraft {
+export function useAttachmentDraft(limit: number = ATTACHMENT_SELECTION_LIMIT): AttachmentDraft {
   const toast = useToast();
   const { attachments: files } = useDb();
   const [attachments, setAttachments] = useState<UiAttachment[]>([]);
@@ -74,15 +75,16 @@ export function useAttachmentDraft(): AttachmentDraft {
     [hold, toast],
   );
   const add = useCallback(
-    (file: UiAttachment): boolean => {
+    (file: UiAttachment, isReturning = false): boolean => {
       // Counted here and not from a render: two drops in a row are both read before the first one shows.
-      if (heldIdsRef.current.size >= ATTACHMENT_SELECTION_LIMIT) return false;
+      if (!isReturning && heldIdsRef.current.size >= limit) return false;
+      cancelledRef.current.delete(file.id);
       hold(file);
       setAttachments((prev) => [...prev, file]);
       if (file.status === "preparing") void keepFilesWhile(prepare(file));
       return true;
     },
-    [hold, prepare],
+    [hold, limit, prepare],
   );
   const remove = useCallback((id: string): void => {
     cancelledRef.current.add(id);

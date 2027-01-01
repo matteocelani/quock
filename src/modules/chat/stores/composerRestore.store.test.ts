@@ -17,7 +17,7 @@ describe("composerRestore store", () => {
   it("sends again only through the composer of the same chat", () => {
     const store = useComposerRestoreStore.getState();
     const send = jest.fn();
-    const unregister = store.registerSender({ chatId: asChatId("a"), send });
+    const unregister = store.registerSender({ chatId: asChatId("a"), send, take: () => [] });
     store.sendAgain(asChatId("b"));
     expect(send).not.toHaveBeenCalled();
     store.sendAgain(asChatId("a"));
