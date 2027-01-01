@@ -16,8 +16,9 @@ import { MacComposerNotice } from "@/components/mac/MacComposerNotice";
 import { MacIconButton } from "@/components/mac/MacIconButton";
 import { MacJumpButton } from "@/components/mac/MacJumpButton";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
+import { moveTab } from "@/components/mac/tabOrder";
 import { threadKeyCommand } from "@/components/mac/thread/useThreadKeys";
-import { isTypedTab } from "@/components/mac/typedTab";
+import { useTabStop } from "@/components/mac/useTabStop";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
@@ -30,7 +31,6 @@ import { MacKeys, type MacKey } from "@/lib/mac/MacKeys";
 import { useMacTextScale } from "@/lib/stores/macPrefs.store";
 import { isMainHeld, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
-import { useShellStore } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useAttachFiles } from "@/modules/chat/hooks/useAttachFiles";
@@ -42,9 +42,9 @@ import { useChatModel } from "@/modules/models/hooks/useChatModel";
 
 const CARD = macComposer;
 // Page Up and Page Down move the thread even from here, as in Messages.
-const PAGE_KEYS: readonly MacKey[] = ["pageUp", "pageDown"];
-const EDIT_KEYS: readonly MacKey[] = ["escape", ...PAGE_KEYS];
-const EMPTY_KEYS: readonly MacKey[] = ["up", ...PAGE_KEYS];
+const TEXT_KEYS: readonly MacKey[] = ["pageUp", "pageDown", "tab", "shiftTab"];
+const EDIT_KEYS: readonly MacKey[] = ["escape", ...TEXT_KEYS];
+const EMPTY_KEYS: readonly MacKey[] = ["up", ...TEXT_KEYS];
 
 export interface MacComposerViewProps extends ComposerViewProps {
   chatId: ChatId;
@@ -126,11 +126,7 @@ export function MacComposerView({
     onChangeText(text + typedText);
     takeTypedText();
   }, [onChangeText, takeTypedText, text, typedText]);
-  const focusChatSearch = useShellStore((s) => s.focusChatSearch);
-  const changeText = (next: string): void => {
-    if (!isTypedTab(text, next)) onChangeText(next);
-    else if (!sidebar.isHidden) focusChatSearch();
-  };
+  useTabStop("composer", takeFocus);
   const setComposerTop = useMacWindowStore((s) => s.setComposerTop);
   const setOverThread = useMacWindowStore((s) => s.setOverThread);
   const [dockTop, setDockTop] = useState<number>(0);
@@ -156,13 +152,14 @@ export function MacComposerView({
   const handleKey = (key: MacKey): void => {
     if (key === "escape") onStopEdit();
     else if (key === "up") runMacCommand("editLast");
+    else if (key === "tab" || key === "shiftTab") moveTab("composer", key === "shiftTab");
     else runMacCommand(threadKeyCommand(key));
   };
   const fontSize = Math.round(CARD.text.fontSize * scale);
   const lineHeight = Math.round(CARD.text.lineHeight * scale);
   const sink = CARD.text.sink * scale;
   const modelName = model?.name ?? (sendBlock?.reason === "modelMissing" ? null : pinnedName) ?? null;
-  const keys = isEditing ? EDIT_KEYS : text === "" ? EMPTY_KEYS : PAGE_KEYS;
+  const keys = isEditing ? EDIT_KEYS : text === "" ? EMPTY_KEYS : TEXT_KEYS;
   return (
     <>
       <ScrollEdgeBlur
@@ -218,7 +215,7 @@ export function MacComposerView({
                   <TextField
                     value={text}
                     focusSignal={focusSignal + ownSignal}
-                    onChangeText={changeText}
+                    onChangeText={onChangeText}
                     onSubmit={onSubmit}
                     onFocus={(): void => onFieldFocusChange?.(true)}
                     onBlur={(): void => onFieldFocusChange?.(false)}

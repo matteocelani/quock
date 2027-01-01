@@ -12,8 +12,10 @@ import { MacSidebarChatRow, type ChatRowCommand } from "@/components/mac/MacSide
 import { MacSidebarEmpty } from "@/components/mac/MacSidebarEmpty";
 import { MacRenameRow } from "@/components/mac/MacSidebarRow";
 import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
+import { moveTab } from "@/components/mac/tabOrder";
 import { useSidebarRename } from "@/components/mac/useSidebarRename";
 import { useRestingRow } from "@/components/mac/useRestingRow";
+import { useTabStop } from "@/components/mac/useTabStop";
 import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
 import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
@@ -32,8 +34,8 @@ import type { SearchHitTarget } from "@/modules/chat/types";
 import { useDevice } from "@/lib/device/DeviceProvider";
 
 const KEEP_NOTHING_IN_PLACE = { disabled: true } as const;
-const LIST_KEYS: readonly MacKey[] = ["up", "down", "return", "delete", "right", "escape"];
-const SEARCH_KEYS: readonly MacKey[] = ["down", "escape"];
+const LIST_KEYS: readonly MacKey[] = ["up", "down", "return", "delete", "right", "escape", "tab", "shiftTab"];
+const SEARCH_KEYS: readonly MacKey[] = ["down", "escape", "tab", "shiftTab"];
 const EMPTY_MENU: readonly MacMenuItem[] = [{ id: "newChat", title: "New Chat" }];
 const SEARCH = macSidebar.search;
 // MacKeys and MacControl are native views, which take no classes.
@@ -95,9 +97,12 @@ export function MacSidebar({
     onClearSearch: clearSearch,
   });
   const searchSignal = useShellStore((s) => s.chatSearchFocusSignal);
+  const focusSearch = useCallback((): void => searchRef.current?.focus(), []);
   useEffect(() => {
-    if (searchSignal > 0) searchRef.current?.focus();
-  }, [searchSignal]);
+    if (searchSignal > 0) focusSearch();
+  }, [focusSearch, searchSignal]);
+  useTabStop("chatSearch", focusSearch);
+  useTabStop("chatList", useCallback((): void => listRef.current?.focus(), []), items.length > 0);
   const openItem = useCallback(
     (chat: ChatSummary, hit: SearchHit | null, isQuiet: boolean): void => {
       const messageId = hit?.messageId ?? null;
@@ -133,6 +138,12 @@ export function MacSidebar({
     resting.wait(item, () => openItem(item.chat, item.hit, true));
   };
   const handleListKey = (key: MacKey): void => {
+    if (key === "tab" || key === "shiftTab") {
+      const rested = resting.stop();
+      if (rested !== null) openItem(rested.chat, rested.hit, true);
+      moveTab("chatList", key === "shiftTab");
+      return;
+    }
     if (key === "up" || key === "down") {
       moveTo(stepItem(items, selectedKey, key === "down" ? 1 : -1));
       return;
@@ -173,7 +184,8 @@ export function MacSidebar({
     if (key === "down") {
       listRef.current?.focus();
       moveTo(stepItem(items, null, 1));
-    } else if (query.length > 0) setQuery("");
+    } else if (key === "tab" || key === "shiftTab") moveTab("chatSearch", key === "shiftTab");
+    else if (query.length > 0) setQuery("");
     else focusComposer();
   };
   const noteListFocus = (isFocused: boolean): void => {

@@ -5,7 +5,7 @@ import { requireNativeView, requireOptionalNativeModule } from "expo";
 import React from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 
-export type MacKey = "up" | "down" | "left" | "right" | "escape" | "return" | "delete" | "space" | "shiftSpace" | "pageUp" | "pageDown" | "home" | "end";
+export type MacKey = "up" | "down" | "left" | "right" | "escape" | "return" | "delete" | "space" | "shiftSpace" | "pageUp" | "pageDown" | "home" | "end" | "tab" | "shiftTab";
 
 interface NativeMacKeysRef {
   focus: () => Promise<void>;

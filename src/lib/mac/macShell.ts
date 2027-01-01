@@ -69,6 +69,7 @@ interface NativeMacShell {
   // Added after the first builds: an older native build has none.
   physicalMemory?: () => number;
   isFront?: () => boolean;
+  isKeyboardNavigationOn?: () => boolean;
   share?: (text: string | null, url: string | null) => void;
   addListener: <K extends keyof MacShellEvents>(
     event: K,
@@ -109,6 +110,8 @@ export const macShell = {
   accentColors: (): Promise<MacAccent | null> => native?.accentColors() ?? Promise.resolve(null),
   // Bytes of memory in this Mac, or null where the native side does not say.
   physicalMemory: (): number | null => native?.physicalMemory?.() ?? null,
+  // Whether Tab goes to every control, which the person decides in System Settings › Keyboard.
+  isKeyboardNavigationOn: (): boolean => native?.isKeyboardNavigationOn?.() ?? false,
   isFront: (): boolean => native?.isFront?.() ?? true,
 } as const;
 
