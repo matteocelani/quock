@@ -4,7 +4,7 @@
     <title>Menus</title>
   </head>
   <body>
-    <!-- File and Edit, both open so they can be read; on the Mac one opens at a time. What the system already has stays the system's: Close Window ends File, and its whole Edit menu stands above Quock's three commands. A command that cannot run now is dimmed, never removed, so the menus keep their shape: here nothing was typed or deleted. -->
+    <!-- File and Edit, both open so they can be read; on the Mac one opens at a time. What the system already has stays the system's: Close and Close All end File, and Quock's three commands stand in Edit after its text commands, before AutoFill, Dictation and Emoji. A command that cannot run now is dimmed, never removed, so the menus keep their shape: here nothing was typed or deleted. -->
     <section class="screen q qm" id="Mac · Menu bar · File and Edit" style="width: 1440px; height: 900px; overflow: hidden">
       <div class="qm-desktop" id="Desktop"></div>
       <kit-mac-window style="left: 180px; top: 70px; width: 1080px; height: 760px">
@@ -27,7 +27,7 @@
           <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
         </div>
       </kit-mac-window>
-      <kit-mac-menu style="left: 72px; top: 26px; width: 230px">
+      <kit-mac-menu style="left: 72px; top: 26px; width: 222px">
         <kit-mac-menu-item label="New Chat" key="⌘N" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Attach Files…" key="⇧⌘A" column="none"></kit-mac-menu-item>
@@ -35,9 +35,10 @@
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Share Chat…" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
-        <kit-mac-menu-item label="Close Window" key="⌘W" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Close" key="⌘W" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Close All" key="⌥⌘W" column="none"></kit-mac-menu-item>
       </kit-mac-menu>
-      <kit-mac-menu style="left: 314px; top: 26px; width: 250px">
+      <kit-mac-menu style="left: 314px; top: 26px; width: 262px">
         <kit-mac-menu-item label="Undo" key="⌘Z" state="off" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Redo" key="⇧⌘Z" state="off" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
@@ -48,18 +49,19 @@
         <kit-mac-menu-item label="Delete" state="off" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Select All" key="⌘A" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Writing Tools" submenu="true" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Spelling and Grammar" submenu="true" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Substitutions" submenu="true" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Transformations" submenu="true" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Speech" submenu="true" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
-        <kit-mac-menu-item label="Writing Tools" submenu="true" column="none"></kit-mac-menu-item>
-        <kit-mac-menu-item label="Start Dictation…" column="none"></kit-mac-menu-item>
-        <kit-mac-menu-item label="Emoji &amp; Symbols" key="⌃⌘Space" column="none"></kit-mac-menu-item>
-        <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Undo Delete Chat" state="off" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Copy Last Reply" key="⇧⌘C" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Search Chats" key="⌘F" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="AutoFill" submenu="true" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Start Dictation…" key="🎤" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Emoji &amp; Symbols" key="⌃⌘Space" column="none"></kit-mac-menu-item>
       </kit-mac-menu>
       <kit-mac-menubar open="File|Edit"></kit-mac-menubar>
     </section>
@@ -86,16 +88,15 @@
           <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
         </div>
       </kit-mac-window>
-      <kit-mac-menu style="left: 158px; top: 26px; width: 220px">
+      <kit-mac-menu style="left: 158px; top: 26px; width: 204px">
         <kit-mac-menu-item label="Actual Size" key="⌘0" state="off" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Bigger" key="⌘+" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Smaller" key="⌘−" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Hide Sidebar" key="⌃⌘S" column="none"></kit-mac-menu-item>
-        <kit-mac-menu-rule></kit-mac-menu-rule>
-        <kit-mac-menu-item label="Enter Full Screen" key="⌃⌘F" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Enter Full Screen" key="🌐F" column="none"></kit-mac-menu-item>
       </kit-mac-menu>
-      <kit-mac-menu style="left: 390px; top: 26px; width: 250px">
+      <kit-mac-menu style="left: 390px; top: 26px; width: 244px">
         <kit-mac-menu-item label="Stop" key="⌘." state="off" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Retry Last Reply" key="⌘R" column="none"></kit-mac-menu-item>
@@ -162,8 +163,8 @@
         <kit-mac-menu-item label="Download a Model…"></kit-mac-menu-item>
         <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
       </kit-mac-menu>
-      <kit-mac-menu style="left: 528px; top: 26px; width: 210px">
-        <div style="padding: 3px 4px 6px"><div class="qm-field" id="Help search" style="height: 24px; border-radius: 999px"><div style="color: var(--q-label-2)"><i data-lucide="search" data-size="13" data-stroke="2.2"></i></div><span class="text-label-secondary">Search</span></div></div>
+      <kit-mac-menu style="left: 528px; top: 26px; width: 190px">
+        <div style="padding: 3px 4px 6px"><div class="qm-field" id="Help search" style="height: 24px; border-radius: 999px"><div style="color: var(--q-label-2)"><i data-lucide="search" data-size="13" data-stroke="2.2"></i></div><span class="q-placeholder">Search</span></div></div>
         <kit-mac-menu-item label="Quock Help" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Quock on GitHub" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
@@ -175,7 +176,7 @@
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Ollama Channels" submenu="true" state="on" column="none"></kit-mac-menu-item>
       </kit-mac-menu>
-      <kit-mac-menu style="left: 734px; top: 236px; width: 130px">
+      <kit-mac-menu style="left: 714px; top: 236px; width: 92px">
         <kit-mac-menu-item label="GitHub" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="Discord" column="none"></kit-mac-menu-item>
         <kit-mac-menu-item label="X" column="none"></kit-mac-menu-item>
@@ -183,7 +184,7 @@
       </kit-mac-menu>
       <kit-mac-menubar open="Model|Help"></kit-mac-menubar>
     </section>
-    <!-- Window, with the Models window in front of the chat. What comes first is the system’s; Quock adds its two windows at the end, each with its key and a check on the one in front. ⌘1 opens the chat window again after it was closed, ⌘2 opens Models or brings it forward. While Models is in front, ⌘F goes to its filter and the commands that need a chat are dimmed; ⌘N still starts one, in the chat window. -->
+    <!-- Window, with the Models window in front of the chat. What comes first is the system’s; Quock adds its two windows, each with its key and a check on the one in front, and the system lists the open ones by title under them. ⌘1 opens the chat window again after it was closed, ⌘2 opens Models or brings it forward. While Models is in front, ⌘F goes to its filter and the commands that need a chat are dimmed; ⌘N still starts one, in the chat window. -->
     <section class="screen q qm" id="Mac · Menu bar · Window" style="width: 1440px; height: 900px; overflow: hidden">
       <div class="qm-desktop" id="Desktop"></div>
       <kit-mac-window controls="off" style="left: 180px; top: 70px; width: 1080px; height: 760px">
@@ -219,7 +220,7 @@
           <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
         </div>
       </kit-mac-window>
-      <kit-mac-menu style="left: 313px; top: 26px; width: 230px">
+      <kit-mac-menu style="left: 313px; top: 26px; width: 204px">
         <kit-mac-menu-item label="Minimize" key="⌘M"></kit-mac-menu-item>
         <kit-mac-menu-item label="Zoom"></kit-mac-menu-item>
         <kit-mac-menu-item label="Fill"></kit-mac-menu-item>
@@ -232,10 +233,13 @@
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Quock" key="⌘1"></kit-mac-menu-item>
         <kit-mac-menu-item label="Models" key="⌘2" check="true"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Ball and bat puzzle"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Models" check="true"></kit-mac-menu-item>
       </kit-mac-menu>
       <kit-mac-menubar open="Window"></kit-mac-menubar>
     </section>
-    <!-- A selection in a reply and the menu a right-click opens on it. The system's items come first and are the system's: Look Up, Translate, Copy, Share, Speech, Services. Quock adds two at the end, and both send the words at once, with the instruction from Settings › Text Actions. -->
+    <!-- A selection in a reply and the menu a right-click opens on it. The system's items come first and are the system's: Look Up, Translate, Copy, Share, Speech, Services. Quock adds two of its own above Services, and both send the words at once, with the instruction from Settings › Text Actions. -->
     <section class="screen screen-mac q qm" id="Mac · Overlays · selected text">
       <kit-mac-window>
         <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
@@ -258,25 +262,33 @@
             </div>
           </div>
           <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
-          <kit-mac-menu style="left: 620px; top: 202px; width: 236px">
-            <kit-mac-menu-item label="Look Up “The quick answer…”" column="none"></kit-mac-menu-item>
-            <kit-mac-menu-item label="Translate “The quick answer…”" column="none"></kit-mac-menu-item>
+          <kit-mac-menu style="left: 620px; top: 202px; width: 280px">
+            <kit-mac-menu-item label="Look Up “The quick answer…”" column="none" glyph="book-a"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Translate “The quick answer…”" column="none" glyph="languages"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Search With Google" column="none" glyph="search"></kit-mac-menu-item>
             <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Cut" column="none" glyph="scissors" state="off"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Copy" column="none" glyph="copy"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Paste" column="none" glyph="clipboard" state="off"></kit-mac-menu-item>
             <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Share…" column="none" glyph="share"></kit-mac-menu-item>
             <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Speech" submenu="true" column="none"></kit-mac-menu-item>
-            <kit-mac-menu-item label="Services" submenu="true" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Show Writing Tools" column="none" glyph="sparkles"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Proofread" column="none" glyph="text-search"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Rewrite" column="none" glyph="refresh-cw"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Speech" submenu="true" column="none" glyph="message-square-text"></kit-mac-menu-item>
             <kit-mac-menu-rule></kit-mac-menu-rule>
             <kit-mac-menu-item label="Deep Dive" column="none" state="on"></kit-mac-menu-item>
             <kit-mac-menu-item label="Search the Web" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Services" submenu="true" column="none" glyph="settings"></kit-mac-menu-item>
           </kit-mac-menu>
-          <kit-mac-pointer style="left: 724px; top: 401px"></kit-mac-pointer>
+          <kit-mac-pointer style="left: 724px; top: 534px"></kit-mac-pointer>
         </div>
       </kit-mac-window>
     </section>
-    <!-- Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Red is only for what erases. -->
+    <!-- Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Each is as wide as its longest item. macOS ends a link's menu with its own Services. What erases has no red: macOS gives its menus one ink. -->
     <section class="screen q qm" id="Mac · Overlays · context menus" style="width: 1280px; height: 800px">
       <div class="qm-board" id="Board">
         <span class="text-title-1 font-semibold" id="Title" style="padding: 76px 79px 32px">Context menus</span>
@@ -284,23 +296,23 @@
         <div id="Column" style="width: 240px; gap: 32px">
           <div id="Chat row" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Chat row</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Unpin when the chat is pinned</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 104px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Pin" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Rename" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
               <kit-mac-menu-rule></kit-mac-menu-rule>
-              <kit-mac-menu-item label="Delete Chat" state="danger" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Delete Chat" column="none"></kit-mac-menu-item>
             </kit-mac-menu>
           </div>
           <div id="Sidebar, empty area" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Sidebar, empty area</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 96px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="New Chat" column="none"></kit-mac-menu-item>
             </kit-mac-menu>
           </div>
           <div id="Your message" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Your message</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">On an older message, Edit asks first</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 80px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Edit" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
@@ -308,7 +320,7 @@
           </div>
           <div id="Composer chip" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Composer chip</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 104px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Quick Look" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Remove" column="none"></kit-mac-menu-item>
             </kit-mac-menu>
@@ -317,7 +329,7 @@
         <div id="Column" style="width: 240px; gap: 32px">
           <div id="Reply, no selection" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Reply, no selection</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">On an older reply, Retry asks first</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 80px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Retry" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Branch" column="none"></kit-mac-menu-item>
@@ -325,41 +337,51 @@
             </kit-mac-menu>
           </div>
           <div id="Selected text" style="gap: 8px">
-            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Selected text</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">The system's items, then Quock's two</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
-              <kit-mac-menu-item label="Look Up “The quick answer…”" column="none"></kit-mac-menu-item>
-              <kit-mac-menu-item label="Translate “The quick answer…”" column="none"></kit-mac-menu-item>
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Selected text</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Quock's two stand in the system's own menu</span></div>
+            <kit-mac-menu style="position: relative; width: 280px; box-shadow: var(--qm-tool-shadow)">
+              <kit-mac-menu-item label="Look Up “The quick answer…”" column="none" glyph="book-a"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Translate “The quick answer…”" column="none" glyph="languages"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Search With Google" column="none" glyph="search"></kit-mac-menu-item>
               <kit-mac-menu-rule></kit-mac-menu-rule>
-              <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Cut" column="none" glyph="scissors" state="off"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Copy" column="none" glyph="copy"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Paste" column="none" glyph="clipboard" state="off"></kit-mac-menu-item>
               <kit-mac-menu-rule></kit-mac-menu-rule>
-              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Share…" column="none" glyph="share"></kit-mac-menu-item>
               <kit-mac-menu-rule></kit-mac-menu-rule>
-              <kit-mac-menu-item label="Speech" submenu="true" column="none"></kit-mac-menu-item>
-              <kit-mac-menu-item label="Services" submenu="true" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Show Writing Tools" column="none" glyph="sparkles"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Proofread" column="none" glyph="text-search"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Rewrite" column="none" glyph="refresh-cw"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Speech" submenu="true" column="none" glyph="message-square-text"></kit-mac-menu-item>
               <kit-mac-menu-rule></kit-mac-menu-rule>
               <kit-mac-menu-item label="Deep Dive" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Search the Web" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Services" submenu="true" column="none" glyph="settings"></kit-mac-menu-item>
             </kit-mac-menu>
           </div>
         </div>
         <div id="Column" style="width: 240px; gap: 32px">
           <div id="Link, source" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Link, source</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 134px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Open Link" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Copy Link" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Services" submenu="true" column="none" glyph="settings"></kit-mac-menu-item>
             </kit-mac-menu>
           </div>
           <div id="Code block" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Code block</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 104px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Copy Code" column="none"></kit-mac-menu-item>
             </kit-mac-menu>
           </div>
           <div id="Image" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Image</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 136px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Quick Look" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Copy Image" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Save Image As…" column="none"></kit-mac-menu-item>
@@ -370,7 +392,7 @@
         <div id="Column" style="width: 240px; gap: 32px">
           <div id="Installed model" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Installed model</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Unload only while it is in memory</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 166px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Use in New Chat" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Set as Default" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Show Details" column="none"></kit-mac-menu-item>
@@ -379,12 +401,12 @@
               <kit-mac-menu-item label="Unload from Memory" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Update" column="none"></kit-mac-menu-item>
               <kit-mac-menu-rule></kit-mac-menu-rule>
-              <kit-mac-menu-item label="Delete…" state="danger" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Delete…" column="none"></kit-mac-menu-item>
             </kit-mac-menu>
           </div>
           <div id="Cloud model" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Cloud model</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 138px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Use in New Chat" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Set as Default" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Copy Name" column="none"></kit-mac-menu-item>
@@ -392,7 +414,7 @@
           </div>
           <div id="Download" style="gap: 8px">
             <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Download</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Resume when it is paused</span></div>
-            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+            <kit-mac-menu style="position: relative; width: 128px; box-shadow: var(--qm-tool-shadow)">
               <kit-mac-menu-item label="Pause" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Copy Name" column="none"></kit-mac-menu-item>
               <kit-mac-menu-item label="Stop Download" column="none"></kit-mac-menu-item>

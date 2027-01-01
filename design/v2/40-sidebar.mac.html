@@ -4,7 +4,7 @@
     <title>Sidebar</title>
   </head>
   <body>
-    <!-- Every state of a row at once. The list has the keyboard, so the open chat is filled with the accent and the composer has no caret. “Regex for invoice numbers” is answering, “Explain the CAP theorem” has a reply not read yet, and the pointer rests on “Budget spreadsheet formulas”: a wash, no buttons. Pinned chats have their own section instead of a mark. -->
+    <!-- Every state of a row at once. The list has the keyboard, so the open chat is filled with the accent and the composer has no caret. “Regex for invoice numbers” is answering, so it stands first in Today, “Explain the CAP theorem” has a reply not read yet, and the pointer rests on “Budget spreadsheet formulas”: a wash, no buttons. Pinned chats have their own section instead of a mark. -->
     <section class="screen screen-mac q qm" id="Mac · Sidebar · states">
       <kit-mac-window>
         <kit-mac-sidebar focus="Kyoto in April" answering="Regex for invoice numbers" unread="Explain the CAP theorem" hover="Budget spreadsheet formulas"></kit-mac-sidebar>
@@ -28,7 +28,7 @@
         <kit-mac-pointer style="left: 196px; top: 484px"></kit-mac-pointer>
       </kit-mac-window>
     </section>
-    <!-- A right-click on a chat that is not open: the system rings the row the menu belongs to, and the open chat stays selected. The menu has the app’s four actions for a chat. It shows no shortcuts, as context menus on the Mac do not; the Chat menu in the menu bar teaches them. -->
+    <!-- A right-click on a chat that is not open: the system rings the row the menu belongs to, and the open chat stays selected. The menu has the app’s four actions for a chat, without symbols or shortcuts, and Delete Chat is in the same ink as the rest, as macOS draws it; the Chat menu in the menu bar teaches the keys. -->
     <section class="screen screen-mac q qm" id="Mac · Sidebar · row menu">
       <kit-mac-window>
         <kit-mac-sidebar selected="Kyoto in April" target="Explain the CAP theorem"></kit-mac-sidebar>
@@ -49,14 +49,14 @@
           </div>
           <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
         </div>
-        <kit-mac-menu style="left: 152px; top: 344px; width: 168px">
-          <kit-mac-menu-item label="Pin" icon="pin" column="none"></kit-mac-menu-item>
-          <kit-mac-menu-item label="Rename" icon="pencil" column="none"></kit-mac-menu-item>
-          <kit-mac-menu-item label="Share…" icon="share" column="none"></kit-mac-menu-item>
+        <kit-mac-menu style="left: 129px; top: 336px; width: 104px">
+          <kit-mac-menu-item label="Pin" column="none"></kit-mac-menu-item>
+          <kit-mac-menu-item label="Rename" column="none"></kit-mac-menu-item>
+          <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
           <kit-mac-menu-rule></kit-mac-menu-rule>
-          <kit-mac-menu-item label="Delete Chat" icon="trash-2" state="danger" column="none"></kit-mac-menu-item>
+          <kit-mac-menu-item label="Delete Chat" column="none"></kit-mac-menu-item>
         </kit-mac-menu>
-        <kit-mac-pointer style="left: 148px; top: 338px"></kit-mac-pointer>
+        <kit-mac-pointer style="left: 128px; top: 335px"></kit-mac-pointer>
       </kit-mac-window>
     </section>
     <!-- Renaming in place, from Return, a second click on the open title, or the menu. The title becomes a field with the focus ring and all its words selected, and they do not move. Return saves, Esc cancels. The toolbar keeps the old title until it is saved. -->
@@ -89,10 +89,10 @@
           <kit-mac-section label="Titles"></kit-mac-section>
           <kit-mac-row title="Kyoto in April" state="selected"></kit-mac-row>
           <kit-mac-section label="In Messages"></kit-mac-section>
-          <kit-mac-row title="Weekly meal plan for two" snippet="…back from *Kyoto* on Sunday, so…"></kit-mac-row>
-          <kit-mac-row title="Notes for the team retro" snippet="…Mai joins from *Kyoto* at nine…"></kit-mac-row>
+          <kit-mac-row title="Weekly meal plan for two" snippet="…from *Kyoto* on Sunday, so soup…"></kit-mac-row>
+          <kit-mac-row title="Notes for the team retro" snippet="…from *Kyoto* at nine every…"></kit-mac-row>
           <kit-mac-row title="Names for a small bakery" snippet="…“Little *Kyoto*” sounds warm, but…"></kit-mac-row>
-          <kit-mac-row title="Reading list on typography" snippet="…a small press in *Kyoto* that prints…"></kit-mac-row>
+          <kit-mac-row title="Reading list on typography" snippet="…in *Kyoto* that prints one…"></kit-mac-row>
         </kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
@@ -156,14 +156,21 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- “Ball and bat puzzle” was open and has just been deleted. Its row is gone at once, without a question, and a new chat takes its place. The toast above the composer offers Undo for six seconds, as ⌘Z does; after that the deletion is final. -->
+    <!-- “Ball and bat puzzle” was open and has just been deleted. Its row is gone at once, without a question, and the next chat in the list opens in its place. The toast above the composer, in the middle of the page, offers Undo for six seconds, as Edit › Undo Delete Chat does; ⌘Z is left to the text. After that the deletion is final. -->
     <section class="screen screen-mac q qm" id="Mac · Sidebar · deleted with undo">
       <kit-mac-window>
-        <kit-mac-sidebar without="Ball and bat puzzle"></kit-mac-sidebar>
+        <kit-mac-sidebar without="Ball and bat puzzle" selected="Regex for invoice numbers"></kit-mac-sidebar>
         <div class="qm-content" id="Content">
-          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
-          <kit-mac-hero></kit-mac-hero>
-          <kit-mac-composer model="qwen3:4b" note="true" toast="Chat deleted" toast-action="Undo"></kit-mac-composer>
+          <kit-mac-toolbar title="Regex for invoice numbers"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A regex that finds invoice numbers like INV-2026-0042.</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <span>This one matches the prefix, a year and four digits, and nothing longer:</span>
+              <div class="qm-code" id="Code"><div class="qm-code-head" id="Code head"><span>regex</span></div><div class="qm-code-body"><span>\bINV-\d{4}-\d{4}\b</span></div></div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" toast="Chat deleted" toast-action="Undo"></kit-mac-composer>
         </div>
       </kit-mac-window>
     </section>
