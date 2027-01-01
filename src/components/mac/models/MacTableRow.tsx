@@ -55,6 +55,7 @@ export function MacTableRow({
 }: MacTableRowProps): React.ReactElement {
   const colors = useThemeColors();
   const [isHovered, onHoverChange] = useMacHover();
+  const [isMenuOpen, setMenuOpen] = React.useState<boolean>(false);
   const isFilled = isSelected && isFocused;
   const ink = isFilled ? colors.primaryForeground : undefined;
   const wash = isFilled
@@ -69,6 +70,7 @@ export function MacTableRow({
       contextMenu={menu}
       onItemPress={onItemPress}
       onHoverChange={onHoverChange}
+      onContextMenuChange={setMenuOpen}
       {...(tooltip !== undefined ? { tooltip } : {})}
     >
       <View className={clsx(wash)} style={{ height: macModelsTable.rowHeight, borderRadius: macModelsTable.radius }}>
@@ -96,6 +98,14 @@ export function MacTableRow({
               {...(ink === undefined ? {} : { color: ink })}
             />
           </View>
+        ) : null}
+        {/* Which row the menu is about, as the system rings it in its own lists. */}
+        {isMenuOpen ? (
+          <View
+            pointerEvents="none"
+            className="absolute inset-0 border-primary"
+            style={{ borderWidth: macModelsTable.targetRing, borderRadius: macModelsTable.radius }}
+          />
         ) : null}
       </View>
     </MacControl>

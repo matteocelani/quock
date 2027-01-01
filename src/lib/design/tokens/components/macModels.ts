@@ -1,6 +1,7 @@
 // Measures of the Mac's Models window and its download sheet (design/v2/mac.css). Imported directly, never through the
 // index: no other build carries them.
 
+import { macSidebar } from "@/lib/design/tokens/components/mac";
 import { iconSize, space } from "@/lib/design/tokens/foundation";
 
 // Clears the native toolbar, which lies over the page.
@@ -14,6 +15,8 @@ export const macModelsTable = {
   rowsTop: space[4],
   rowsBottom: space[8],
   radius: 6,
+  // The system's ring on the row its menu is about.
+  targetRing: macSidebar.row.targetRing,
   gap: space[6],
   nameGap: space[8],
   sortGlyph: 10,
