@@ -104,6 +104,14 @@ export function photoShareFailedToast(onTryAgain: () => void): ToastOptions {
   return systemFailedToast("Couldn't share the photo.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
 }
 
+export function photoCopyFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't copy the photo.", CLIPBOARD_UNAVAILABLE, onTryAgain);
+}
+
+export function photoSaveFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't save the photo.", "The save panel isn't available right now.", onTryAgain);
+}
+
 export function linkCopyFailedToast(onTryAgain: () => void): ToastOptions {
   return systemFailedToast("Couldn't copy the link.", CLIPBOARD_UNAVAILABLE, onTryAgain);
 }

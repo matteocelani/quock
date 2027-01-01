@@ -14,6 +14,10 @@ describe("describeOllama", () => {
     expect(describeOllama(FACTS, 1600)).toMatchObject({ status: "looking", changesAt: null });
   });
 
+  it("waits for nothing before a check starts, or every screen off the Mac would render on a timer", () => {
+    expect(describeOllama({ ...FACTS, checkingSince: null }, 1000)).toMatchObject({ status: "checking", changesAt: null });
+  });
+
   it("never says an Ollama it has seen is not installed", () => {
     const stopped = { ...FACTS, phase: "stopped" } as const;
     expect(describeOllama(stopped, 0).status).toBe("notInstalled");

@@ -45,6 +45,14 @@ function deriveKeypairFromSeed(seed: Uint8Array): Keypair {
   return { publicKey: pair.publicKey, secretKey: pair.secretKey };
 }
 
+// A keypair that lives in memory only, for a request that belongs to no account.
+export function createKeypair(): Keypair {
+  ensurePrng();
+  const seed = new Uint8Array(ED25519_SEED_BYTES);
+  Crypto.getRandomValues(seed);
+  return deriveKeypairFromSeed(seed);
+}
+
 // Returns the device's Ed25519 keypair. On first call generates a seed and persists it to SecureStore; subsequent calls reload the same identity.
 // In-flight de-dup: concurrent first-callers share ONE init so an empty SecureStore can't be raced into two seeds; cleared once settled, so a later signOut still re-reads fresh.
 let keypairInFlight: Promise<Keypair> | null = null;

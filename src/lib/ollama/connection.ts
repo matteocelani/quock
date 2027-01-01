@@ -87,9 +87,8 @@ async function probe(client: ApiClient): Promise<void> {
   // The address changed while this one was asked.
   if (client !== ollamaClient()) return;
   if (found.phase === "running") useOllamaPrefsStore.getState().noteSeen();
-  useOllamaStore
-    .getState()
-    .applyProbe({ phase: found.phase, version: found.version, ...(isCloudOff === null ? {} : { isCloudOff }) });
+  if (isCloudOff !== null) useOllamaPrefsStore.getState().setCloudOff(isCloudOff);
+  useOllamaStore.getState().applyProbe({ phase: found.phase, version: found.version });
 }
 
 let inFlight: { client: ApiClient; done: Promise<void> } | null = null;
