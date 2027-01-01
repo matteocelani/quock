@@ -6,6 +6,7 @@ import UIKit
 final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
   let onItemPress = EventDispatcher()
   let onHover = EventDispatcher()
+  let onContextMenu = EventDispatcher()
 
   private let button = UIButton(type: .custom)
   private var tip: UIToolTipInteraction?
@@ -73,5 +74,19 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       UIMenu(children: items.map { $0.action { self?.onItemPress(["id": $0]) } })
     }
+  }
+
+  func contextMenuInteraction(
+    _ interaction: UIContextMenuInteraction, willDisplayMenuFor configuration: UIContextMenuConfiguration,
+    animator: UIContextMenuInteractionAnimating?
+  ) {
+    onContextMenu(["isOpen": true])
+  }
+
+  func contextMenuInteraction(
+    _ interaction: UIContextMenuInteraction, willEndFor configuration: UIContextMenuConfiguration,
+    animator: UIContextMenuInteractionAnimating?
+  ) {
+    onContextMenu(["isOpen": false])
   }
 }
