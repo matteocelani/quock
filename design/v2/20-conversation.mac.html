@@ -41,5 +41,393 @@
         </div>
       </kit-mac-window>
     </section>
+    <!-- The same chat with the pointer on an earlier exchange: pointing at either half shows the actions of both, yours on the trailing edge and the reply's under its text. They come up in the gap that was already there, so no line moves. The pointed action takes a soft box, and its name arrives as a system tooltip. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · hover">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-turn" id="Turn · hovered">
+              <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+              <kit-mac-actions for="user"></kit-mac-actions>
+            </div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply" hover="Copy"></kit-mac-actions>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>Check it in Python</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 2s</span></div>
+              <span>Solve for the ball first, then add the dollar back:</span>
+              <div class="qm-code" id="Code block">
+                <div class="qm-code-head" id="Code head"><span>python</span></div>
+                <div class="qm-code-body" id="Code">
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">ball&nbsp;=&nbsp;(</span><span style="white-space: pre; color: var(--color-syntax-number)">1.10</span><span style="white-space: pre; color: var(--color-syntax-plain)">&nbsp;-&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span><span style="white-space: pre; color: var(--color-syntax-plain)">)&nbsp;/&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">2</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">bat&nbsp;=&nbsp;ball&nbsp;+&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-function)">print</span><span style="white-space: pre; color: var(--color-syntax-plain)">(</span><span style="white-space: pre; color: var(--color-syntax-string)">f"{ball:.2f}&nbsp;{bat:.2f}"</span><span style="white-space: pre; color: var(--color-syntax-plain)">)&nbsp;&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-comment)">#&nbsp;0.05&nbsp;1.05</span></div>
+                </div>
+              </div>
+              <span>It prints 0.05 and 1.05, which add up to $1.10.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+          <kit-mac-tooltip text="Copy" style="left: 204px; top: 343px"></kit-mac-tooltip>
+          <kit-mac-pointer style="left: 199px; top: 323px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Everything a reply can hold, in one: three heading levels (18, 16 and 14), a list with dots and one with numbers, maths set on its own centred line, a table as wide as its columns, a code block and a quote. The pointer is on the code, so its head shows Copy. The question has gone up under the toolbar. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · markdown">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Kepler's third law" newest="Kepler's third law"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Kepler's third law"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-reply" id="Reply · markdown">
+              <span class="qm-reply-h1" id="Heading 1">Kepler's third law</span>
+              <span>A planet's year depends only on how far it is from the Sun. Square the period and you get the cube of the distance:</span>
+              <span class="text-center" id="Maths" style="font-size: 16px; line-height: 24px"><span class="italic">T</span>² = <span class="italic">a</span>³</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1"><span class="italic">T</span> is the period, in years</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1"><span class="italic">a</span> is the distance, in astronomical units</span></div>
+              </div>
+              <span class="qm-reply-h2" id="Heading 2" style="margin-top: 4px">Checking it with real planets</span>
+              <div class="qm-cells" id="Table">
+                <div class="qm-cells-row qm-cells-head" id="Row"><div class="qm-cell"><span>Planet</span></div><div class="qm-cell"><span><span class="italic">a</span> (AU)</span></div><div class="qm-cell"><span><span class="italic">T</span> (years)</span></div><div class="qm-cell"><span><span class="italic">T</span>²</span></div></div>
+                <div class="qm-cells-row" id="Row"><div class="qm-hairline" id="Hairline" style="top: 0"></div><div class="qm-cell"><span>Earth</span></div><div class="qm-cell"><span>1.00</span></div><div class="qm-cell"><span>1.00</span></div><div class="qm-cell"><span>1.00</span></div></div>
+                <div class="qm-cells-row" id="Row"><div class="qm-hairline" id="Hairline" style="top: 0"></div><div class="qm-cell"><span>Mars</span></div><div class="qm-cell"><span>1.52</span></div><div class="qm-cell"><span>1.88</span></div><div class="qm-cell"><span>3.53</span></div></div>
+                <div class="qm-cells-row" id="Row"><div class="qm-hairline" id="Hairline" style="top: 0"></div><div class="qm-cell"><span>Jupiter</span></div><div class="qm-cell"><span>5.20</span></div><div class="qm-cell"><span>11.86</span></div><div class="qm-cell"><span>140.7</span></div></div>
+              </div>
+              <div class="qm-code" id="Code block">
+                <div class="qm-code-head" id="Code head"><span>python</span><div class="flex-row items-center" id="Copy · on hover" style="gap: 4px; color: var(--q-label)"><i data-lucide="copy" data-size="11" data-stroke="2"></i><span>Copy</span></div></div>
+                <div class="qm-code-body" id="Code">
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">a&nbsp;=&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.524</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-function)">print</span><span style="white-space: pre; color: var(--color-syntax-plain)">(</span><span style="white-space: pre; color: var(--color-syntax-function)">round</span><span style="white-space: pre; color: var(--color-syntax-plain)">(a&nbsp;**&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.5</span><span style="white-space: pre; color: var(--color-syntax-plain)">,&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">2</span><span style="white-space: pre; color: var(--color-syntax-plain)">))&nbsp;&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-comment)">#&nbsp;1.88&nbsp;years&nbsp;for&nbsp;Mars</span></div>
+                </div>
+              </div>
+              <span class="qm-reply-h3" id="Heading 3" style="margin-top: 4px">Try it yourself</span>
+              <div id="Numbered list" style="gap: 3px">
+                <div class="flex-row"><span style="width: 19px; color: var(--q-label-2)">1.</span><span class="flex-1">Look up a planet's distance <span class="italic">a</span> in AU</span></div>
+                <div class="flex-row"><span style="width: 19px; color: var(--q-label-2)">2.</span><span class="flex-1">Cube it: 1.524³ ≈ 3.54</span></div>
+                <div class="flex-row"><span style="width: 19px; color: var(--q-label-2)">3.</span><span class="flex-1">Take the square root: √3.54 ≈ <span class="font-semibold">1.88 years</span></span></div>
+              </div>
+              <div class="flex-row" id="Quote" style="gap: 12px">
+                <div style="width: 3px; border-radius: 999px; background: var(--q-fill-2)"></div>
+                <span class="flex-1" style="color: var(--q-label-2)">Kepler found the pattern in 1618, nearly seventy years before Newton showed why it holds.</span>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+          <kit-mac-pointer style="left: 560px; top: 470px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Text is arriving, with a cursor at its end and under it a line that says what the model is doing, its glyph in the live colour. The person has scrolled up a little to read, so the thread stays where they left it: new lines will land under the composer, and the orb above it leads back to the newest one. Send has become Stop, the reply has no actions until it ends, and the chat's row in the sidebar carries the live dots. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · streaming">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Kyoto in April" answering="Kyoto in April"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>Plan a 3-day trip to Kyoto in early April on a moderate budget.</span></div>
+            <div class="qm-reply" id="Reply · arriving">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 14s</span></div>
+              <span>Aim for the <span class="font-semibold">first week of April</span>, when the blossoms peak. Stay near Kyoto Station: every train and most buses start there, and a good business hotel runs about <span class="font-semibold">¥14,000 a night</span>.</span>
+              <span class="qm-reply-h2" id="Heading" style="margin-top: 4px">Day 1 · Higashiyama</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Kiyomizu-dera at 8am, before the tour buses</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Walk down Sannenzaka to Yasaka Shrine</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Lunch in Gion, then the gardens of Kennin-ji</span></div>
+              </div>
+              <span>In the afternoon, walk the Philosopher's Path while the cherry trees are at their best. It is two kilometers along a canal, and the side lanes have small cafés for a rest.</span>
+              <span class="qm-reply-h2" id="Heading" style="margin-top: 4px">Day 2 · Arashiyama</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bamboo grove before 8am, then Tenryu-ji when it opens</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Cross the Togetsukyo bridge and climb to the monkey park</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Tofu lunch by the river, about ¥2,500</span></div>
+              </div>
+              <span>Take the JR Sagano line back in the late afternoon: it is faster than the bus.</span>
+              <span class="qm-reply-h2" id="Heading" style="margin-top: 4px">Day 3 · Fushimi and Nishiki</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Fushimi Inari at sunrise: the gates are empty until about 7am</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Nishiki Market for a late breakfast</span></div>
+              </div>
+              <span>For the evening, book a table near Pontocho<span id="Cursor" style="display: inline-block; width: 2px; height: 16px; margin-left: 2px; border-radius: 1px; background: var(--q-label); vertical-align: -3px"></span></span>
+              <div class="qm-meta" id="Searching"><div style="color: var(--q-live)"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span>Searching the web for Pontocho restaurants…</span></div>
+            </div>
+          </div>
+          <div class="qm-edge-bottom" id="Bottom edge"></div>
+          <kit-mac-composer model="glm-5.3-flash" where="cloud" search="on" send="stop" jump="true"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Thinking as it happens. The brain and the dots are in the live colour, which marks work in progress and nothing else. Finished steps are a check, a name and a time; the one running is unfolded and shows its newest lines. The steps hang under the word Thinking on one thin rail, and close into a single line when the answer starts. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · thinking live">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Weekdays until April 18" newest="Weekdays until April 18" answering="Weekdays until April 18"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Weekdays until April 18"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>How many weekdays are there between March 3 and April 18?</span></div>
+            <div class="qm-reply" id="Reply · thinking">
+              <div class="qm-meta" id="Thinking · live"><div><i data-lucide="chevron-down" data-size="10" data-stroke="2.8"></i></div><div style="color: var(--q-live)"><i data-lucide="brain" data-size="14" data-stroke="2"></i></div><span>Thinking · step 3</span><div class="flex-row items-center" id="Dots · animated" style="gap: 2px; margin-left: 2px"><div style="width: 4px; height: 4px; border-radius: 999px; background: var(--q-live); opacity: 1"></div><div style="width: 4px; height: 4px; border-radius: 999px; background: var(--q-live); opacity: 0.6"></div><div style="width: 4px; height: 4px; border-radius: 999px; background: var(--q-live); opacity: 0.3"></div></div></div>
+              <div class="qm-steps" id="Steps · live">
+                <kit-mac-step title="Finding the first weekday" time="2s"></kit-mac-step>
+                <kit-mac-step title="Counting whole weeks" time="3s"></kit-mac-step>
+                <kit-mac-step title="Checking for holidays" state="live" last="true"><span>April 14 is a Wednesday, so three of those days are weekdays: 30 + 3 = 33.</span><span>Let me check whether they want public holidays left out too…</span></kit-mac-step>
+              </div>
+            </div>
+          </div>
+          <kit-mac-composer model="glm-5.3-flash" where="cloud" search="on" thinking="High" send="stop"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Finished thinking, opened with its triangle. It unfolds in place above the answer: small secondary text on a thin rail, so the answer stays the loudest thing on the page. Each step opens by itself; here the second one shows what the model wrote. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · thinking expanded">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Is 1,001 prime?" newest="Is 1,001 prime?"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Is 1,001 prime?"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>Is 1,001 a prime number?</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <div class="qm-meta" id="Thinking · open"><div><i data-lucide="chevron-down" data-size="10" data-stroke="2.8"></i></div><span>Thought for 6s · 3 steps</span></div>
+              <div class="qm-steps" id="Steps">
+                <kit-mac-step title="Ruling out the easy divisors" time="2s"></kit-mac-step>
+                <kit-mac-step title="Trying 7, 11 and 13" time="3s"><span>7 × 143 = 1,001, so it isn’t prime. Then 143 = 11 × 13, and both of those are prime.</span></kit-mac-step>
+                <kit-mac-step title="Looking for a neat example" time="1s" last="true"></kit-mac-step>
+              </div>
+              <span>No. <span class="font-semibold">1,001 = 7 × 11 × 13</span>, so it has divisors other than 1 and itself.</span>
+              <span>A fun consequence: any six-digit number made by repeating three digits, like <span class="font-semibold">427,427</span>, is divisible by 7, 11 and 13, because it equals 427 × 1,001.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" thinking="On"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The person moved this chat to a larger model that Ollama has to read into memory first. One line stands where the reply will be, with a spinner and no percentage, because Ollama gives none; after 15 seconds it adds the second sentence. Stop works the whole time. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · loading model">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Haiku about coffee" newest="Haiku about coffee" answering="Haiku about coffee"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Haiku about coffee"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>Write a haiku about the first coffee of the morning</span></div>
+            <div class="qm-reply" id="Reply">
+              <div id="Haiku"><span>Steam lifts from the cup,</span><span>the kitchen still blue with night.</span><span>One sip, and it’s day.</span></div>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>Lovely. Now one about the second cup</span></div>
+            <div class="qm-reply" id="Reply · loading model">
+              <div class="qm-meta" id="Loading model"><div><i data-lucide="loader" data-size="14" data-stroke="2"></i></div><span>Loading gemma4:12b… Large models can take a few minutes.</span></div>
+            </div>
+          </div>
+          <kit-mac-composer model="gemma4:12b" send="stop"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- A reply that searched ends with one quiet text button, “5 sources”. It opens a popover with the pages in the order the model read them, title over site; a click opens the browser. The button leads the line of actions, so it stays in place under older replies, where the actions show on hover only. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · sources">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Kyoto in April"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>Is early April a good time for Kyoto?</span></div>
+            <div class="qm-reply" id="Reply">
+              <span>Yes. Days are mild, around 15°C, and it’s usually cherry blossom season. Book early: it’s also the busiest time of the year.</span>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>When do the cherry blossoms peak in Kyoto?</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <span>Usually <span class="font-semibold">late March to early April</span>. This year, full bloom is forecast for March 28 to April 6.</span>
+              <span>Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span>
+              <div id="Sources · actions">
+                <div class="qm-meta" id="Sources"><span>5 sources</span></div>
+                <div style="position: absolute; left: 68px; top: 4px"><kit-mac-actions for="reply"></kit-mac-actions></div>
+              </div>
+            </div>
+          </div>
+          <kit-mac-composer model="glm-5.3-flash" where="cloud" search="on" caret="off"></kit-mac-composer>
+          <kit-mac-popover arrow="top" style="left: 50px; top: 385px; width: 340px">
+            <div id="Sources" style="padding: 6px">
+              <div class="qm-hover justify-center" id="Source · jma.go.jp" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Sakura flowering forecast 2027</span><span class="text-subhead text-label-secondary">jma.go.jp</span></div>
+              <div class="justify-center" id="Source · japan-guide.com" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Kyoto cherry blossom forecast</span><span class="text-subhead text-label-secondary">japan-guide.com</span></div>
+              <div class="justify-center" id="Source · kyoto.travel" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Hanami in Kyoto: where and when</span><span class="text-subhead text-label-secondary">kyoto.travel</span></div>
+              <div class="justify-center" id="Source · weathernews.jp" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Cherry blossom front, week 12</span><span class="text-subhead text-label-secondary">weathernews.jp</span></div>
+              <div class="justify-center" id="Source · timeout.com" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">The best hanami spots in Kyoto</span><span class="text-subhead text-label-secondary">timeout.com</span></div>
+            </div>
+          </kit-mac-popover>
+          <kit-mac-pointer style="left: 262px; top: 417px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Editing happens where writing happens. The message comes back into the composer under a thin strip that says so, and its bubble is ringed in the thread so there is no doubt which one changes. Esc or the × puts the draft back; Send replaces the reply. On the last message it never asks. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · editing">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Highest peaks in Europe" newest="Highest peaks in Europe"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Highest peaks in Europe"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>Which countries does the Caucasus range cross?</span></div>
+            <div class="qm-reply" id="Reply">
+              <span>Russia, Georgia, Azerbaijan and Armenia, with the southern foothills reaching into Turkey and Iran.</span>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>What’s the highest Alpine peak?</span><div id="Ring · editing" style="position: absolute; inset: -2px; border: 2px solid var(--q-accent); border-radius: 18px"></div></div>
+            <div class="qm-reply" id="Reply · last">
+              <span>Mount Elbrus in the Caucasus, at 5,642 m. If you only count the Alps, it’s Mont Blanc at about 4,806 m.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" text="What’s the highest peak in the Alps alone?" send="on">
+            <div class="flex-row items-center" id="Editing message" style="gap: 6px; height: 24px; margin: 8px 8px -4px 14px; color: var(--q-label-2)"><div><i data-lucide="pencil" data-size="12" data-stroke="2.2"></i></div><span class="text-callout font-semibold flex-1">Editing message</span><div class="qm-action" id="Stop editing"><i data-lucide="x" data-size="14" data-stroke="2.2"></i></div></div>
+          </kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- A chat made with Branch. Its first line says where it came from and opens that chat. A reply that saved a fact says so in one small line, with Undo and a way to Settings › Memory. The last reply was retried: the pager before its actions moves between versions, and the actions work on the one shown. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · versions and branch">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Branch – Names for a small ba…" newest="Branch – Names for a small ba…"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Branch – Names for a small bakery"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-meta self-center" id="Branched from"><div><i data-lucide="git-branch" data-size="13" data-stroke="2"></i></div><span>Branched from</span><span class="font-semibold" style="color: var(--q-label)">Names for a small bakery</span><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div></div>
+            <div class="qm-bubble" id="Your message"><span>Suggest a name for my bakery in Porto</span></div>
+            <div class="qm-reply" id="Reply">
+              <span><span class="font-semibold">Forno da Ribeira</span>, “the oven by the river”. It places you by the Douro, sounds warm in Portuguese and reads easily for visitors.</span>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>Keep your answers short from now on. I read them on the train.</span></div>
+            <div class="qm-reply" id="Reply">
+              <span>Got it. Short answers from here on.</span>
+              <div class="qm-meta" id="Memory · saved"><div><i data-lucide="brain" data-size="13" data-stroke="2"></i></div><span>Saved to memory · Prefers short answers</span><span class="qm-link" id="Undo" style="margin-left: 7px">Undo</span><span class="qm-link" id="Manage" style="margin-left: 7px">Manage</span></div>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>Something shorter for the sign?</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <span><span class="font-semibold">Ribeira</span>. One word, easy to paint and easy to remember.</span>
+              <kit-mac-actions for="reply" versions="2 of 3"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- What was sent stands above the message that sent it: pictures up to 160 on their longer side, files as the same chip the composer shows, with a lasting note when only part was read. A click opens Quick Look; a right-click opens the native menu. The laptop in the composer says the receipts were read on this Mac. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · images">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Receipts and invoices" newest="Receipts and invoices"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Receipts and invoices"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-turn" id="Your message with attachments" style="gap: 6px">
+              <div class="flex-row" id="Images" style="gap: 8px">
+                <div class="qm-image items-center" id="Image · receipt-1.jpg" style="background: var(--color-brown); padding-top: 14px">
+                  <div id="Paper" style="width: 84px; height: 156px; padding: 10px 8px; gap: 5px; border-radius: 2px; background: #FFFFFF; color: #1C1C1E; font-size: 6px; line-height: 8px; letter-spacing: 0">
+                    <span class="font-bold text-center" style="font-size: 8px; line-height: 10px">PAPELARIA SOL</span>
+                    <div class="flex-row justify-between"><span>04/03/2026</span><span>18:12</span></div><div class="flex-row justify-between"><span>Paper A4</span><span>42.00</span></div><div class="flex-row justify-between"><span>Ink, black</span><span>61.50</span></div><div class="flex-row justify-between"><span>Folders</span><span>23.00</span></div>
+                    <div style="height: 1px; background: #C7C7CC"></div>
+                    <div class="flex-row justify-between font-bold" style="font-size: 7px"><span>TOTAL</span><span>€126.50</span></div>
+                    <span class="text-center">Obrigado</span>
+                  </div>
+                </div>
+                <div class="qm-image items-center" id="Image · receipt-2.jpg" style="background: var(--color-gray); padding-top: 14px">
+                  <div id="Paper" style="width: 84px; height: 156px; padding: 10px 8px; gap: 5px; border-radius: 2px; background: #FFFFFF; color: #1C1C1E; font-size: 6px; line-height: 8px; letter-spacing: 0">
+                    <span class="font-bold text-center" style="font-size: 8px; line-height: 10px">CASA DO CAFÉ</span>
+                    <div class="flex-row justify-between"><span>11/03/2026</span><span>09:40</span></div><div class="flex-row justify-between"><span>Beans 1 kg</span><span>38.20</span></div><div class="flex-row justify-between"><span>Filters</span><span>7.50</span></div><div class="flex-row justify-between"><span>Milk</span><span>12.00</span></div>
+                    <div style="height: 1px; background: #C7C7CC"></div>
+                    <div class="flex-row justify-between font-bold" style="font-size: 7px"><span>TOTAL</span><span>€57.70</span></div>
+                    <span class="text-center">Obrigado</span>
+                  </div>
+                </div>
+              </div>
+              <kit-mac-chip name="invoices-2026-q1" detail="First 30 pages of 84"></kit-mac-chip>
+              <div class="qm-bubble" id="Your message"><span>Are both receipts in these invoices?</span></div>
+            </div>
+            <div class="qm-reply" id="Reply · last">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 5s</span></div>
+              <span>Yes, both are on invoice <span class="font-semibold">2026-031</span> (page 12), and the totals match:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Receipt from March 4: €126.50</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Receipt from March 11: €57.70</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Invoice 2026-031: <span class="font-semibold">€184.20</span>, VAT included</span></div>
+              </div>
+              <span>I could read only the first 30 of the PDF’s 84 pages, so anything after page 30 isn’t checked.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="gemma4:12b"></kit-mac-composer>
+          <kit-mac-menu style="left: 786px; top: 140px; width: 164px">
+            <kit-mac-menu-item label="Quick Look" column="none" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Copy Image" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Save Image As…" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 884px; top: 152px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Ollama went away in the middle of a reply. The text that arrived stays, and one line under it says what happened with the one useful thing to do. Retry leaves the actions while Continue is there. Ollama is answering again, so the foot of the sidebar is empty and nothing is said twice. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · interrupted">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Words for autumn rain" newest="Words for autumn rain"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Words for autumn rain"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>Give me three words for the smell after rain</span></div>
+            <div class="qm-reply" id="Reply">
+              <span><span class="font-semibold">Petrichor</span> is the one you’re after. Close cousins: <span class="italic">earthy</span>, <span class="italic">mineral</span> and <span class="italic">green</span>.</span>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>Now describe autumn rain in a few lines</span></div>
+            <div class="qm-reply" id="Reply · interrupted">
+              <span>Autumn rain arrives slowly, tapping on the windows and turning the streets into mirrors of amber light.</span>
+              <span>The air smells of wet leaves and woodsmoke, and the city</span>
+              <div class="flex-row items-center" id="Interrupted" style="gap: 8px"><div class="qm-tag"><span>Interrupted</span></div><span class="text-callout" style="color: var(--q-label-2)">Ollama stopped before the end.</span><div style="margin-left: 4px"><kit-mac-button label="Continue"></kit-mac-button></div></div>
+              <kit-mac-actions for="reply" retry="off"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The largest of the five text sizes (21), reached with ⌘+. The words of the thread and the composer grow, and the column grows with them to 820, so a line holds about as many words as before. The sidebar, the toolbar and every control keep their size. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · large text">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content qm-large" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball? Check it in Python.</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <div class="qm-code" id="Code block">
+                <div class="qm-code-head" id="Code head"><span>python</span></div>
+                <div class="qm-code-body" id="Code">
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">ball&nbsp;=&nbsp;(</span><span style="white-space: pre; color: var(--color-syntax-number)">1.10</span><span style="white-space: pre; color: var(--color-syntax-plain)">&nbsp;-&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span><span style="white-space: pre; color: var(--color-syntax-plain)">)&nbsp;/&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">2</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">bat&nbsp;=&nbsp;ball&nbsp;+&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-function)">print</span><span style="white-space: pre; color: var(--color-syntax-plain)">(</span><span style="white-space: pre; color: var(--color-syntax-string)">f"{ball:.2f}&nbsp;{bat:.2f}"</span><span style="white-space: pre; color: var(--color-syntax-plain)">)&nbsp;&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-comment)">#&nbsp;0.05&nbsp;1.05</span></div>
+                </div>
+              </div>
+              <span>It prints 0.05 and 1.05, which add up to $1.10.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
   </body>
 </html>
