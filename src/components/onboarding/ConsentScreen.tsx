@@ -152,7 +152,8 @@ export function ConsentScreen({
                 </Heading>
                 <Text tone="muted" className="text-center">
                   {CONSENT_SUBTITLE_LEAD}
-                  {"\n"}
+                  {/* VoiceOver reads the line break as nothing, so the space keeps the words apart. */}
+                  {" \n"}
                   <Link isInline accessibilityRole="link" onPress={onOpenCloudDocs}>
                     {CONSENT_SUBTITLE_LINK}
                   </Link>
