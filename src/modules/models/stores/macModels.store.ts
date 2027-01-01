@@ -1,4 +1,4 @@
-// What the Mac's toolbar, menu bar, sidebar and Models view share: which list is up, and the download sheet. Volatile.
+// What the Mac's menu bar and Models window share: which list is up, and the download sheet. Volatile.
 
 import { create } from "zustand";
 import type { AppWindow } from "@/lib/stores/macWindow.store";
