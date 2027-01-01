@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import clsx from "clsx";
 import { LinearGradient } from "expo-linear-gradient";
 import MaskedView from "@react-native-masked-view/masked-view";
-import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -16,6 +16,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
 
@@ -75,22 +76,22 @@ export function ShimmerText({
 
   if (!isSweeping) {
     return (
-      <Text className={className} style={{ color: baseColor }}>
+      <ScaledText className={className} style={{ color: baseColor }}>
         {text}
-      </Text>
+      </ScaledText>
     );
   }
   return (
     <MaskedView
       maskElement={
-        <Text className={className} onLayout={handleLayout}>
+        <ScaledText className={className} onLayout={handleLayout}>
           {text}
-        </Text>
+        </ScaledText>
       }
     >
       {/* Both layers live inside the glyphs: the flat tint is the label's real colour and the travelling band is the
           only thing that moves. Stacking two copies of the text instead would show the lower one's edges. */}
-      <Text className={clsx(className, "opacity-0")}>{text}</Text>
+      <ScaledText className={clsx(className, "opacity-0")}>{text}</ScaledText>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: baseColor }]} />
       {width > 0 ? (
         <Animated.View

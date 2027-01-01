@@ -3,9 +3,9 @@
 
 import clsx from "clsx";
 import React, { createContext, useContext } from "react";
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import type { TextProps as RNTextProps } from "react-native";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { textScaleCap, type TextScaleCap } from "@/lib/design/tokens/foundation";
-import { useFontScale } from "@/lib/device/useFontScale";
 import type { Tone } from "@/components/ui/vocabulary";
 
 export type TextVariant =
@@ -96,15 +96,12 @@ export function Text({
   ...rest
 }: TextProps): React.ReactElement {
   const isNested = useContext(NestedTextContext);
-  const fontScale = useFontScale();
   const resolvedVariant = variant ?? (isNested ? undefined : "body");
   const resolvedTone = tone ?? (isNested ? undefined : "default");
   const resolvedWeight = weight ?? (resolvedVariant !== undefined ? VARIANT_WEIGHTS[resolvedVariant] : undefined);
   const hasElements = typeof children === "object" && children !== null;
   return (
-    <RNText
-      // React Native keeps a drawn text's old height when the system text size changes, so a new one takes its place.
-      key={fontScale}
+    <ScaledText
       {...rest}
       {...capProps(cap)}
       className={clsx(
@@ -119,6 +116,6 @@ export function Text({
       )}
     >
       {hasElements && !isNested ? <NestedTextContext.Provider value>{children}</NestedTextContext.Provider> : children}
-    </RNText>
+    </ScaledText>
   );
 }

@@ -1,6 +1,5 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import React from "react";
-import { Dimensions } from "react-native";
 import { Text } from "@/components/ui/Text";
 
 function classesOf(testID: string): string[] {
@@ -47,20 +46,5 @@ describe("Text family", () => {
     );
     expect(classesOf("nested")).not.toContain("font-sans");
     expect(classesOf("nested")).not.toContain("font-mono");
-  });
-});
-
-describe("Text under a new system text size", () => {
-  const window = Dimensions.get("window");
-  const resize = (change: object): void => act(() => Dimensions.set({ window: { ...window, ...change } }));
-  afterEach(() => resize({}));
-
-  it("is drawn anew, as React Native would keep its old height, and stays itself when only the window turns", () => {
-    render(<Text testID="line">a</Text>);
-    const first = screen.getByTestId("line");
-    resize({ width: window.height, height: window.width });
-    expect(screen.getByTestId("line")).toBe(first);
-    resize({ fontScale: window.fontScale + 1 });
-    expect(screen.getByTestId("line")).not.toBe(first);
   });
 });
