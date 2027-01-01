@@ -48,4 +48,14 @@ describe("a button of the composer for the keyboard", () => {
     moveTab("model", false);
     expect(mockFocus).not.toHaveBeenCalled();
   });
+
+  it("gives the keyboard back to the text when it goes away with it, as Search does for a model without it", () => {
+    const before = composerFocus();
+    render(view(false)).unmount();
+    expect(composerFocus()).toBe(before);
+    const { unmount } = render(view(false));
+    act(() => mockKeys.onFocusChange?.(true));
+    unmount();
+    expect(composerFocus()).toBe(before + 1);
+  });
 });
