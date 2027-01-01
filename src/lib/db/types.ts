@@ -38,6 +38,7 @@ export type MessageErrorCode =
   | "cloudOff"
   | "signedOut"
   | "accountChanged"
+  | "noConsent"
   | "runnerStopped"
   | "modelMissing"
   | "modelOutdated"

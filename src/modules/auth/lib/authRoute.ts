@@ -11,6 +11,8 @@ export interface AuthRouteInput {
   isOnDeviceOnly: boolean;
   // Consent was opened on purpose (Get Started, or Sign In from the model picker).
   isOnboardingStarted: boolean;
+  // The Mac app works without an account, so only the answer to Consent holds it back, never a sign-in.
+  isMac?: boolean;
 }
 
 // The /login step that shows Consent: Welcome's Get Started, or a later Sign In, opens it.
@@ -21,6 +23,11 @@ export type AuthRouteTarget = "stay" | "/login" | "/c";
 export function resolveAuthRoute(input: AuthRouteInput): AuthRouteTarget {
   const { status, isOnLogin, hasConsent, isOnDeviceOnly, isOnboardingStarted } =
     input;
+  if (input.isMac === true) {
+    const isDecided = hasConsent || isOnDeviceOnly;
+    if (!isOnLogin) return isDecided ? "stay" : "/login";
+    return (isOnboardingStarted ? hasConsent : isDecided) ? "/c" : "stay";
+  }
   if (status === "checking") return "stay";
   if (status === "authenticated") {
     // New consent wording: the signed-in account meets Consent again before anything else.

@@ -44,6 +44,24 @@ function normalizeMeResponse(data: MeResponse): {
     plan: data.plan ?? data.Plan,
   };
 }
+// Gate `isAuthenticated` on `name` (mirrors the web app's check). A 200 with no name means a session is missing (cookie-leak or anonymous response), regardless of which case the server emitted.
+export function parseCurrentUser(data: MeResponse): User | null {
+  const normalized = normalizeMeResponse(data);
+  if (!normalized.name) {
+    return null;
+  }
+
+  const user = new User(normalized);
+  // Resolve relative avatar URLs so <Image> consumers don't need the base URL. CLOUD_BASE_URL has no trailing
+  // slash, so guarantee exactly one separator whether the server sends "/path" or a bare "path".
+  if (user.avatarurl && !user.avatarurl.startsWith("http")) {
+    const path = user.avatarurl.startsWith("/")
+      ? user.avatarurl
+      : `/${user.avatarurl}`;
+    user.avatarurl = `${CLOUD_BASE_URL}${path}`;
+  }
+  return user;
+}
 // Null means not signed in; other errors propagate so callers can distinguish offline vs expired.
 export async function fetchCurrentUser(
   client: ApiClient,
@@ -52,22 +70,7 @@ export async function fetchCurrentUser(
     const data = await client.json<MeResponse>(API_ROUTES.me, {
       method: "POST",
     });
-    const normalized = normalizeMeResponse(data);
-    // Gate `isAuthenticated` on `name` (mirrors the web app's check). A 200 with no name means a session is missing (cookie-leak or anonymous response), regardless of which case the server emitted.
-    if (!normalized.name) {
-      return null;
-    }
-
-    const user = new User(normalized);
-    // Resolve relative avatar URLs so <Image> consumers don't need the base URL. CLOUD_BASE_URL has no trailing
-    // slash, so guarantee exactly one separator whether the server sends "/path" or a bare "path".
-    if (user.avatarurl && !user.avatarurl.startsWith("http")) {
-      const path = user.avatarurl.startsWith("/")
-        ? user.avatarurl
-        : `/${user.avatarurl}`;
-      user.avatarurl = `${CLOUD_BASE_URL}${path}`;
-    }
-    return user;
+    return parseCurrentUser(data);
   } catch (e) {
     if (e instanceof AuthRequiredError) {
       return null;

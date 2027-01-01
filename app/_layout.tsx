@@ -15,7 +15,9 @@ import { ApiProvider } from "@/lib/contexts/ApiContext";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DbProvider } from "@/lib/contexts/DbContext";
 import { DeviceProvider } from "@/lib/device/DeviceProvider";
+import { isMac } from "@/lib/device/idiom";
 import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
+import { useWatchOllama } from "@/lib/ollama/useOllamaConnection";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
 import { useToastStore } from "@/lib/stores/toast.store";
@@ -72,7 +74,7 @@ function SplashOutline(): React.ReactElement {
 }
 // Keeps the app on the right side of sign-in: Welcome until there is an account or an on-device choice, Consent again when its wording changed, Home once in.
 function AuthRouteGuard(): null {
-  const { status, user } = useAuthContext();
+  const { status, accountId } = useAuthContext();
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
   const setOnDeviceOnly = useSettingsStore((s) => s.setOnDeviceOnly);
@@ -83,11 +85,14 @@ function AuthRouteGuard(): null {
   // Consent opened on purpose is a step of /login, so leaving the route ends it.
   const isOnboardingStarted = isOnLogin && step === CONSENT_STEP;
   useAdoptLocalChats();
-  useStopRepliesOnSignOut(user?.id);
+  useWatchOllama();
+  useStopRepliesOnSignOut(accountId);
   React.useEffect(() => {
     // An account replaces the on-device choice; signing out later returns to Welcome, not to a local session.
-    if (status === "authenticated" && isOnDeviceOnly) setOnDeviceOnly(false);
-  }, [status, isOnDeviceOnly, setOnDeviceOnly]);
+    // The Mac's Ollama may hold an account while the person keeps everything on the Mac, so there consent ends it.
+    const isReplaced = isMac() ? hasConsent : status === "authenticated";
+    if (isReplaced && isOnDeviceOnly) setOnDeviceOnly(false);
+  }, [status, hasConsent, isOnDeviceOnly, setOnDeviceOnly]);
   React.useEffect(() => {
     // A previewed frame owns the screen; the guard must not navigate away from it.
     if (PREVIEW !== "") return;
@@ -97,6 +102,7 @@ function AuthRouteGuard(): null {
       hasConsent,
       isOnDeviceOnly,
       isOnboardingStarted,
+      isMac: isMac(),
     });
     if (target === "stay") return;
     router.replace(target);
@@ -200,10 +206,10 @@ function ScopedDbProvider({
 }: {
   children: React.ReactNode;
 }): React.ReactElement {
-  const { user } = useAuthContext();
+  const { accountId } = useAuthContext();
   return (
     <DbProvider
-      userId={user?.id ?? LOCAL_ACCOUNT_ID}
+      userId={accountId ?? LOCAL_ACCOUNT_ID}
       fallback={<SplashOutline />}
       errorFallback={(_error, retry): React.ReactElement => (
         <ThemeProvider>

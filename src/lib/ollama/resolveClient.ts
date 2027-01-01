@@ -3,12 +3,11 @@
 
 import React from "react";
 import type { ApiClient } from "@/lib/api/client";
-import { OllamaError } from "@/lib/api/errors";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { isMac } from "@/lib/device/idiom";
 import { ollamaClient } from "@/lib/ollama/client";
+import { assertCloudAllowed } from "@/lib/ollama/cloudAccess";
 import { isCloudSpelledName } from "@/lib/ollama/modelNames";
-import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 
 export type ResolveClient = (modelName: string) => ApiClient;
@@ -17,11 +16,8 @@ export type ResolveClient = (modelName: string) => ApiClient;
 export function resolveClient(cloud: ApiClient, modelName: string): ApiClient {
   if (!isMac()) return cloud;
   if (!isCloudSpelledName(modelName)) return ollamaClient();
-  if (useOllamaPrefsStore.getState().cloudBackend !== "ollama") return cloud;
-  const { isCloudOff, accountStatus } = useOllamaStore.getState();
-  if (isCloudOff) throw new OllamaError("cloudOff");
-  if (accountStatus === "differs") throw new OllamaError("accountChanged");
-  return ollamaClient();
+  assertCloudAllowed();
+  return useOllamaPrefsStore.getState().cloudBackend === "ollama" ? ollamaClient() : cloud;
 }
 
 export function useResolveClient(): ResolveClient {

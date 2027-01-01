@@ -102,6 +102,7 @@ export type OllamaFailureReason =
   | "connectionLost"
   | "accountUnavailable"
   | "accountChanged"
+  | "noConsent"
   | "unknown";
 
 export interface OllamaFailureDetail {
@@ -133,6 +134,7 @@ const OLLAMA_REPLY_CODES: Readonly<Partial<Record<OllamaFailureReason, MessageEr
   modelMissing: "modelMissing",
   modelOutdated: "modelOutdated",
   accountChanged: "accountChanged",
+  noConsent: "noConsent",
   connectionLost: "network",
   accountUnavailable: "network",
 };

@@ -6,6 +6,7 @@ import { OLLAMA_DEFAULT_ADDRESS } from "@/lib/ollama/constants";
 import { resolveClient } from "@/lib/ollama/resolveClient";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
+import { useSettingsStore } from "@/lib/stores/settings.store";
 
 type Answer = () => Promise<Response>;
 
@@ -32,6 +33,7 @@ beforeEach(() => {
   }) as unknown as typeof fetch;
   useOllamaPrefsStore.setState({ address: OLLAMA_DEFAULT_ADDRESS, hasSeenOllama: false, cloudBackend: null });
   useOllamaStore.getState().reset();
+  useSettingsStore.getState().acceptAiConsent();
 });
 afterEach(() => restore());
 
@@ -128,6 +130,15 @@ describe("resolveClient", () => {
     useOllamaPrefsStore.setState({ cloudBackend: "ollama" });
     useOllamaStore.getState().applyProbe({ phase: "stopped" });
     expect(resolveClient(cloud, "gpt-oss:20b-cloud")).toBe(ollamaClient());
+  });
+
+  it("sends nothing to the cloud without consent, whoever would answer", () => {
+    useSettingsStore.getState().revokeAiConsent();
+    for (const cloudBackend of ["direct", "ollama"] as const) {
+      useOllamaPrefsStore.setState({ cloudBackend });
+      expect(() => resolveClient(cloud, "a:cloud")).toThrow("noConsent");
+      expect(resolveClient(cloud, "a:7b").backend).toBe("ollama");
+    }
   });
 
   it("stops at Ollama's own cloud switch and at an account that changed", () => {
