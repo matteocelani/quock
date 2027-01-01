@@ -8,13 +8,13 @@ import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth
 import { isSameAccount, readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import { OllamaError } from "@/lib/api/errors";
 import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
-import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { isMac } from "@/lib/device/idiom";
 import { checkOllama } from "@/lib/ollama/connection";
+import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useOllamaSession } from "@/modules/auth/hooks/useOllamaSession";
 import { refreshOllamaAccount, signOutOfOllama } from "@/modules/auth/lib/ollamaAccount";
@@ -110,6 +110,12 @@ export function AuthProvider({
       return { isSignedIn: false, failure };
     }
   }, [client, setUser]);
+  // Read at the call: a sign-in may have just changed who holds the account.
+  const refresh = React.useCallback(
+    (): Promise<ProbeResult> =>
+      isMac() && useOllamaPrefsStore.getState().cloudBackend === "ollama" ? probeOllama() : probeUser(),
+    [probeUser],
+  );
   const session = useOllamaSession();
   const isOllama = session !== null;
   // Bootstrap on mount — the keypair already exists (or will be created on first signed request), and `/api/me` tells us whether the server has bound it to a user yet.
@@ -155,7 +161,9 @@ export function AuthProvider({
     resetKeypairCache();
     setUser(null);
     setStatus("unauthenticated");
-    if (isMac()) useOllamaPrefsStore.getState().setCloudBackend(null);
+    // An Ollama that answers is who signs in from here on. Without one the choice is open again.
+    const isOllamaHere = useOllamaStore.getState().phase === "running";
+    if (isMac()) useOllamaPrefsStore.getState().setCloudBackend(isOllamaHere ? "ollama" : null);
     queryClient.removeQueries({ queryKey: queryKeys.user() });
   }, [client, queryClient, resetKeypairCache, setUser]);
   // Local-only sign-out for the 401 bridge: the server already rejected the device key, so no revoke call.
@@ -175,30 +183,29 @@ export function AuthProvider({
     };
     return setOnAuthExpired(handler);
   }, [setOnAuthExpired, clearLocalAuth, showToast]);
-  // Clear the chat caches on every account boundary — sign-out, 401 expiry, OR a switch to a different account.
-  // The DB is already user-scoped; this drops React Query's chat entries so the next account never sees the previous one's. Skips the first resolve (nothing to clear yet).
   const shownUser = session === null ? user : session.user;
   const lastAccountId = useOllamaPrefsStore((s) => s.lastAccountId);
   const accountId = shownUser?.id ?? (isMac() ? (lastAccountId ?? undefined) : undefined);
   React.useEffect(() => {
     if (isMac() && shownUser !== null) useOllamaPrefsStore.getState().setLastAccountId(shownUser.id);
   }, [shownUser]);
-  const prevUserIdRef = React.useRef<string | undefined>(undefined);
-  React.useEffect(() => {
-    const currentId = accountId;
-    if (prevUserIdRef.current === currentId) return;
-    if (prevUserIdRef.current !== undefined) {
-      dropChatQueries(queryClient);
-    }
-    prevUserIdRef.current = currentId;
-  }, [accountId, queryClient]);
   const value = React.useMemo<AuthContextValue>(
     () =>
       session === null
-        ? { user, status, accountId, refresh: probeUser, signOut }
-        : { ...session, accountId, refresh: probeOllama, signOut: signOutOfOllama },
-    [session, user, status, accountId, probeUser, signOut],
+        ? { user, status, accountId, refresh, signOut }
+        : { ...session, accountId, refresh, signOut: signOutOfOllama },
+    [session, user, status, accountId, refresh, signOut],
   );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+interface SharedAuthProviderProps {
+  value: AuthContextValue;
+  children: React.ReactNode;
+}
+
+// Hands a window the account another window's AuthProvider holds (the Mac's Settings window).
+export function SharedAuthProvider({ value, children }: SharedAuthProviderProps): React.ReactElement {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
-import { AppState, Linking } from "react-native";
+import { Linking } from "react-native";
 import { ApiClient } from "@/lib/api/client";
 import { pretendMac } from "@/lib/device/testMac";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
@@ -12,7 +12,10 @@ import {
   acceptOllamaAccount,
   cancelOllamaSignIn,
   chooseOllama,
+  refreshOllamaAccount,
   signInToOllama,
+  chooseDirectCloud,
+  signInToCloud,
   signOutOfOllama,
 } from "@/modules/auth/lib/ollamaAccount";
 import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
@@ -22,6 +25,13 @@ jest.mock("@/lib/contexts/ApiContext", () => ({
   useApi: (): object => ({ client: mockClient, setOnAuthExpired, resetKeypairCache: jest.fn() }),
 }));
 const setOnAuthExpired = (): (() => void) => () => undefined;
+const mockReturns = new Set<() => void>();
+jest.mock("@/lib/device/appFront", () => ({
+  onAppReturn: (listener: () => void): (() => void) => {
+    mockReturns.add(listener);
+    return () => mockReturns.delete(listener);
+  },
+}));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): jest.Mock => jest.fn() }));
 
 const LOCAL = "http://127.0.0.1:11434";
@@ -92,6 +102,18 @@ describe("the account on the Mac", () => {
     expect(asked).toContain("https://ollama.com/api/me");
   });
 
+  it("is Ollama's again once Quock's own sign-in ends beside an Ollama that answers", async () => {
+    isRunning = false;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    await act(async () => auth.current.signOut());
+    expect(useOllamaPrefsStore.getState().cloudBackend).toBeNull();
+    useOllamaPrefsStore.getState().setCloudBackend("direct");
+    act(() => useOllamaStore.getState().applyProbe({ phase: "running", version: "0.40.25" }));
+    await act(async () => auth.current.signOut());
+    expect(useOllamaPrefsStore.getState().cloudBackend).toBe("ollama");
+  });
+
   it("keeps the chats on screen when Ollama is signed out, stopped or cannot say", async () => {
     const auth = launch();
     await waitFor(() => expect(auth.current.status).toBe("authenticated"));
@@ -126,11 +148,10 @@ describe("the account on the Mac", () => {
   });
 
   it("sees an account changed in another app when the person comes back", async () => {
-    const listen = jest.spyOn(AppState, "addEventListener");
     const auth = launch();
     await waitFor(() => expect(auth.current.accountId).toBe("u1"));
     account = "u2";
-    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange("active")));
+    await act(async () => mockReturns.forEach((comeBack) => comeBack()));
     await waitFor(() => expect(useOllamaStore.getState().accountStatus).toBe("differs"));
     // Offline says nothing about who is signed in, so the question stays open and the cloud closed.
     account = "broken";
@@ -191,6 +212,40 @@ describe("the account on the Mac", () => {
     jest.useRealTimers();
   });
 
+  it("asks before it takes another account Ollama already held, and opens no page", async () => {
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama", lastAccountId: "u1" });
+    account = "u2";
+    (Linking.openURL as jest.Mock).mockClear();
+    const { accountQuestions } = useOllamaSignInStore.getState();
+    await expect(signInToOllama()).resolves.toBe(false);
+    expect(useOllamaStore.getState()).toMatchObject({ accountStatus: "differs", user: null, otherUser: { id: "u2" } });
+    expect(useOllamaPrefsStore.getState().lastAccountId).toBe("u1");
+    expect(useOllamaSignInStore.getState().accountQuestions).toBe(accountQuestions + 1);
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    // Not even a later look may take it.
+    await refreshOllamaAccount();
+    expect(useOllamaStore.getState().accountStatus).toBe("differs");
+  });
+
+  it("waits the same way for Quock's own sign-in to the cloud", async () => {
+    jest.useFakeTimers();
+    let isBound = false;
+    const done = signInToCloud(SIGN_IN, async () => isBound);
+    await jest.advanceTimersByTimeAsync(2000);
+    expect(useOllamaSignInStore.getState()).toMatchObject({ phase: "waiting", signinUrl: SIGN_IN });
+    isBound = true;
+    await jest.advanceTimersByTimeAsync(2000);
+    await expect(done).resolves.toBe(true);
+    isBound = false;
+    const given = signInToCloud(SIGN_IN, async () => isBound);
+    await jest.advanceTimersByTimeAsync(0);
+    cancelOllamaSignIn();
+    isBound = true;
+    await jest.advanceTimersByTimeAsync(2000);
+    await expect(given).resolves.toBe(false);
+    jest.useRealTimers();
+  });
+
   it("gives up when cancelled, and opens no link to another site", async () => {
     jest.useFakeTimers();
     account = null;
@@ -207,5 +262,26 @@ describe("the account on the Mac", () => {
     await expect(signInToOllama()).rejects.toMatchObject({ reason: "accountUnavailable" });
     expect(Linking.openURL).not.toHaveBeenCalled();
     expect(useOllamaSignInStore.getState().phase).toBe("failed");
+  });
+
+  it("lets go of a switch no Ollama can turn back on, once Quock signs in itself", () => {
+    useOllamaPrefsStore.setState({ cloudBackend: null, isCloudOff: true, hadApp: true });
+    useOllamaStore.setState({ phase: "running", isAppInstalled: false });
+    chooseDirectCloud();
+    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
+    useOllamaStore.setState({ phase: "stopped", isAppInstalled: true });
+    chooseDirectCloud();
+    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
+    useOllamaStore.setState({ isAppInstalled: false });
+    chooseDirectCloud();
+    expect(useOllamaPrefsStore.getState()).toMatchObject({ cloudBackend: "direct", isCloudOff: false });
+    // From a command line there never was an app, so its switch goes only when the person said so.
+    useOllamaPrefsStore.setState({ isCloudOff: true, hadApp: false });
+    chooseDirectCloud();
+    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
+    useOllamaSignInStore.setState({ isTurningCloudOn: true });
+    chooseDirectCloud();
+    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(false);
+    useOllamaSignInStore.setState({ isTurningCloudOn: false });
   });
 });

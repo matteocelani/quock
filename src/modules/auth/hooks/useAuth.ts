@@ -13,9 +13,11 @@ import { buildConnectUrl } from "@/modules/auth/lib/connect";
 import { BIND_POLL_INTERVAL_MS } from "@/modules/auth/constants";
 import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
 import { useApi } from "@/lib/contexts/ApiContext";
-import { useIsOllamaBackend } from "@/lib/ollama/resolveClient";
+import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
-import { signInToOllama } from "@/modules/auth/lib/ollamaAccount";
+import { readSharedAccount } from "@/modules/auth/context/SharedAccount";
+import { chooseDirectCloud, signInToCloud, signInToOllama } from "@/modules/auth/lib/ollamaAccount";
+import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
 
 // Native deep-link path; AuthSession resolves it to the platform scheme from app.json.
 const REDIRECT_PATH = "auth/callback";
@@ -77,20 +79,40 @@ export function useSignIn(): UseSignInResult {
       pollAbortedRef.current = true;
     };
   }, []);
-  const isOllama = useIsOllamaBackend();
   const signIn = React.useCallback(async (): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
     pollAbortedRef.current = false;
     try {
-      if (isOllama) return await signInToOllama();
+      // Read now, not when this was drawn: the choice of who signs in may have just been made.
+      const isOllamas = isMac() && useOllamaPrefsStore.getState().cloudBackend === "ollama";
+      if (isOllamas && !useOllamaSignInStore.getState().isDirect) return await signInToOllama();
       const keypair = await loadOrCreateKeypair();
       const deviceName = buildDeviceName();
       const connectUrl = buildConnectUrl(
         CLOUD_BASE_URL,
         deviceName,
         keypair.publicKey,
+        !isMac(),
       );
+      // The Mac has the person's own browser, and a wait with a Cancel in the window.
+      if (isMac()) {
+        const isBound = async (): Promise<boolean> => {
+          try {
+            return (await fetchCurrentUser(client)) !== null;
+          } catch (err) {
+            console.warn("[auth] /api/me poll failed; will retry:", err);
+            return false;
+          }
+        };
+        if (!(await signInToCloud(connectUrl, isBound))) return false;
+        // Only now: a sign-in given up, or cut short by quitting, leaves the choice as it was.
+        chooseDirectCloud();
+        // The window that asked may be closed by now, and another one hold the account.
+        const { isSignedIn, failure } = await (readSharedAccount()?.refresh ?? refresh)();
+        if (failure !== null) throw failure;
+        return isSignedIn;
+      }
       const redirectUri = AuthSession.makeRedirectUri({ path: REDIRECT_PATH });
       // Ollama's connect page launches the first-party `ollama://` scheme instead of redirecting to our deep link; iOS rejects it with an "address invalid" alert. Poll /api/me and dismiss the browser ourselves the moment the bind lands so that alert never shows.
       // iOS-only: dismissAuthSession() throws UnavailabilityError on Android (Custom Tabs can't be closed programmatically), which would burn the poll until the 5-min timeout.
@@ -169,7 +191,7 @@ export function useSignIn(): UseSignInResult {
       pollAbortedRef.current = true;
       setIsLoading(false);
     }
-  }, [client, isOllama, refresh]);
+  }, [client, refresh]);
   return React.useMemo<UseSignInResult>(
     () => ({ signIn, isLoading, error }),
     [signIn, isLoading, error],
