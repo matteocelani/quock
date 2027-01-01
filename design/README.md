@@ -34,7 +34,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`), one row per device: iPhone 6.9″, iPhone Duo open and closed, iPad 13″. Then the header and search results art. |
+| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`), one row per device: iPhone 6.9″, iPhone Duo open and closed, iPad 13″, Mac. Then the header and search results art. |
 | Posters               | One image per announcement, landscape, portrait and banner (`91-posters.html`). |
 
 ## Reading the file
@@ -145,7 +145,7 @@ what the tag takes. Lists are split by `|`. Anything that floats (menu, popover,
 | --- | --- |
 | `window` | `<kit-mac-window>` holds the sidebar and the content. `controls="close"` (only the red one live) or `"off"` (a window behind another app) · `style` (size and place, for a second or small window) |
 | `toolbar` | `title="New Chat" share="off"`. `actions="models" tab="local"` or `"cloud"` (the Models view, `add="off"` without Ollama) · `sidebar="hidden"` (window controls and toggle move here; the content takes `qm-content qm-content-full`) |
-| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `target` (the row a context menu belongs to) · `rename` · `without` (chats left out) · `newest="Haiku about coffee"` (a chat of the frame's own, first of today) · `query="kyoto"` · `over="true"` (floats over the content: write it after the content) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
+| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `target` (the row a context menu belongs to) · `rename` · `without` (chats left out) · `newest="Haiku about coffee"` (a chat of the frame's own, first of today) · `query="kyoto"` · `over="true"` (floats over the content: write it after the content) · `chats="store"` (the App Store slides' list) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
 | `section`, `row` | inside `sidebar`, in place of its chats: `<kit-mac-section label="In Messages">` · `<kit-mac-row title="Weekly meal plan" snippet="…back from *Kyoto* on" state="selected unread">`; `*…*` is the match · `glyph` |
 | `status` | the sidebar's last row by itself: `text="Starting Ollama…" spinner="true"`. `action` · `glyph` · `stack="true"` (the action under the words, where they do not fit side by side) |
 | `hero` | the bear on the aura with its greeting. `title` · `sub` |
@@ -230,8 +230,9 @@ The CLI also works on the file without the app: `openpencil tree design/quock.fi
 frame. The first three show in search results. Captions state only what the app does, never a price. Apple's marketing
 guidelines want the device whole, upright, uncovered and without added shadows.
 
-Only the iPhone slides have their content written. The others take it from them: `<kit-frame from="90-app-store.html#iPhone
-6.9 / 1">` on iPhone Duo and iPad. `.store-wide` marks what only iPad shows.
+The iPhone and Mac slides have their content written, the Mac's with the tags of its kit (see [Mac](#mac)). iPhone Duo and
+iPad take theirs from the iPhone: `<kit-frame from="90-app-store.html#iPhone 6.9 / 1">`. `.store-wide` marks what only
+iPad shows.
 
 ```bash
 node design/scripts/build.cjs --only 90-app-store.html,91-posters.html --bezels --out /tmp/store.fig
@@ -248,15 +249,19 @@ outside the repository: `quock.fig` is public and draws plain frames instead. Th
 | `iphone-duo`        | 2853 × 2007 | `iPhone Duo / <n>`        | 0.3.1   |
 | `iphone-duo-closed` | 1398 × 2034 | `iPhone Duo closed / <n>` | 0.3.1   |
 | `ipad-13`           | 2752 × 2064 | `iPad 13 / <n>`           | 0.3.1   |
+| `mac`               | 2880 × 1800 | `Mac / <n>`               | 0.3.2   |
 
-App Store Connect refuses transparency, so save them without an alpha channel.
+App Store Connect refuses transparency, so save them without an alpha channel. The Mac set is a draft: it follows
+`10-window.mac.html`, so export it again once the Mac app is final, before uploading it.
 
 ## Header and search results
 
 The `Store art / …` frames at the end of `90-app-store.html` are App Store Connect's creative assets (iOS 27). The App
 Store crops them, so `.store-art-copy` is Apple's [art safe area](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
-and holds everything that must be read; phones and glow are background. The copy never names a price, a web address or another
-platform. Export each at 1× from a `--bezels` file to `docs/store/header-and-search/`, without an alpha channel:
+and holds everything that must be read. One file serves every device, each with its own crop: from 0.3.1 only the glow is
+outside that area, and only the search results show a phone. The copy never names a price, a web address or another
+platform. Export each at 1× from a `--bezels` file, without an alpha channel, to `docs/store/header-and-search/` (the 0.3.0
+set, as submitted) or its `0.3.1/` folder (the `… · 0.3.1` frames):
 
 | File                 | Pixels      | Use                                                          |
 | -------------------- | ----------- | ------------------------------------------------------------ |
@@ -274,6 +279,7 @@ when its release is live:
 | ------- | --------------------------------------------- |
 | `0.3.0` | `private-ai`, `your-chats`, `local-or-cloud`  |
 | `0.3.1` | `iphone-duo`, `ipad`, `iphone-duo-and-ipad`   |
+| `0.3.2` | `mac`, `every-device`                         |
 
 Their devices are copies of the store slides', named by the box they fill (`Copy of iPhone 6.9 / 1`), so a changed slide
 changes them too. Never promise that chats move between devices: they don't. Export each frame at 2× to
