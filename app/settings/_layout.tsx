@@ -6,11 +6,18 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { FormSheet } from "@/components/layout/FormSheet";
 import { useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
+import { MacBackToChats } from "@/components/mac/MacBackToChats";
 import { useCloseOnEscape } from "@/components/settings/useCloseOnEscape";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
+// The Mac's Settings are a window of their own, so an address that leads here goes back to the chats.
 export default function SettingsLayout(): React.ReactElement {
+  return IS_MAC_BUILD ? <MacBackToChats /> : <SettingsStack />;
+}
+
+function SettingsStack(): React.ReactElement {
   const colors = useThemeColors();
   const router = useRouter();
   const navigation = useNavigation();

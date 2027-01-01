@@ -5,6 +5,7 @@ import React from "react";
 import { View } from "react-native";
 import { newChatFailedState } from "@/components/chat/chatStates";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useCreateChat } from "@/modules/chat/hooks/useCreateChat";
 import { takeOpenedChat } from "@/lib/notifications/answerNotification";
 
@@ -48,7 +49,7 @@ export default function NewChatRoute(): React.ReactElement {
   }, [createChat]);
   // Waits behind a deferred spinner, so a fast creation never flashes it; a failure draws its notice, with no composer.
   return (
-    <View className="flex-1 bg-background">
+    <View className={IS_MAC_BUILD ? "flex-1" : "flex-1 bg-background"}>
       <AsyncContent
         status={hasFailed ? "error" : "loading"}
         retry={(): void => void createChat()}

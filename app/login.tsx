@@ -4,8 +4,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { MacFirstRun } from "@/components/mac/onboarding/MacFirstRun";
 import { ConsentFlow } from "@/components/onboarding/ConsentFlow";
 import { WelcomeScreen } from "@/components/onboarding/WelcomeScreen";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { useConsentSignIn } from "@/modules/auth/hooks/useConsentSignIn";
@@ -13,6 +15,11 @@ import { LOGIN_ELEMENT_FADE_MS } from "@/modules/auth/constants";
 import { CONSENT_STEP } from "@/modules/auth/lib/authRoute";
 
 export default function Login(): React.ReactElement {
+  return IS_MAC_BUILD ? <MacFirstRun /> : <TouchLogin />;
+}
+
+// iPhone, iPad and Android.
+function TouchLogin(): React.ReactElement {
   const { status } = useAuthContext();
   const router = useRouter();
   // Welcome → Consent is a step of this route, so a launch that ends at the consent starts over at Welcome.

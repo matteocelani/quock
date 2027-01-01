@@ -1,7 +1,6 @@
 // Root layout provider tree. DbProvider's fallback takes over the native splash the moment SQLite opens, drawing Home's outline on a theme canvas so the cut to the app is instant.
 
 import "../global.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -10,32 +9,32 @@ import React from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QUERY_STALE_TIME_MS } from "@/lib/constants/magic-numbers";
-import { ApiProvider } from "@/lib/contexts/ApiContext";
-import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
-import { DbProvider } from "@/lib/contexts/DbContext";
+import { AppProviders } from "@/modules/auth/context/AppProviders";
+import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { DeviceProvider } from "@/lib/device/DeviceProvider";
 import { isMac } from "@/lib/device/idiom";
-import { LOCAL_ACCOUNT_ID } from "@/lib/db/types";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import { useMacFrontWindow } from "@/lib/mac/useMacFrontWindow";
+import { useMacSidebar } from "@/lib/mac/useMacSidebar";
 import { useWatchOllama } from "@/lib/ollama/useOllamaConnection";
+import { useWatchOllamaApp } from "@/lib/ollama/useWatchOllamaApp";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
+import { useMacTextScale } from "@/lib/stores/macPrefs.store";
+import { isMainWindowOpen, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useIsSidebarOver, useShellStore } from "@/lib/stores/shell.store";
-import { useToastStore } from "@/lib/stores/toast.store";
+import { useWindowToastQueue } from "@/lib/hooks/useWindowToastQueue";
 import { WindowStoresProvider } from "@/lib/stores/windowStores";
 import { useAdoptLocalChats } from "@/modules/auth/hooks/useAdoptLocalChats";
 import { useStopRepliesOnSignOut } from "@/modules/chat/hooks/useStopRepliesOnSignOut";
-import { CONSENT_STEP, resolveAuthRoute } from "@/modules/auth/lib/authRoute";
+import { CONSENT_STEP, resolveAuthRoute, SETUP_STEP } from "@/modules/auth/lib/authRoute";
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { FormSheetRouteProvider, useHeldFormSheetRoute, useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
+import { MacToasts } from "@/components/mac/MacToasts";
+import { registerMacSettings } from "@/components/mac/settings/registerMacSettings";
 import { OverlayHost } from "@/components/layout/OverlayHost";
-import type { WindowToasts } from "@/components/layout/ToastViewport";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { LaunchOutline } from "@/components/layout/LaunchOutline";
-import {
-  ThemeProvider,
-  useTheme,
-  useThemeColors,
-} from "@/lib/theme/ThemeContext";
+import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
 // Dev builds only: a release build folds `__DEV__` to false before Metro collects requires, so the previews never ship.
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -51,18 +50,8 @@ const PreviewHost: React.ComponentType | null = __DEV__
 SplashScreen.preventAutoHideAsync().catch((err: unknown) => {
   console.warn("SplashScreen.preventAutoHideAsync failed", err);
 });
-// `networkMode: "always"` lets queries run offline since the local repos serve cached data.
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      networkMode: "always",
-      staleTime: QUERY_STALE_TIME_MS,
-    },
-    mutations: {
-      networkMode: "always",
-    },
-  },
-});
+// The Mac's Settings window is a React surface of its own, which the system opens by name.
+if (IS_MAC_BUILD) registerMacSettings();
 // DbProvider's fallback while SQLite opens: Home's outline, no logo, and it dismisses the native splash so the cut stays instant.
 function SplashOutline(): React.ReactElement {
   React.useEffect(() => {
@@ -84,9 +73,12 @@ function AuthRouteGuard(): null {
   const isOnLogin = segments[0] === "login";
   // Consent opened on purpose is a step of /login, so leaving the route ends it.
   const isOnboardingStarted = isOnLogin && step === CONSENT_STEP;
+  const isSetupOpen = isOnLogin && step === SETUP_STEP;
   useAdoptLocalChats();
   useWatchOllama();
-  useStopRepliesOnSignOut(accountId);
+  useWatchOllamaApp();
+  useMacFrontWindow();
+  useStopRepliesOnSignOut(accountId, status);
   React.useEffect(() => {
     // An account replaces the on-device choice; signing out later returns to Welcome, not to a local session.
     // The Mac's Ollama may hold an account while the person keeps everything on the Mac, so there consent ends it.
@@ -103,15 +95,19 @@ function AuthRouteGuard(): null {
       isOnDeviceOnly,
       isOnboardingStarted,
       isMac: isMac(),
+      isSetupOpen,
     });
     if (target === "stay") return;
-    router.replace(target);
+    // `quock://login` with everything set up lies over the chats: a replace would leave a second section of them alive.
+    if (isMac() && target === "/c") router.dismissTo(target);
+    else router.replace(target);
   }, [
     status,
     isOnLogin,
     hasConsent,
     isOnDeviceOnly,
     isOnboardingStarted,
+    isSetupOpen,
     router,
   ]);
   return null;
@@ -124,7 +120,13 @@ interface WindowChildrenProps {
 // The window's device model: a tiled sidebar the person hid is the shell's to say.
 function WindowDeviceProvider({ children }: WindowChildrenProps): React.ReactElement {
   const isSidebarHidden = useShellStore((s) => s.isSidebarHidden);
-  return <DeviceProvider isSidebarHidden={isSidebarHidden}>{children}</DeviceProvider>;
+  const systemSidebar = useMacSidebar();
+  const textScale = useMacTextScale();
+  return (
+    <DeviceProvider isSidebarHidden={isSidebarHidden} systemSidebar={systemSidebar} textScale={textScale}>
+      {children}
+    </DeviceProvider>
+  );
 }
 
 // One per window: its own shell and overlay stores, and the device model that reads them.
@@ -139,11 +141,18 @@ function WindowProviders({ children }: WindowChildrenProps): React.ReactElement 
 // The window's overlay host: what is presented over it, and its toasts from the queue, which span the open drawer.
 function WindowOverlayHost({ children }: WindowChildrenProps): React.ReactElement {
   const isDrawerOpen = useIsSidebarOver();
-  const current = useToastStore((s) => s.items[s.items.length - 1]);
-  const onDismiss = useToastStore((s) => s.dismiss);
-  const onHold = useToastStore((s) => s.hold);
-  const toasts = React.useMemo<WindowToasts>(() => ({ current, onDismiss, onHold }), [current, onDismiss, onHold]);
-  return <OverlayHost toasts={toasts} isDrawerOpen={isDrawerOpen}>{children}</OverlayHost>;
+  const toasts = useWindowToastQueue("main");
+  const isWindowOpen = useMacWindowStore(isMainWindowOpen);
+  return (
+    <OverlayHost
+      toasts={toasts}
+      isDrawerOpen={isDrawerOpen}
+      isWindowOpen={isWindowOpen}
+      {...(IS_MAC_BUILD ? { viewport: <MacToasts toasts={toasts} /> } : {})}
+    >
+      {children}
+    </OverlayHost>
+  );
 }
 
 // The chat overlays belong to the chat routes and Settings over them; elsewhere nothing opens one. Settings presented over
@@ -165,6 +174,8 @@ function WindowRoutes(): React.ReactElement {
   );
 }
 
+const CLEAR = { backgroundColor: "transparent" } as const;
+
 // The first screen after the launch outline takes its place without a slide; every later move keeps the system's own.
 function RootStack(): React.ReactElement {
   const [isLaunched, setIsLaunched] = React.useState<boolean>(false);
@@ -180,7 +191,10 @@ function RootStack(): React.ReactElement {
   );
   const optionsFor = React.useCallback(
     ({ route }: { route: { name: string } }) =>
-      route.name === "settings" && isSettingsPresented
+      // The Mac's sidebar is the system's glass, under this view.
+      IS_MAC_BUILD
+        ? ({ headerShown: false, animation: "none", contentStyle: CLEAR } as const)
+        : route.name === "settings" && isSettingsPresented
         ? ({ headerShown: false, presentation: "transparentModal", animation: "fade" } as const)
         : ({ headerShown: false, animation: isLaunched ? "default" : "none" } as const),
     [isLaunched, isSettingsPresented],
@@ -200,57 +214,29 @@ function SystemChrome(): React.ReactElement {
   return <StatusBar style={resolved === "dark" ? "light" : "dark"} />;
 }
 
-// Reads the signed-in account id inside AuthProvider and hands it to DbProvider, so the chat repository scopes every query to the current account — one device's accounts never see each other's local chats.
-function ScopedDbProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}): React.ReactElement {
-  const { accountId } = useAuthContext();
-  return (
-    <DbProvider
-      userId={accountId ?? LOCAL_ACCOUNT_ID}
-      fallback={<SplashOutline />}
-      errorFallback={(_error, retry): React.ReactElement => (
-        <ThemeProvider>
-          <StorageErrorScreen onRetry={retry} />
-        </ThemeProvider>
-      )}
-    >
-      {children}
-    </DbProvider>
-  );
-}
-
 // design: 70-system.html#System · behaviour spec
 // The behaviour board lives across the app: Pressable's haptics, useReplyAnnouncements, the Reduce Motion fades, the
 // composer's keyboard return and the composer-intake key commands.
 export default function RootLayout(): React.ReactElement {
-  // Order matters: Auth above Db (signed-in state ready before SQLite), Theme inside Db so its CSS vars wrap the app; the SplashOutline fallback resolves theme on its own while Db opens.
   return (
     <GestureHandlerRootView className="flex-1">
       <SafeAreaProvider>
         <WindowProviders>
           <KeyboardProvider>
-            <QueryClientProvider client={queryClient}>
-              <ApiProvider>
-                <AuthProvider>
-                  <ScopedDbProvider>
-                    <ThemeProvider>
-                      <WindowOverlayHost>
-                        <AuthRouteGuard />
-                        {PreviewHost !== null && PREVIEW !== "" ? (
-                          <PreviewHost />
-                        ) : (
-                          <WindowRoutes />
-                        )}
-                        <SystemChrome />
-                      </WindowOverlayHost>
-                    </ThemeProvider>
-                  </ScopedDbProvider>
-                </AuthProvider>
-              </ApiProvider>
-            </QueryClientProvider>
+            <AppProviders
+              fallback={<SplashOutline />}
+              errorFallback={(retry): React.ReactElement => <StorageErrorScreen onRetry={retry} />}
+            >
+              <WindowOverlayHost>
+                <AuthRouteGuard />
+                {PreviewHost !== null && PREVIEW !== "" ? (
+                  <PreviewHost />
+                ) : (
+                  <WindowRoutes />
+                )}
+                <SystemChrome />
+              </WindowOverlayHost>
+            </AppProviders>
           </KeyboardProvider>
         </WindowProviders>
       </SafeAreaProvider>
