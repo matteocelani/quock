@@ -4,13 +4,15 @@ const PRODUCTION_URL = "https://www.quock.app";
 const GITHUB = "https://github.com/matteocelani/quock";
 // Policy changes land on develop before a release reaches main, so the legal docs are read from there.
 const DOCS = `${GITHUB}/blob/develop/docs`;
+// Said in full once per page; after that the copy says "your device".
+const DEVICES = "iPhone, iPhone Duo and iPad";
 
 export const SITE = {
   name: "Quock",
   // "Independent" and "for" say Quock is an app for the service, never the service itself.
   title: "Quock — Private local AI, and an app for Ollama Cloud",
-  description:
-    "An independent, open-source iPhone app for local AI models and Ollama Cloud. Chat offline with no account, or pick any cloud model. Free.",
+  description: `An independent, open-source app for local AI and Ollama Cloud on ${DEVICES}. Chat offline with no account, or pick any cloud model. Free.`,
+  devices: DEVICES,
   // Fixed, not Vercel's production host, which can be the vercel.app alias. Previews and local builds stay noindex.
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??

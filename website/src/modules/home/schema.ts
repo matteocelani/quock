@@ -15,7 +15,8 @@ export const APP_JSON_LD = {
   "@type": "MobileApplication",
   name: SITE.name,
   description: SITE.description,
-  operatingSystem: `iOS ${SITE.minimumIos} or later`,
+  operatingSystem: `iOS ${SITE.minimumIos} or later, iPadOS ${SITE.minimumIos} or later`,
+  availableOnDevice: SITE.devices,
   // Google's app types have no Productivity; Utilities is the closest it accepts.
   applicationCategory: "UtilitiesApplication",
   softwareVersion: LATEST_RELEASE.version,

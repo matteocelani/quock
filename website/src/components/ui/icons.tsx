@@ -113,13 +113,6 @@ export const MemoryIcon = (p: IconProps): ReactNode => (
   </Stroke>
 );
 
-export const MoonIcon = (p: IconProps): ReactNode => (
-  <Stroke {...p}>
-    <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
-  </Stroke>
-);
-
-
 export const PinIcon = (p: IconProps): ReactNode => (
   <Stroke {...p}>
     <path d="M12 16v5" />
@@ -171,6 +164,13 @@ export const PhoneIcon = (p: IconProps): ReactNode => (
   <Stroke {...p}>
     <rect x="6" y="2.5" width="12" height="19" rx="3" />
     <path d="M11 18.5h2" />
+  </Stroke>
+);
+
+export const TabletIcon = (p: IconProps): ReactNode => (
+  <Stroke {...p}>
+    <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+    <path d="M9 4.5v15" />
   </Stroke>
 );
 
