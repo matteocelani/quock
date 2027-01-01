@@ -144,6 +144,12 @@ const MAC_SYSTEM = {
   "#262626": "#dedede", // menu ink
   "#b9b9b9": "#565656", // menu, keys and what cannot act
   "#e1e1e1": "#3e3e3e", // menu rule
+  "#fafafc": "#1c1c1e", // Settings tab, chosen
+  "#fefffe": "#3e3e41", // its rim
+  "#6c6c6e": "#9a9a9c", // Settings tab ink
+  "#006cf1": "#0783ff", // and in the system's accent
+  "#464647": "#a2a2a4", // Settings title
+  "#c9c9cb": "#49494b", // window control that cannot act
 };
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
 // The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.

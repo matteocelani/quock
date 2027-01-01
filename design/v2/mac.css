@@ -32,6 +32,12 @@
   --qm-menu-ink: #262626;
   --qm-menu-quiet: #b9b9b9;
   --qm-menu-rule: #e1e1e1;
+  --qm-pane: #fafafc;
+  --qm-pane-rim: #fefffe;
+  --qm-pane-ink: #6c6c6e;
+  --qm-pane-accent: #006cf1;
+  --qm-settings-ink: #464647;
+  --qm-light-off: #c9c9cb;
   --qm-panel-shadow: 0 6px 40px rgba(0, 0, 0, 0.09);
   --qm-tool-shadow: 0 8px 40px rgba(0, 0, 0, 0.075);
   --qm-close: #ff5c60;
@@ -97,7 +103,7 @@
   border: 1px solid var(--color-mac-selection);
 }
 .qm-light-off {
-  background: var(--q-fill-2);
+  background: var(--qm-light-off);
 }
 .qm-content {
   position: absolute;
@@ -775,7 +781,7 @@
   color: var(--q-danger);
 }
 .qm-btn-off {
-  color: var(--q-label-3);
+  opacity: 0.45;
 }
 .qm-link {
   color: var(--q-accent);
@@ -786,7 +792,7 @@
   height: 22px;
   padding: 2px;
   border-radius: 999px;
-  background: var(--q-ok);
+  background: var(--q-accent);
   align-items: flex-end;
 }
 .qm-switch-off {
@@ -1148,42 +1154,51 @@
 .qm-settings {
   width: 560px;
   height: auto;
+  border-radius: 16px;
   background: var(--color-mac-window);
 }
 /* The controls line up with the title, which stands above the panes. */
 .qm-settings .qm-lights {
-  top: 12px;
+  left: 9px;
+  top: 9px;
 }
 .qm-settings-title {
-  height: 36px;
-  padding-top: 11px;
+  height: 32px;
+  padding-top: 7px;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--qm-settings-ink);
 }
 .qm-panes {
-  flex-direction: row;
-  justify-content: center;
-  gap: 2px;
-  height: 52px;
-  padding-bottom: 6px;
+  height: 56px;
 }
+/* The tabs stand where the system puts them; the kit gives each its place. */
 .qm-pane {
+  position: absolute;
+  top: 0;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 58px;
-  height: 46px;
-  padding: 0 8px;
-  border-radius: 10px;
+  height: 48px;
+  padding-top: 4px;
+  border-radius: 9px;
   font-size: 11px;
   line-height: 14px;
   letter-spacing: 0.06px;
   white-space: nowrap;
-  color: var(--q-label-2);
+  color: var(--qm-pane-ink);
+}
+.qm-pane-glyph {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 1px;
+  align-items: center;
+  justify-content: center;
 }
 .qm-pane-on {
-  background: var(--color-mac-selection);
-  color: var(--q-accent);
+  background: var(--qm-pane);
+  border: 1px solid var(--qm-pane-rim);
+  overflow: hidden;
+  box-shadow: var(--qm-tool-shadow);
+  color: var(--qm-pane-accent);
 }
 .qm-form {
   gap: 20px;
@@ -1233,14 +1248,6 @@
 }
 .qm-list-row:nth-child(odd) {
   background: var(--color-mac-row-alt);
-}
-.qm-list-thumb {
-  position: absolute;
-  right: 3px;
-  top: 4px;
-  width: 6px;
-  border-radius: 999px;
-  background: var(--q-label-3);
 }
 .qm-textview {
   height: 84px;
