@@ -198,8 +198,10 @@ App Store Connect refuses transparency, so save them without an alpha channel.
 
 The `Store art / …` frames at the end of `90-app-store.html` are App Store Connect's creative assets (iOS 27). The App
 Store crops them, so `.store-art-copy` is Apple's [art safe area](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
-and holds everything that must be read; phones and glow are background. The copy never names a price, a web address or another
-platform. Export each at 1× from a `--bezels` file to `docs/store/header-and-search/`, without an alpha channel:
+and holds everything that must be read. One file serves every device, each with its own crop: from 0.3.1 only the glow is
+outside that area, and only the search results show a phone. The copy never names a price, a web address or another
+platform. Export each at 1× from a `--bezels` file, without an alpha channel, to `docs/store/header-and-search/` (the 0.3.0
+set, as submitted) or its `0.3.1/` folder (the `… · 0.3.1` frames):
 
 | File                 | Pixels      | Use                                                          |
 | -------------------- | ----------- | ------------------------------------------------------------ |
