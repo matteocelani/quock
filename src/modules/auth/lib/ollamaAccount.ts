@@ -98,7 +98,7 @@ export async function signOutOfOllama(): Promise<void> {
 
 // Moves at every start and cancel, so a wait that was given up cannot report.
 let attempt = 0;
-// Ends the pause between two looks, so a cancel is answered at once.
+// Ends the pause between two looks, or the look itself, so a cancel is answered at once.
 let endPause: (() => void) | null = null;
 
 function openSignInPage(url: string): Promise<void> {
@@ -116,7 +116,11 @@ async function waitForAccount(mine: number, ask: () => Promise<(() => void) | nu
       };
     });
     if (mine !== attempt) return false;
-    const take = await ask();
+    // A slow answer is not waited for either: until it came, a new sign-in would have been taken for this one.
+    const gaveUp = new Promise<null>((resolve) => {
+      endPause = (): void => resolve(null);
+    });
+    const take = await Promise.race([ask(), gaveUp]);
     if (mine !== attempt) return false;
     if (take === null) continue;
     take();
