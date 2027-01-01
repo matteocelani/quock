@@ -18,6 +18,7 @@ import { useMacFirstRunMenuBar } from "@/components/mac/useMacAppCommands";
 import { Heading } from "@/components/ui/Heading";
 import { SignatureAura } from "@/components/ui/SignatureAura";
 import { Text } from "@/components/ui/Text";
+import { macWindow } from "@/lib/design/tokens/components/mac";
 import { macFirstRun } from "@/lib/design/tokens/components/macOnboarding";
 import { macShell } from "@/lib/mac/macShell";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
@@ -105,8 +106,14 @@ function WelcomePage({ facts, onContinue }: WelcomePageProps): React.ReactElemen
         <View className="items-center justify-center" style={{ marginBottom: bear.bottom }}>
           <SignatureAura size={bear.aura} />
           <View
-            className="items-center justify-center border border-border bg-mac-composer"
-            style={{ width: bear.size, height: bear.size, borderRadius: bear.radius, boxShadow: bear.shadow }}
+            className="items-center justify-center border-separator bg-mac-composer"
+            style={{
+              width: bear.size,
+              height: bear.size,
+              borderRadius: bear.radius,
+              borderWidth: macWindow.hairline,
+              boxShadow: bear.shadow,
+            }}
           >
             <QuockSvg width={bear.glyph} height={bear.glyph} color={colors.foreground} />
           </View>

@@ -14,6 +14,7 @@ import { Icon, type IconProps } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
+import { macWindow } from "@/lib/design/tokens/components/mac";
 import { macFinding } from "@/lib/design/tokens/components/macOnboarding";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
 import { getOllama, openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp";
@@ -51,7 +52,9 @@ function FindingRow({ finding, isFirst }: FindingRowProps): React.ReactElement {
   const { id, title, value, isReady = false, isBusy = false, action } = finding;
   return (
     <HStack style={{ height: macFinding.height, gap: macFinding.gap, marginHorizontal: macFinding.padX }}>
-      {isFirst ? null : <View className="absolute left-0 right-0 top-0 h-px bg-border" />}
+      {isFirst ? null : (
+        <View className="absolute left-0 right-0 top-0 bg-separator" style={{ height: macWindow.hairline }} />
+      )}
       <Icon icon={GLYPHS[id]} size={macFinding.glyph} stroke="medium" tone="muted" />
       <Stack
         className="flex-1"

@@ -14,6 +14,7 @@ import {
   MAC_PROMISES,
   type MacPromiseKey,
 } from "@/components/mac/onboarding/consentWords";
+import { useIsSignInWaiting } from "@/components/mac/onboarding/MacSignInSheet";
 import { useOpenLink } from "@/components/mac/useOpenLink";
 import { CONSENT_TITLE_EMPHASIS, CONSENT_TITLE_LEAD } from "@/components/onboarding/consentCopy";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
@@ -41,6 +42,8 @@ export function MacConsentPanel({ consent, onAgree, refusal }: MacConsentPanelPr
   const colors = useThemeColors();
   const openLink = useOpenLink();
   const { isSignInNeeded, isSigningIn, errorMessage, isMemoryOn, setMemoryOn } = consent;
+  // Under the waiting sheet nothing here can be pressed, so the buttons keep their look.
+  const isInert = useIsSignInWaiting() ? false : isSigningIn;
   return (
     <Stack align="center">
       <Heading variant="title1" weight="semibold">
@@ -85,7 +88,7 @@ export function MacConsentPanel({ consent, onAgree, refusal }: MacConsentPanelPr
             <MacButton
               label={refusal.label}
               size="lg"
-              isDisabled={isSigningIn}
+              isDisabled={isInert}
               onPress={refusal.onPress}
               testID="mac-consent-refuse"
             />
@@ -96,7 +99,7 @@ export function MacConsentPanel({ consent, onAgree, refusal }: MacConsentPanelPr
             label={isSignInNeeded ? MAC_AGREE_SIGN_IN : MAC_AGREE}
             variant="primary"
             size="lg"
-            isDisabled={isSigningIn}
+            isDisabled={isInert}
             onPress={onAgree}
             testID="mac-consent-agree"
           />

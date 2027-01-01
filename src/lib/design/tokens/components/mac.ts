@@ -1,11 +1,12 @@
 // Measures of the parts only the Mac window has (design/v2/mac.css). Imported directly, never through the index: no
 // other build carries them.
 
+import { StyleSheet } from "react-native";
 import { iconSize, space } from "@/lib/design/tokens/foundation";
 
 export const macWindow = {
-  // A whole point, as AppKit draws it: half of one vanishes on a display that is not Retina.
-  hairline: 1,
+  // One pixel: a whole point of this ink is twice as heavy as the frames.
+  hairline: StyleSheet.hairlineWidth,
   panelRadius: 18,
   toolbarHeight: 52,
   // The system's sidebar slide, measured on macOS 26: a critically damped spring of this rate (1/s).

@@ -8,7 +8,8 @@ export const macFirstRun = {
   column: 440,
   bodyGap: space[28],
   titleGap: space[4],
-  bear: { size: 64, radius: 18, glyph: 36, aura: 220, bottom: space[16], shadow: macComposer.shadow },
+  // The frame's light is 220 across and its softest ring reaches a fifth further.
+  bear: { size: 64, radius: 18, glyph: 36, aura: 264, bottom: space[16], shadow: macComposer.shadow },
   buttons: { width: 200, gap: space[8] },
   foot: { top: space[14], gap: space[6], dot: 2 },
   errorTop: space[12],
