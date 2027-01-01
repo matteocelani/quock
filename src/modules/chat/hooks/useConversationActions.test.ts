@@ -10,6 +10,7 @@ import type { RewriteOptions, SendMessageInput } from "@/modules/chat/hooks/useS
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
@@ -158,6 +159,7 @@ describe("useConversationActions", () => {
     mockResolveExcerpt.mockReturnValue("the passage");
     useBranchResumeStore.setState({ pending: null });
     useEditMessageStore.setState({ editing: null });
+    useComposerRestoreStore.setState({ sender: null });
     // A Continue or branch a test leaves in flight must not hold the next test's chat.
     usePausedReplyStore.setState(usePausedReplyStore.getInitialState());
     useChatBusyStore.setState(useChatBusyStore.getInitialState());
@@ -359,26 +361,54 @@ describe("useConversationActions", () => {
       expect(mockEditAndResend).toHaveBeenCalledWith(asMessageId(1), "reworded");
     });
 
-    it("toasts a failed edit, whose Try Again resends the same text", async () => {
-      mockEditAndResend.mockRejectedValueOnce(new Error("offline"));
-      const { result } = render();
-      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
-      await flush();
-      expect(lastToast().title).toBe("Couldn't send your edit.");
-      lastToast().action?.onPress();
-      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
-    });
+    // The mounted composer: Try Again goes through it, so what the field holds is what leaves.
+    function registerField(content: string, send: (content: string) => void): void {
+      useComposerRestoreStore.getState().registerSender({ chatId: CHAT, send: () => send(content) });
+    }
 
-    it("puts an edit that was not sent back in the composer, as its toast says", async () => {
+    it("puts an edit that was not sent back in the composer, whose Try Again sends what the field holds now", async () => {
       mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
       useEditMessageStore.setState({ editing: { chatId: CHAT, messageId: asMessageId(3), content: "second prompt" } });
       const { result } = render();
       act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
       await flush();
       expect(useEditMessageStore.getState().editing).toEqual({ chatId: CHAT, messageId: asMessageId(3), content: "reworded" });
+      expect(lastToast().title).toBe("Couldn't send your edit.");
       expect(lastToast().description).toContain("back in the composer");
+      registerField("corrected", (content) => result.current.rewrite.requestEdit(asMessageId(3), content));
       act(() => lastToast().action?.onPress());
+      expect(mockEditAndResend).toHaveBeenCalledTimes(2);
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "corrected");
       expect(useEditMessageStore.getState().editing).toBeNull();
+    });
+
+    it("Try Again after the edit was stopped sends the edit, not the draft in the field", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      await flush();
+      act(() => useEditMessageStore.getState().stopEdit());
+      const sendDraft = jest.fn<(content: string) => void>();
+      registerField("a new draft", sendDraft);
+      act(() => lastToast().action?.onPress());
+      expect(sendDraft).not.toHaveBeenCalled();
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
+    });
+
+    it("leaves another message's open edit alone when one fails and is tried again", async () => {
+      const sending = deferred<void>();
+      mockEditAndResend.mockReturnValueOnce(sending.promise);
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      const other = { chatId: CHAT, messageId: asMessageId(1), content: "first prompt" };
+      act(() => useEditMessageStore.getState().startEdit(other));
+      sending.reject(new Error("no row was written"));
+      await flush();
+      expect(useEditMessageStore.getState().editing).toEqual(other);
+      expect(lastToast().description).not.toContain("composer");
+      act(() => lastToast().action?.onPress());
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
+      expect(useEditMessageStore.getState().editing).toEqual(other);
     });
 
     it("does not say an edit is back in a composer that is no longer there", async () => {
