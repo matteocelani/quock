@@ -308,7 +308,8 @@ export function Markdown({
     const found = blocks.findIndex((block) => blockToPlainText(block).toLowerCase().includes(needle));
     return found < 0 ? undefined : found;
   }, [blocks, hitTerm, renderHit]);
-  const gap = grow(BLOCK_GAP, useReadingScale());
+  const scale = useReadingScale();
+  const gap = grow(BLOCK_GAP, scale);
   // The wash holds the block's own gap inside out, so the block keeps its place in the column's rhythm.
   const wrapHit = React.useCallback(
     (element: React.ReactElement, key: number): React.ReactElement => (
@@ -327,6 +328,8 @@ export function Markdown({
         isNative={isNative}
         streamed={
           <>
+            {/* A heading that opens the reply has nothing above it to stand clear of, as in the native text. */}
+            {IS_MAC_BUILD && blocks[0]?.type === "heading" ? <View style={{ marginTop: -grow(HEADING_TOP, scale) }} /> : null}
             <WideMarkerContext.Provider value={hasWideOrderedList(blocks)}>
               <ExcerptUnits
                 blocks={blocks}

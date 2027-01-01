@@ -75,6 +75,9 @@ export const macComposer = {
   sendGlyph: 15,
   stop: { size: 10, radius: 2 },
   strip: { padTop: 10, padX: 14, gap: 6 },
+  // The text under it keeps its own room above, of which the strip takes back a little.
+  editStrip: { marginTop: space[8], marginBottom: -4, marginLeft: 14, marginRight: space[8], gap: 6 },
+  editGlyph: 12,
   chips: { gap: space[8], pad: 10, height: 44, padLeft: 10, padRight: 12, radius: 10, glyph: 16 },
   remove: { size: 18, offset: -5, border: 2, glyph: 9 },
   // The ring sits on the card's border, so it starts one point further out.
