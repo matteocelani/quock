@@ -27,7 +27,7 @@ export function SiteHeader(): ReactNode {
               {label}
             </Link>
           ))}
-          <DownloadButton variant="secondary" size="md" className="ml-2 hidden md:inline-flex" />
+          <DownloadButton variant="secondary" size="md" className="ml-2 hidden lg:inline-flex" />
           <ButtonLink href={PATHS.faq} variant="secondary" size="icon" aria-label={PAGE_LABELS.faq} className="md:hidden">
             <ChatBubbleIcon />
           </ButtonLink>

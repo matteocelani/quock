@@ -13,6 +13,7 @@ export const SEO_KEYWORDS = [
   "Ollama Cloud client",
   "Ollama Cloud iPhone app",
   "Ollama Cloud iPad app",
+  "Ollama Cloud Mac app",
   GUIDE_TITLE,
   "iPhone LLM client",
   "LLM chat app",
@@ -21,6 +22,8 @@ export const SEO_KEYWORDS = [
   "private AI chat",
   "local AI iPhone",
   "local AI iPad",
+  "local AI Mac",
+  "Mac app for Ollama models",
   "offline AI chat",
   "on-device LLM",
   SITE.name,
@@ -28,4 +31,4 @@ export const SEO_KEYWORDS = [
 
 // Trademark notes that sit beside the disclaimer in the footer.
 export const LEGAL_NOTE =
-  "Ollama is a trademark of its respective owner. App Store, iPhone and iPad are trademarks of Apple Inc.";
+  "Ollama is a trademark of its respective owner. App Store, iPhone, iPad, Mac and macOS are trademarks of Apple Inc.";

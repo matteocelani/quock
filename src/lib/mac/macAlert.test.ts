@@ -13,21 +13,33 @@ it("keeps the window's commands waiting until it is answered", () => {
   expect(useMacWindowStore.getState().openSheets.main).toBe(0);
 });
 
-it("holds nothing once the window it came up in has closed, or with no window to show it", () => {
+it("is unanswered once the window it came up in has closed, and waits for a window when there is none", () => {
   const shown = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   shown.mockClear();
   useMacWindowStore.setState({ frontWindow: "settings", openWindows: ["main", "settings"] });
-  macAlert("Couldn't forget this.");
+  const onUnanswered = jest.fn();
+  macAlert("Couldn't forget this.", undefined, undefined, onUnanswered);
   useMacWindowStore.getState().setFrontWindow("main");
   expect(useMacWindowStore.getState().openSheets.settings).toBe(1);
+  expect(onUnanswered).not.toHaveBeenCalled();
   useMacWindowStore.getState().setOpenWindows(["main"]);
   expect(useMacWindowStore.getState().openSheets.settings).toBe(0);
+  expect(onUnanswered).toHaveBeenCalledTimes(1);
   // An answer that still arrives does not let go of somebody else's hold.
   shown.mock.calls[0]?.[2]?.[0]?.onPress?.();
   expect(useMacWindowStore.getState().openSheets.settings).toBe(0);
   useMacWindowStore.setState({ frontWindow: "none", openWindows: [] });
+  shown.mockClear();
   macAlert("Sign In");
+  expect(shown).not.toHaveBeenCalled();
   expect(useMacWindowStore.getState().openSheets.main).toBe(0);
+  useMacWindowStore.getState().setOpenWindows(["main"]);
+  expect(shown).toHaveBeenCalledTimes(1);
+  shown.mock.calls[0]?.[2]?.[0]?.onPress?.();
+  useMacWindowStore.getState().setOpenWindows([]);
+  useMacWindowStore.getState().setOpenWindows(["main"]);
+  expect(shown).toHaveBeenCalledTimes(1);
+  expect(onUnanswered).toHaveBeenCalledTimes(1);
 });
 
 describe("with two windows", () => {
@@ -46,9 +58,11 @@ describe("with two windows", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(useMacWindowStore.getState().openSheets.models).toBe(0);
     // Gone with its window: nobody chose anything.
-    macAlert("Delete?", undefined, [{ text: "Delete", onPress: onDelete }]);
+    const onUnanswered = jest.fn();
+    macAlert("Delete?", undefined, [{ text: "Delete", onPress: onDelete }], onUnanswered);
     press(-1);
     await Promise.resolve();
+    expect(onUnanswered).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(useMacWindowStore.getState().openSheets.models).toBe(0);
   });

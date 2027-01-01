@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { Alert, type AlertButton } from "react-native";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
@@ -40,6 +41,17 @@ describe("signing in past the switch of an Ollama that cannot be asked", () => {
     alert.mockClear();
     await expect(signIn("Turn On Cloud")).resolves.toBe(true);
     expect(useOllamaSignInStore.getState().isTurningCloudOn).toBe(false);
+  });
+
+  it("takes a window closed over the question for a no, and can be asked again", async () => {
+    const { result } = await renderHook(() => useSignInFromMac());
+    const done = result.current();
+    act(() => useMacWindowStore.getState().setOpenWindows([]));
+    await expect(done).resolves.toBe(false);
+    expect(mockSignIn).not.toHaveBeenCalled();
+    act(() => useMacWindowStore.getState().setOpenWindows(["main"]));
+    alert.mockClear();
+    await expect(signIn("Turn On Cloud")).resolves.toBe(true);
   });
 
   it("asks when the sign-in goes around the Ollama that was chosen, and not when that one signs in itself", async () => {

@@ -15,6 +15,8 @@ function askToTurnCloudOn(): Promise<boolean> {
         { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
         { text: "Turn On Cloud", isPreferred: true, onPress: () => resolve(true) },
       ],
+      // Closing the window is not a yes.
+      () => resolve(false),
     );
   });
 }

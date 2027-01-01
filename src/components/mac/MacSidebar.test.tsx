@@ -103,6 +103,24 @@ describe("the Mac's sidebar", () => {
     expect(onOpenChat).not.toHaveBeenCalled();
   });
 
+  it("opens the row just chosen before the keyboard goes to the composer", () => {
+    show("Rome");
+    for (const key of ["right", "escape"] as const) {
+      onOpenChat.mockClear();
+      const { composerFocus } = useMacWindowStore.getState();
+      act(() => mockList.onKey("down"));
+      act(() => mockList.onKey(key));
+      act(() => mockList.onFocusChange?.(false));
+      act(() => void jest.advanceTimersByTime(macWindow.selectRestMs * 2));
+      expect(onOpenChat.mock.calls).toEqual([["Oslo", { isQuiet: false }]]);
+      expect(useMacWindowStore.getState().composerFocus).toBe(composerFocus + 1);
+    }
+    // With nothing waiting, it only leaves the list.
+    onOpenChat.mockClear();
+    act(() => mockList.onKey("right"));
+    expect(onOpenChat).not.toHaveBeenCalled();
+  });
+
   it("opens one chat, once, in place of the open one it deletes", () => {
     show("Oslo");
     act(() => mockList.onKey("delete"));

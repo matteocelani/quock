@@ -8,7 +8,7 @@ import Laptop from "lucide-react-native/icons/laptop";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { MacButton } from "@/components/mac/MacButton";
 import type { Finding, FindingAction } from "@/components/mac/onboarding/findings";
-import { useOpenLink } from "@/components/mac/useOpenLink";
+import { useOpenSystemSettings } from "@/components/mac/useOpenSystemSettings";
 import { HStack } from "@/components/ui/HStack";
 import { Icon, type IconProps } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
@@ -42,11 +42,11 @@ interface FindingRowProps {
 function FindingRow({ finding, isFirst }: FindingRowProps): React.ReactElement {
   const colors = useThemeColors();
   const signInDirectly = useSignInDirectly();
-  const openLink = useOpenLink();
+  const openSystemSettings = useOpenSystemSettings();
   const actions: Record<FindingAction, () => void> = {
     ...ACTIONS,
     signInDirectly,
-    openAppleSettings: () => openLink(APPLE_SETTINGS),
+    openAppleSettings: () => openSystemSettings(APPLE_SETTINGS),
   };
   const { id, title, value, isReady = false, isBusy = false, action } = finding;
   return (

@@ -160,8 +160,10 @@ export function AuthProvider({
     // Before the network: an app closed while it waits must not open as this account on the stored record alone.
     writeKnownAccount(null);
     try {
-      // With neither an account nor a key there is no session to end, and asking would make a new key.
-      if (wasSignedIn || (await hasOwnKey())) await apiSignOut(client);
+      // With neither an account nor a key there is no session to end, and asking would make a new key. With cloud off in
+      // Ollama nothing may reach ollama.com, this included: without its key the session is of no use to anyone.
+      const isClosed = isMac() && useOllamaPrefsStore.getState().isCloudOff;
+      if (!isClosed && (wasSignedIn || (await hasOwnKey()))) await apiSignOut(client);
     } catch (err) {
       // Server call is best-effort so an offline user still lands on the login screen.
       console.warn("AuthContext signOut: server signout failed:", err);

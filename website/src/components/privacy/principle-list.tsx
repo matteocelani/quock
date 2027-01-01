@@ -6,7 +6,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { PRINCIPLES, PRIVACY_LINK, PRIVACY_NOTE } from "@/modules/privacy/content";
 import { SITE } from "@/lib/site";
 
-// Short claims with an icon each, so a reader can check the six promises at a glance.
+// Short claims with an icon each, so a reader can check the promises at a glance.
 export function PrincipleList(): ReactNode {
   return (
     <ul className="mt-10 divide-y">
