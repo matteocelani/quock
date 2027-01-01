@@ -308,6 +308,14 @@ export class ChatRepository {
         throw new Error("ChatRepository.fork: a source message vanished");
       }
       const copiedMessageId = asMessageId(copiedMessage.lastInsertRowId);
+      await this.db.runAsync(
+        "INSERT INTO message_sources (message_id, position, title, url) SELECT ?, position, title, url FROM message_sources WHERE message_id = ? ORDER BY position",
+        [copiedMessageId, sourceMessageId],
+      );
+      await this.db.runAsync(
+        "INSERT INTO message_extras (message_id, error_reset_at, step_starts, run_detail) SELECT ?, error_reset_at, step_starts, run_detail FROM message_extras WHERE message_id = ?",
+        [copiedMessageId, sourceMessageId],
+      );
       const sourceAttachments = await this.db.getAllAsync<IdRow>(
         "SELECT id FROM attachments WHERE message_id = ? ORDER BY id ASC",
         [sourceMessageId],
