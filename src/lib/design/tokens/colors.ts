@@ -92,6 +92,15 @@ export interface DesignColors {
   actionPin: string;
   actionNeutral: string;
   actionForeground: string;
+  // The Mac window (design/v2/mac.css draws with them).
+  macContent: string;
+  macSidebar: string;
+  macComposer: string;
+  macWindow: string;
+  macGroup: string;
+  macSelection: string;
+  macHover: string;
+  macRowAlt: string;
   // Read via useThemeColors().syntax: the static light palette is invisible on the dark code surface.
   syntax: SyntaxColors;
 }
