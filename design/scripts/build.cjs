@@ -13,6 +13,7 @@ const tailwind = require("tailwindcss");
 const { loadTokensModule } = require("./load-tokens.cjs");
 const { expandFrames } = require("./device-frames.cjs");
 const { joinFigs, loadOpenPencil } = require("./join-figs.cjs");
+const { expandMac } = require("./mac-kit.cjs");
 
 const ROOT = path.resolve(module.path, "../..");
 const V2_DIR = path.join(ROOT, "design/v2");
@@ -212,18 +213,21 @@ const HOME_INDICATOR = `<div id="Home indicator" style="position:absolute;bottom
 const HOME_INDICATOR_MAX = HOME_INDICATOR.replace("left:131px", "left:150px");
 
 // The signature aura behind the bear: ten soft rings of `signature` (the importer drops radial gradients). The rings
-// stack to about 25% at the centre. `top`/`left` place its 300pt box; centre it on the tile (tile top − 108).
+// stack to about 25% at the centre. `top`/`left` place its 300pt box; centre it on the tile (tile top − 108). The Mac
+// passes its own `size`, and the rings keep their proportions.
 const AURA_SIZE = 300;
 const AURA_RINGS = 10;
 function aura(attrs) {
   const get = (key, fallback) =>
     Number(attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1] ?? fallback);
+  const box = get("size", AURA_SIZE);
+  const scale = box / AURA_SIZE;
   const rings = Array.from({ length: AURA_RINGS }, (_, i) => {
-    const size = AURA_SIZE - i * 22;
-    const inset = (AURA_SIZE - size) / 2;
-    return `<div style="position:absolute;left:${inset}px;top:${inset}px;width:${size}px;height:${size}px;border-radius:999px;background:var(--color-signature);opacity:0.028;box-shadow:0 0 40px 10px var(--color-signature)"></div>`;
+    const size = box - i * 22 * scale;
+    const inset = (box - size) / 2;
+    return `<div style="position:absolute;left:${inset}px;top:${inset}px;width:${size}px;height:${size}px;border-radius:999px;background:var(--color-signature);opacity:0.028;box-shadow:0 0 ${40 * scale}px ${10 * scale}px var(--color-signature)"></div>`;
   }).join("");
-  return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${AURA_SIZE}px;height:${AURA_SIZE}px">${rings}</div>`;
+  return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${box}px;height:${box}px">${rings}</div>`;
 }
 
 // The Duo's system area, measured on the iOS 27.2 simulator: 84 × 174 closed, 84 × 124 open landscape, 144 × 82 portrait.
@@ -357,7 +361,7 @@ function toggle(attrs) {
 
 // Replaces the kit's placeholder tags with real markup: device chrome, Lucide icons and the app's own SVG icons.
 function expand(html) {
-  return html
+  return expandMac(html)
     .replace(/<kit-aura\s*([^>]*)>\s*<\/kit-aura\s*>/g, (_, attrs) =>
       aura(attrs),
     )
@@ -443,7 +447,7 @@ async function compileCss(bundle, colors) {
         `  ${cssVar(name)}: rgba(${r}, ${g}, ${b}, ${a});`,
     )
     .join("\n");
-  const kit = ["kit.css", "v2.css", "devices.css"]
+  const kit = ["kit.css", "v2.css", "devices.css", "mac.css"]
     .map((file) => fs.readFileSync(path.join(V2_DIR, file), "utf8"))
     .join("\n");
   // NativeWind inlines rem at 14px, so the root font size makes every stock class render at the app's size.
@@ -618,8 +622,7 @@ const isInsideRaised = (n, root) => {
   for (let p = n.parent; p && p !== root.parent; p = p.parent) if (/sheet|drawer/i.test(p.name)) return true;
   return false;
 };
-const paintEdges = (root, bg) => {
-  const mode = bg === DATA.background.dark ? "dark" : "light";
+const paintEdges = (root, bg, mode = bg === DATA.background.dark ? "dark" : "light") => {
   for (const n of root.findAll((n) => n.name in EDGES)) n.fills = [edgeFill(EDGES[n.name], isInsideRaised(n, root) ? DATA.raised[mode] : bg)];
 };
 
@@ -645,7 +648,15 @@ const swap = (effects) =>
     return match ? { ...e, color: { r: match.dark.r, g: match.dark.g, b: match.dark.b, a: match.dark.a } } : e;
   });
 for (const { page, pageName, light } of canvases) {
-  paintEdges(light, DATA.background.light);
+  // The Mac's page has its own colour, and so do its edges.
+  const isMac = pageName === DATA.macPage;
+  const pageColor = isMac ? DATA.macContent : DATA.background;
+  // The importer rounds the Mac's half-point lines and borders up to 1.
+  for (const n of isMac ? light.findAll(() => true) : []) {
+    if (n.name === "Hairline") n.resize(n.width, 0.5);
+    else if ("strokes" in n && n.strokes.length && n.type === "FRAME" && n.strokeWeight === 1) n.strokeWeight = 0.5;
+  }
+  paintEdges(light, pageColor.light, "light");
   light.fills = [{ type: "SOLID", color: DATA.board.lightCanvas }];
   light.setExplicitVariableModeForCollection(colorCol, lightMode);
   canvasHeader(light, pageName + " · Light", DATA.board.lightInk);
@@ -665,7 +676,7 @@ for (const { page, pageName, light } of canvases) {
   }
   const darkHeader = dark.children.find((n) => n.type === "TEXT" && n.characters === pageName + " · Light");
   if (darkHeader) darkHeader.characters = pageName + " · Dark";
-  paintEdges(dark, DATA.background.dark);
+  paintEdges(dark, pageColor.dark, "dark");
 }
 
 // Components get a Dark copy too, below the Light one, so every component is checked in both modes.
@@ -999,6 +1010,7 @@ async function main() {
     light: rgb(light["surface-raised"]),
     dark: rgb(dark["surface-raised"]),
   };
+  const macContent = { light: rgb(light["mac-content"]), dark: rgb(dark["mac-content"]) };
   const colors = sentinels(light);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
   const css = path.join(work, "bundle.css");
@@ -1058,6 +1070,8 @@ async function main() {
     isFullBuild: !pngDir,
     background,
     raised,
+    macContent,
+    macPage: SCREEN_PAGES.mac,
     glassBlur,
     shadowSwaps: shadowSwaps(),
     channelMax: CHANNEL_MAX,
