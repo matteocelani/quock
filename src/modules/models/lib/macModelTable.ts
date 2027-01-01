@@ -81,15 +81,21 @@ function cloudValue(entry: CloudEntry, column: CloudColumn): SortValue {
   return formatModelName(entry.model.name);
 }
 
-// Equal ones keep ollama.com's Popular order, then the one of their names: two sizes of a model share one rank.
+// ollama.com's Popular order, then the one of the names: two sizes of a model share one rank.
+export function comparePopular(a: string, b: string): number {
+  return (
+    compareValues(modelPopularRank(a), modelPopularRank(b), false) ||
+    compareWords(formatModelName(a), formatModelName(b))
+  );
+}
+
 export function cloudRows(entries: readonly CloudEntry[], query: string, sort: TableSort<CloudColumn>): CloudEntry[] {
   return entries
     .filter((entry) => isQueryMatch(formatModelName(entry.model.name), query))
     .sort(
       (a, b) =>
         compareValues(cloudValue(a, sort.column), cloudValue(b, sort.column), sort.isDescending) ||
-        compareValues(modelPopularRank(a.model.name), modelPopularRank(b.model.name), false) ||
-        compareWords(formatModelName(a.model.name), formatModelName(b.model.name)),
+        comparePopular(a.model.name, b.model.name),
     );
 }
 
