@@ -339,6 +339,12 @@ final class KeyCommandRouter {
 
   lazy var commands: [UIKeyCommand] = {
     let stop = #selector(UIWindow.quock_stopReply(_:))
+    #if targetEnvironment(macCatalyst)
+    // The menu bar owns the other three; a menu cannot give Stop a second key.
+    let list = [
+      UIKeyCommand(title: "Stop the Reply", action: stop, input: UIKeyCommand.inputEscape, modifierFlags: [])
+    ]
+    #else
     let list = [
       UIKeyCommand(title: "New Chat", action: #selector(UIWindow.quock_newChat(_:)), input: "n", modifierFlags: .command),
       UIKeyCommand(
@@ -346,6 +352,7 @@ final class KeyCommandRouter {
       UIKeyCommand(title: "Stop the Reply", action: stop, input: UIKeyCommand.inputEscape, modifierFlags: []),
       UIKeyCommand(title: "Stop the Reply", action: stop, input: ".", modifierFlags: .command),
     ]
+    #endif
     // Ahead of the text view's own handling, which would otherwise take Esc and ⌘. while the composer is focused.
     for command in list { command.wantsPriorityOverSystemBehavior = true }
     return list
