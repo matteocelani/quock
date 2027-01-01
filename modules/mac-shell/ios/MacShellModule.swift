@@ -60,9 +60,24 @@ public class MacShellModule: Module {
 
     Function("isFront") { MacShell.shared.isFront }
 
-    Function("openSettings") { DispatchQueue.main.async { MacShell.shared.openSettings() } }
+    // JS has registered the side windows' surfaces.
+    Function("surfacesAreNamed") { DispatchQueue.main.async { MacShell.shared.surfacesAreNamed() } }
 
-    Function("closeSettings") { DispatchQueue.main.async { MacShell.shared.closeSettings() } }
+    Function("openSettings") { DispatchQueue.main.async { MacShell.shared.open(.settings) } }
+
+    Function("closeSettings") { DispatchQueue.main.async { MacShell.shared.close(.settings) } }
+
+    Function("openModels") { DispatchQueue.main.async { MacShell.shared.open(.models) } }
+
+    Function("closeModels") { DispatchQueue.main.async { MacShell.shared.close(.models) } }
+
+    Function("setModelsToolbar") { (json: String) in
+      guard let state = MacMenuNode.decode(json, as: MacToolbarState.self) else { return }
+      DispatchQueue.main.async {
+        MacModelsSceneDelegate.toolbarState = state
+        MacModelsSceneDelegate.current?.applyToolbarState()
+      }
+    }
 
     Function("openMain") { DispatchQueue.main.async { MacShell.shared.openMain() } }
 

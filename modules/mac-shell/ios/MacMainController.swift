@@ -1,19 +1,5 @@
 import UIKit
 
-struct MacToolbarState: Decodable {
-  struct Segments: Decodable {
-    let items: [String]
-    let selected: Int
-  }
-
-  var title = ""
-  // Command ids with their symbols, leading to trailing, after the title.
-  var buttons: [MacMenuNode] = []
-  var segments: Segments?
-  // First run has no sidebar and no commands.
-  var isBare = true
-}
-
 // React's view covers the window and stays transparent over the sidebar. The split view behind it is the system's: its
 // sidebar floats over the page, whose colour therefore has to be drawn here.
 final class MacMainController: UIViewController, UISplitViewControllerDelegate {
@@ -66,6 +52,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     react.view.backgroundColor = .clear
     (view as? MacPassthroughView)?.dividerView = split.view
     registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: MacMainController, _) in
+      controller.applyToolbarState()
       guard !controller.isTyingToolbar, controller.presentedViewController != nil else { return }
       controller.isTyingToolbar = true
       controller.tieToolbarToSidebar()
@@ -187,11 +174,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
       // Left to itself the title bar would name the app where the page has no title.
       scene.titlebar?.titleVisibility = state.title.isEmpty ? .hidden : .visible
       guard !isToolbarFilling, let toolbar = scene.titlebar?.toolbar else { return }
-      let wanted = toolbarDefaultItemIdentifiers(toolbar)
-      if toolbar.items.map(\.itemIdentifier) != wanted {
-        while !toolbar.items.isEmpty { toolbar.removeItem(at: 0) }
-        for (index, identifier) in wanted.enumerated() { toolbar.insertItem(withItemIdentifier: identifier, at: index) }
-      }
+      toolbar.showDefaultItems()
       for item in toolbar.items { dress(item) }
     #endif
   }
@@ -212,14 +195,12 @@ private final class MacPassthroughView: UIView {
 
 #if targetEnvironment(macCatalyst)
   extension MacMainController: NSToolbarDelegate {
-    private static let segments = NSToolbarItem.Identifier("quock.segments")
-
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
       let state = MacShell.shared.toolbarState
       if state.isBare { return [] }
       return [.flexibleSpace, .toggleSidebar, .primarySidebarTrackingSeparatorItemIdentifier, .flexibleSpace]
-        + (state.segments == nil ? [] : [Self.segments])
-        + state.buttons.map { NSToolbarItem.Identifier($0.id ?? "") }
+        // From macOS 26 the space also parts the glass: a menu stands in a circle of its own.
+        + state.buttons.flatMap { ($0.children == nil ? [] : [.space]) + [NSToolbarItem.Identifier($0.id ?? "")] }
     }
 
     func toolbarWillAddItem(_ notification: Notification) {
@@ -238,11 +219,12 @@ private final class MacPassthroughView: UIView {
       willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
       let item: NSToolbarItem
-      if identifier == Self.segments {
-        let titles = MacShell.shared.toolbarState.segments?.items ?? []
-        item = NSToolbarItemGroup(
-          itemIdentifier: identifier, titles: titles, selectionMode: .selectOne, labels: titles, target: self,
-          action: #selector(segmentChanged(_:)))
+      if button(of: identifier)?.children != nil {
+        let menuItem = MacMenuToolbarItem(itemIdentifier: identifier)
+        menuItem.showsIndicator = false
+        menuItem.isBordered = true
+        menuItem.autovalidates = false
+        item = menuItem
       } else {
         item = NSToolbarItem(itemIdentifier: identifier)
         item.target = self
@@ -255,24 +237,17 @@ private final class MacPassthroughView: UIView {
     }
 
     private func dress(_ item: NSToolbarItem) {
-      let state = MacShell.shared.toolbarState
-      if let group = item as? NSToolbarItemGroup, let segments = state.segments {
-        group.setSelected(true, at: segments.selected)
-        return
-      }
-      guard let button = state.buttons.first(where: { $0.id == item.itemIdentifier.rawValue }) else { return }
-      item.label = button.title ?? ""
-      item.toolTip = button.subtitle ?? button.title
-      item.image = button.symbol.flatMap { UIImage(systemName: $0) }
-      item.isEnabled = button.isDisabled != true
+      guard let button = button(of: item.itemIdentifier) else { return }
+      item.dress(as: button)
+      (item as? MacMenuToolbarItem)?.show(button, style: traitCollection.userInterfaceStyle)
+    }
+
+    private func button(of identifier: NSToolbarItem.Identifier) -> MacMenuNode? {
+      MacShell.shared.toolbarState.buttons.first { $0.id == identifier.rawValue }
     }
 
     @objc private func buttonPressed(_ sender: NSToolbarItem) {
       MacShell.shared.send(sender.itemIdentifier.rawValue)
-    }
-
-    @objc private func segmentChanged(_ sender: NSToolbarItemGroup) {
-      MacShell.shared.onEvent?("onSegment", ["index": sender.selectedIndex])
     }
   }
 #endif

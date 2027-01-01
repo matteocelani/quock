@@ -1,6 +1,7 @@
 // What the Mac's toolbar, menu bar, sidebar and Models view share: which list is up, and the download sheet. Volatile.
 
 import { create } from "zustand";
+import type { AppWindow } from "@/lib/stores/macWindow.store";
 
 export type MacModelsSegment = "local" | "cloud";
 
@@ -8,7 +9,8 @@ export type MacModelsRowCommand = "details" | "delete";
 
 interface MacModelsState {
   segment: MacModelsSegment;
-  isDownloadOpen: boolean;
+  // The window the download sheet is open in.
+  downloadWindow: AppWindow | null;
   // The sheet's name field, and the stopped download that name came from, which the new one replaces.
   downloadName: string;
   replacedPull: string | null;
@@ -21,10 +23,11 @@ interface MacModelsState {
   // A row that can take one is selected.
   canCommandRow: boolean;
   setSegment: (segment: MacModelsSegment) => void;
-  openDownload: () => void;
-  editDownloadName: (name: string, pull: string) => void;
+  openDownload: (window: AppWindow) => void;
+  editDownloadName: (name: string, pull: string, window: AppWindow) => void;
   setDownloadName: (downloadName: string) => void;
-  closeDownload: () => void;
+  // Only where it is open: a window going away must not close another's.
+  closeDownload: (window: AppWindow) => void;
   setLocalListShown: (isLocalListShown: boolean) => void;
   focusFilter: () => void;
   setRowCommand: (rowCommand: MacModelsRowCommand | null) => void;
@@ -33,7 +36,7 @@ interface MacModelsState {
 
 export const useMacModelsStore = create<MacModelsState>((set) => ({
   segment: "local",
-  isDownloadOpen: false,
+  downloadWindow: null,
   downloadName: "",
   replacedPull: null,
   isLocalListShown: false,
@@ -41,11 +44,11 @@ export const useMacModelsStore = create<MacModelsState>((set) => ({
   rowCommand: null,
   canCommandRow: false,
   setSegment: (segment): void => set({ segment }),
-  openDownload: (): void => set({ isDownloadOpen: true, downloadName: "", replacedPull: null }),
-  editDownloadName: (downloadName, replacedPull): void => set({ isDownloadOpen: true, downloadName, replacedPull }),
+  openDownload: (downloadWindow): void => set({ downloadWindow, downloadName: "", replacedPull: null }),
+  editDownloadName: (downloadName, replacedPull, downloadWindow): void => set({ downloadWindow, downloadName, replacedPull }),
   setDownloadName: (downloadName): void => set({ downloadName }),
   // The name stays until the next opening, so it does not vanish while the sheet fades.
-  closeDownload: (): void => set({ isDownloadOpen: false }),
+  closeDownload: (window): void => set((s) => (s.downloadWindow === window ? { downloadWindow: null } : {})),
   setLocalListShown: (isLocalListShown): void => set({ isLocalListShown }),
   focusFilter: (): void => set((state) => ({ filterFocusSignal: state.filterFocusSignal + 1 })),
   setRowCommand: (rowCommand): void => set({ rowCommand }),

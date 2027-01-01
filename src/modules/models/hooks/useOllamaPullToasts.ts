@@ -36,7 +36,7 @@ export function useOllamaPullToasts({ onUse, onShow }: OllamaPullToastActions): 
     if (isListShown || failed.failure === "ollamaStopped" || failed.failure === "connectionLost") return;
     const label = localModelLabel(failed.model);
     const { detail } = describePull(failed, { isOllamaRunning: status === "running", canOpen, version }, Date.now());
-    const editName = (): void => useMacModelsStore.getState().editDownloadName(label, failed.model);
+    const editName = (): void => useMacModelsStore.getState().editDownloadName(label, failed.model, "main");
     toast(ollamaPullFailedToast(label, failed.failure, detail, { onEditName: editName, onShow }));
   }, [failed, isListShown, status, canOpen, version, onShow, toast]);
 }

@@ -4,8 +4,9 @@ import React, { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { Presenter } from "@/components/layout/Presenter";
 import { MacKeys, type MacKey, type MacKeysHandle } from "@/lib/mac/MacKeys";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
 import { macSheet } from "@/lib/design/tokens/components/mac";
-import { isMainWindowOpen, useMacWindowStore } from "@/lib/stores/macWindow.store";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface MacSheetProps {
@@ -35,8 +36,9 @@ export function MacSheet({
   const colors = useThemeColors();
   const keys = useRef<MacKeysHandle>(null);
   const holdSheet = useMacWindowStore((s) => s.holdSheet);
+  const window = useMacWindowName();
   // With the window closed there is nothing to hold, and the menu bar still works.
-  const isUp = useMacWindowStore(isMainWindowOpen) && isOpen;
+  const isUp = useMacWindowStore((s) => s.openWindows.includes(window)) && isOpen;
   useEffect(() => (isUp ? holdSheet() : undefined), [holdSheet, isUp]);
   return (
     <Presenter

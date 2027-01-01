@@ -15,7 +15,7 @@ import { useMacMenuBar } from "@/components/mac/useMacMenuBar";
 import { useSidebarSlide } from "@/components/mac/useSidebarSlide";
 import { Pressable } from "@/components/ui/Pressable";
 import { useDevice } from "@/lib/device/DeviceProvider";
-import { macShell, onMacShell } from "@/lib/mac/macShell";
+import { macShell } from "@/lib/mac/macShell";
 import { addOpenedChatListener, takeOpenedChat } from "@/lib/notifications/answerNotification";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
@@ -33,6 +33,7 @@ import { useSweepLeftoverFiles } from "@/modules/chat/hooks/useSweepLeftoverFile
 import { groupChats } from "@/modules/chat/lib/chatTimestamp";
 import { useKeepDefaultModel } from "@/modules/models/hooks/useKeepDefaultModel";
 import { useRefreshModelsOnReturn } from "@/modules/models/hooks/useOllamaModels";
+import { useOllamaPullToasts } from "@/modules/models/hooks/useOllamaPullToasts";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 
 const MODELS_SEGMENTS = ["On This Mac", "Ollama Cloud"] as const;
@@ -70,6 +71,11 @@ export function MacChatSection(): React.ReactElement {
   const focusChatSearch = useShellStore((s) => s.focusChatSearch);
   const focusComposer = useMacWindowStore((s) => s.focusComposer);
   const setSidebarFocus = useMacWindowStore((s) => s.setSidebarFocus);
+  const showDownloads = useCallback((): void => {
+    useMacModelsStore.getState().setSegment("local");
+    macShell.openModels();
+  }, []);
+  useOllamaPullToasts({ onUse: startChatWith, onShow: showDownloads });
   useKeepDefaultModel();
   useRefreshModelsOnReturn();
   useSweepLeftoverFiles();
@@ -93,9 +99,8 @@ export function MacChatSection(): React.ReactElement {
     newChat();
   }, [clearPage, newChat, setSidebarFocus]);
   const showModels = useCallback((): void => {
-    clearPage();
-    router.replace("/c/models");
-  }, [clearPage, router]);
+    macShell.openModels();
+  }, []);
   const showChat = useCallback((): void => {
     if (!isModelsOpen) return;
     // The chat left behind may have been deleted meanwhile, here or in Settings.
@@ -163,10 +168,6 @@ export function MacChatSection(): React.ReactElement {
   useEffect(() => {
     if (!isUnderFirstRun) macShell.setToolbar(toolbar);
   }, [isUnderFirstRun, toolbar]);
-  useEffect(
-    () => onMacShell("onSegment", ({ index }) => useMacModelsStore.getState().setSegment(index === 0 ? "local" : "cloud")),
-    [],
-  );
   // A click on an answer notification while Quock is running; the one that launches it is taken by `/c`.
   useEffect(
     () =>
@@ -223,7 +224,7 @@ export function MacChatSection(): React.ReactElement {
       ) : null}
       <NotificationReplies />
       <MacAccountQuestions />
-      <MacDownloadSheet onUseInNewChat={startChatWith} onShowModels={showModels} />
+      <MacDownloadSheet />
     </View>
   );
 }

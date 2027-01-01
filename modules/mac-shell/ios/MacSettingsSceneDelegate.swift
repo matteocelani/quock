@@ -8,17 +8,12 @@ final class MacSettingsSceneDelegate: UIResponder, UIWindowSceneDelegate {
   static var selectedPane = ""
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-    MacShell.shared.isOpeningSettings = false
-    guard let scene = scene as? UIWindowScene, let surface = MacShell.shared.makeSurface?(MacShell.settingsSurface) else { return }
-    session.userInfo = MacShell.settingsMark
+    guard let scene = scene as? UIWindowScene else { return }
     Self.current = self
-    let window = UIWindow(windowScene: scene)
-    let controller = UIViewController()
-    controller.view = surface
-    window.rootViewController = controller
+    let window = MacShell.shared.furnish(.settings, in: scene)
     self.window = window
     #if targetEnvironment(macCatalyst)
-      let toolbar = NSToolbar(identifier: MacShell.settingsToolbar)
+      let toolbar = NSToolbar(identifier: MacSideWindow.settings.rawValue)
       toolbar.delegate = self
       toolbar.displayMode = .iconAndLabel
       scene.titlebar?.toolbar = toolbar
@@ -47,11 +42,7 @@ final class MacSettingsSceneDelegate: UIResponder, UIWindowSceneDelegate {
     #if targetEnvironment(macCatalyst)
       guard let scene = window?.windowScene, let toolbar = scene.titlebar?.toolbar else { return }
       scene.title = Self.panes.first { $0.id == Self.selectedPane }?.title ?? "Settings"
-      let wanted = toolbarDefaultItemIdentifiers(toolbar)
-      if toolbar.items.map(\.itemIdentifier) != wanted {
-        while !toolbar.items.isEmpty { toolbar.removeItem(at: 0) }
-        for (index, identifier) in wanted.enumerated() { toolbar.insertItem(withItemIdentifier: identifier, at: index) }
-      }
+      toolbar.showDefaultItems()
       toolbar.selectedItemIdentifier = NSToolbarItem.Identifier(Self.selectedPane)
     #endif
   }

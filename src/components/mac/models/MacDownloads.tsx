@@ -15,6 +15,7 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { macDownloads, macModelsTable } from "@/lib/design/tokens/components/macModels";
 import { MacControl } from "@/lib/mac/MacControl";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { PULL_STOP_ASK_BYTES } from "@/modules/models/constants";
 import { useCreateOllamaModel } from "@/modules/models/hooks/useCreateOllamaModel";
@@ -42,6 +43,7 @@ function MacDownloadRow({ pull, context, isLast, onOpenOllama }: MacDownloadRowP
   const { start, pause, cancel } = useCreateOllamaModel();
   const copyName = useCopyModelName();
   const editName = useMacModelsStore((s) => s.editDownloadName);
+  const window = useMacWindowName();
   const { model, tally } = pull;
   const label = localModelLabel(model);
   const { detail, action, isActionDisabled, isMoving } = describePull(pull, context, Date.now());
@@ -55,7 +57,7 @@ function MacDownloadRow({ pull, context, isLast, onOpenOllama }: MacDownloadRowP
     resume,
     tryAgain: resume,
     openOllama: onOpenOllama,
-    editName: () => editName(label, model),
+    editName: () => editName(label, model, window),
   };
   const commands: Record<PullCommand, () => void> = {
     pause: run.pause,

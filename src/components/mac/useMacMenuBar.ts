@@ -11,7 +11,7 @@ import { useMacModelMenu } from "@/components/mac/useMacModelMenu";
 import { macShell, onMacShell } from "@/lib/mac/macShell";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { MAC_DEFAULT_TEXT_SIZE, macTextStep, useMacPrefsStore } from "@/lib/stores/macPrefs.store";
-import { useMacWindowStore } from "@/lib/stores/macWindow.store";
+import { useMacWindowStore, type AppWindow } from "@/lib/stores/macWindow.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -120,7 +120,7 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
   );
   useEffect(() => macShell.setMenus(groups), [groups]);
   const run = useCallback(
-    (id: string): void => {
+    (id: string, window?: AppWindow): void => {
       if (runMacCommand(id) || runAppCommand(id)) return;
       const level = readThinkingItem(id);
       if (level !== null) {
@@ -139,9 +139,13 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
         newChat: inWindow(newChat),
         searchChats: inWindow(searchChats),
         showChat: inWindow(showChat),
-        showModels: inWindow(showModels),
-        manageModels: inWindow(showModels),
-        downloadModel: inWindow(useMacModelsStore.getState().openDownload),
+        showModels,
+        manageModels: showModels,
+        downloadModel: () => {
+          const target = (window ?? useMacWindowStore.getState().frontWindow) === "models" ? "models" : "main";
+          if (target === "main") macShell.openMain();
+          useMacModelsStore.getState().openDownload(target);
+        },
         modelDetails: () => useMacModelsStore.getState().setRowCommand("details"),
         deleteModel: () => useMacModelsStore.getState().setRowCommand("delete"),
         previousChat: inWindow(() => stepChat(-1)),
@@ -190,5 +194,5 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       unloadable,
     ],
   );
-  useEffect(() => onMacShell("onCommand", ({ id }) => run(id)), [run]);
+  useEffect(() => onMacShell("onCommand", ({ id, window }) => run(id, window)), [run]);
 }

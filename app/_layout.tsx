@@ -30,7 +30,7 @@ import { CONSENT_STEP, resolveAuthRoute, SETUP_STEP } from "@/modules/auth/lib/a
 import { ChatOverlays } from "@/components/chat/ChatOverlays";
 import { FormSheetRouteProvider, useHeldFormSheetRoute, useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
 import { MacToasts } from "@/components/mac/MacToasts";
-import { registerMacSettings } from "@/components/mac/settings/registerMacSettings";
+import { registerMacWindows } from "@/components/mac/registerMacWindows";
 import { OverlayHost } from "@/components/layout/OverlayHost";
 import { StorageErrorScreen } from "@/components/system/StorageErrorScreen";
 import { LaunchOutline } from "@/components/layout/LaunchOutline";
@@ -50,8 +50,8 @@ const PreviewHost: React.ComponentType | null = __DEV__
 SplashScreen.preventAutoHideAsync().catch((err: unknown) => {
   console.warn("SplashScreen.preventAutoHideAsync failed", err);
 });
-// The Mac's Settings window is a React surface of its own, which the system opens by name.
-if (IS_MAC_BUILD) registerMacSettings();
+// The Mac's Settings and Models windows are React surfaces of their own, which the system opens by name.
+if (IS_MAC_BUILD) registerMacWindows();
 // DbProvider's fallback while SQLite opens: Home's outline, no logo, and it dismisses the native splash so the cut stays instant.
 function SplashOutline(): React.ReactElement {
   React.useEffect(() => {

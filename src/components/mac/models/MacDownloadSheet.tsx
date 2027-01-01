@@ -10,41 +10,30 @@ import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
 import { macDownloadSheet } from "@/lib/design/tokens/components/macModels";
 import { macShell } from "@/lib/mac/macShell";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
 import { isCloudSpelledName } from "@/lib/ollama/modelNames";
-import type { CloudModel } from "@/modules/models/api/models";
 import { OLLAMA_LIBRARY_URL } from "@/modules/models/constants";
 import { useCreateOllamaModel } from "@/modules/models/hooks/useCreateOllamaModel";
 import { useListOllamaModels, useListOllamaSuggestions } from "@/modules/models/hooks/useOllamaModels";
-import { useOllamaPullToasts } from "@/modules/models/hooks/useOllamaPullToasts";
 import { suggestionRows } from "@/modules/models/lib/macSuggestions";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 
-export interface MacDownloadSheetProps {
-  // For the toast of a download that finished while the Models view was not on screen.
-  onUseInNewChat: (model: CloudModel) => void;
-  onShowModels: () => void;
-}
-
 const S = macDownloadSheet;
 
-// Adds a model by name. Mounted once by the window, so that it opens over any view; `useMacModelsStore` opens it. It
+// Adds a model by name. Mounted once by each window that can ask for it; `useMacModelsStore` says where it is open. It
 // closes at once, because the progress belongs to the table.
 // design: 30-model.mac.html#Mac · Models · download a model
-export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSheetProps): React.ReactElement {
-  const isOpen = useMacModelsStore((s) => s.isDownloadOpen);
+export function MacDownloadSheet(): React.ReactElement {
+  const window = useMacWindowName();
+  const isOpen = useMacModelsStore((s) => s.downloadWindow === window);
   const name = useMacModelsStore((s) => s.downloadName);
   const setName = useMacModelsStore((s) => s.setDownloadName);
-  const close = useMacModelsStore((s) => s.closeDownload);
+  const close = (): void => useMacModelsStore.getState().closeDownload(window);
   const { data: suggestions } = useListOllamaSuggestions();
   const { data: installed } = useListOllamaModels();
   const { start, cancel } = useCreateOllamaModel();
   const openPage = useOpenPage();
   const field = React.useRef<TextFieldHandle>(null);
-  const showDownloads = React.useCallback((): void => {
-    useMacModelsStore.getState().setSegment("local");
-    onShowModels();
-  }, [onShowModels]);
-  useOllamaPullToasts({ onUse: onUseInNewChat, onShow: showDownloads });
 
   const rows = React.useMemo(
     () => suggestionRows(suggestions?.local ?? [], (installed ?? []).map((m) => m.model), macShell.physicalMemory()),
@@ -52,14 +41,14 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
   );
   const typed = name.trim();
   const download = (): void => {
-    const { isDownloadOpen, replacedPull, setSegment } = useMacModelsStore.getState();
-    if (!isDownloadOpen || typed === "") return;
+    const { downloadWindow, replacedPull, setSegment } = useMacModelsStore.getState();
+    if (downloadWindow !== window || typed === "") return;
     close();
     if (replacedPull !== null) cancel(replacedPull);
     // A cloud model has nothing to download: it is in the other list already.
     if (isCloudSpelledName(typed)) {
       setSegment("cloud");
-      onShowModels();
+      macShell.openModels();
       return;
     }
     setSegment("local");

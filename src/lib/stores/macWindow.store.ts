@@ -1,9 +1,9 @@
-// What the parts of the Mac's one window ask of each other. Volatile.
+// What the parts of the Mac's windows ask of each other. Volatile.
 
 import { create } from "zustand";
 import type { ChatId } from "@/lib/types/ids";
 
-export type AppWindow = "main" | "settings";
+export type AppWindow = "main" | "models" | "settings";
 
 interface MacWindowState {
   // From the window's bottom edge to the top of the composer, or of the jump button over it; 0 on a page without one,

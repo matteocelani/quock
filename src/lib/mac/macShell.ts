@@ -3,6 +3,7 @@
 
 import { requireOptionalNativeModule } from "expo";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import type { AppWindow } from "@/lib/stores/macWindow.store";
 import type { MacMenuGroup, MacMenuItem, MacToolbar } from "@/lib/mac/types";
 
 export interface MacSidebar {
@@ -23,12 +24,13 @@ interface Subscription {
 }
 
 interface MacShellEvents {
-  onCommand: { id: string };
+  // `window` for a press in a side window's toolbar; the menu bar's commands go by the window in front.
+  onCommand: { id: string; window?: AppWindow };
   // `startedAt` (epoch ms) is when the panel began to move; a build older than it sends none.
   onSidebar: MacSidebar & { startedAt?: number };
   onSegment: { index: number };
   onPane: { id: string };
-  onWindow: { front: "main" | "settings" | "none"; open: readonly ("main" | "settings")[] };
+  onWindow: { front: AppWindow | "none"; open: readonly AppWindow[] };
   // Quock went in front of the other apps, or behind them.
   onFront: { isFront: boolean };
   onAccent: { colors: MacAccent };
@@ -41,8 +43,12 @@ interface NativeMacShell {
   getSidebar: () => Promise<MacSidebar | null>;
   setSettingsPanes: (json: string, selected: string) => void;
   setSettingsHeight: (height: number) => void;
+  surfacesAreNamed: () => void;
   openSettings: () => void;
   closeSettings: () => void;
+  openModels: () => void;
+  closeModels: () => void;
+  setModelsToolbar: (json: string) => void;
   openMain: () => void;
   exportFile: (url: string) => void;
   accentColors: () => Promise<MacAccent>;
@@ -67,8 +73,13 @@ export const macShell = {
   setSettingsPanes: (panes: readonly MacMenuItem[], selected: string): void =>
     native?.setSettingsPanes(JSON.stringify(panes), selected),
   setSettingsHeight: (height: number): void => native?.setSettingsHeight(height),
+  // The side windows wait for this: one the system brings back can be up before JS is.
+  surfacesAreNamed: (): void => native?.surfacesAreNamed(),
   openSettings: (): void => native?.openSettings(),
   closeSettings: (): void => native?.closeSettings(),
+  openModels: (): void => native?.openModels(),
+  closeModels: (): void => native?.closeModels(),
+  setModelsToolbar: (toolbar: MacToolbar): void => native?.setModelsToolbar(JSON.stringify(toolbar)),
   openMain: (): void => native?.openMain(),
   // The system's save panel, holding a file already written.
   exportFile: (url: string): void => native?.exportFile(url),

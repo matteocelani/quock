@@ -1,6 +1,5 @@
 // The model menu with what it stands on: the models here and in the cloud now, and what each item does.
 
-import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { Linking } from "react-native";
 import { macModelMenu, readMacModelItem, type MacModelAction } from "@/components/mac/modelMenu";
@@ -43,7 +42,6 @@ function byPopularity(a: CloudModel, b: CloudModel): number {
 }
 
 export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMacModelMenuArgs): MacModelMenuResult {
-  const router = useRouter();
   const { data: models, isError } = useAvailableModels();
   const { data: installed } = useListOllamaModels();
   const { data: loaded } = useListLoadedModels();
@@ -79,7 +77,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
         getOllama,
         downloadModel: () => {
           macShell.openMain();
-          useMacModelsStore.getState().openDownload();
+          useMacModelsStore.getState().openDownload("main");
         },
         turnCloudOn: () => {
           macShell.openMain();
@@ -96,7 +94,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
           macShell.openMain();
           void askMacConsent();
         },
-        manageModels: () => router.replace("/c/models"),
+        manageModels: macShell.openModels,
         appleSettings: () =>
           void Linking.openURL(APPLE_SETTINGS).catch((err: unknown) => {
             console.warn("useMacModelMenu: could not open System Settings", err);
@@ -104,7 +102,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
       };
       run[action]();
     },
-    [router, signIn, status],
+    [signIn, status],
   );
   const onItemPress = useCallback(
     (id: string): void => {

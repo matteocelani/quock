@@ -1,11 +1,13 @@
 import UIKit
 
 // One menu entry as JS describes it. The menu bar, the menu buttons and the context menus are all built from it.
-struct MacMenuNode: Decodable {
+struct MacMenuNode: Decodable, Equatable {
   let id: String?
   let title: String?
   let subtitle: String?
   let symbol: String?
+  // Drawn in a disc in place of a symbol, for an account.
+  let letter: String?
   let key: String?
   let modifiers: [String]?
   let isDisabled: Bool?
