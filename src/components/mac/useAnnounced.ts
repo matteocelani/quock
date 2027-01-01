@@ -1,5 +1,5 @@
 // VoiceOver hears a line that turns up in the window by itself: iOS has no live regions, so its words are announced.
-// One change often turns up in several places at once, each with its own words: only the fullest are said.
+// One change often turns up in several places at once, each with its own words: for one reason only the fullest are said.
 
 import { useEffect } from "react";
 import { AccessibilityInfo } from "react-native";
@@ -32,8 +32,15 @@ function sayChange(): void {
     return [now];
   });
   const told = failure !== null && Date.now() - failure.at < REPLY_TELLS_MS ? failure.reason : null;
-  const fullest = changed.find(({ reason }) => told === null || reason !== told);
-  if (fullest !== undefined) AccessibilityInfo.announceForAccessibility(fullest.words);
+  // Lines with the same reason are about one thing; with different reasons each has something of its own to say.
+  const known = new Set<SendBlockReason>(told === null ? [] : [told]);
+  const words = changed.flatMap((now) => {
+    if (now.reason !== null && known.has(now.reason)) return [];
+    if (now.reason !== null) known.add(now.reason);
+    return [now.words];
+  });
+  // In one go: a second announcement would cut the first one short.
+  if (words.length > 0) AccessibilityInfo.announceForAccessibility(words.join(" "));
 }
 
 // A reply failed in front of the person and its card is announced: the lines that say the same stay silent.
