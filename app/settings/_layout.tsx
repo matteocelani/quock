@@ -9,6 +9,7 @@ import { useIsFormSheetRoute } from "@/components/layout/formSheetRoute";
 import { useCloseOnEscape } from "@/components/settings/useCloseOnEscape";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { useSettingsOpenForLinks } from "@/modules/settings/lib/settingsLink";
 
 export default function SettingsLayout(): React.ReactElement {
   const colors = useThemeColors();
@@ -18,6 +19,7 @@ export default function SettingsLayout(): React.ReactElement {
   const isPresented = useIsFormSheetRoute();
   // False for the page drawn ahead behind the chat (usePreloadSettings).
   const isOpen = useIsFocused();
+  useSettingsOpenForLinks(isOpen);
   // Closes the whole route, whichever page is showing inside it.
   const close = useCallback((): void => {
     if (navigation.canGoBack()) navigation.goBack();
