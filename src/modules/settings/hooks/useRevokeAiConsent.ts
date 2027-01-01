@@ -1,12 +1,16 @@
 // Confirmation-gated AI-data revoke (wipe chats and memory, sign out, clear consent), extracted from AiDataView so the
 // destructive action never fires on a stray tap and the published dialog node keeps a stable identity.
 
+import { Image } from "expo-image";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
+import { runEveryStep } from "@/lib/eraseSteps";
 import { useToast } from "@/lib/hooks/useToast";
 import { deleteAllDataFailedToast } from "@/lib/hooks/toastCatalog";
+import { scrubRemovedPreferences } from "@/lib/stores/mmkv-storage";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useDeleteDeviceData } from "@/modules/chat/hooks/useDeviceStorage";
+import { eraseAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { useSignOut } from "@/modules/auth/hooks/useAuth";
 
 export interface UseRevokeAiConsentResult {
@@ -17,9 +21,14 @@ export interface UseRevokeAiConsentResult {
   confirmRevoke: () => void;
 }
 
+// The account's picture, and the photos that older builds let expo-image keep.
+async function clearPictureCache(): Promise<void> {
+  if (!(await Image.clearDiskCache())) throw new Error("useRevokeAiConsent: the picture cache could not be emptied");
+}
+
 export function useRevokeAiConsent(): UseRevokeAiConsentResult {
   const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
-  const { memory } = useDb();
+  const { memory, chats } = useDb();
   const { clearDeviceData } = useDeleteDeviceData();
   const { signOut } = useSignOut();
   const revokeAiConsent = useSettingsStore((s) => s.revokeAiConsent);
@@ -46,13 +55,23 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
   const confirmRevoke = useCallback((): void => {
     setIsConfirmOpen(false);
     void (async (): Promise<void> => {
+      const settings = useSettingsStore.getState();
       try {
-        // Facts first, so the VACUUM at the end of the chat wipe also reclaims the pages they sat on.
-        await memory.clearAllDevice();
-        await clearDeviceDataRef.current();
-        await signOutRef.current();
-        // Again after sign-out: a reply still streaming may have saved a fact while the wipe ran.
-        await memory.clearAllDevice();
+        await runEveryStep([
+          // Facts first, so the VACUUM at the end of the chat wipe also reclaims the pages they sat on.
+          () => memory.clearAllDevice(),
+          () => clearDeviceDataRef.current(),
+          () => signOutRef.current(),
+          // Again after sign-out: a reply still streaming may have saved a fact while the wipe ran.
+          () => memory.clearAllDevice(),
+          () => chats.reclaimSpace(),
+          eraseAttachmentFiles,
+          clearPictureCache,
+          () => settings.setDeepDiveInstruction(null),
+          () => settings.setWebSearchInstruction(null),
+          // Last: the account and the instructions have just left the preferences, and their words are still in the file.
+          scrubRemovedPreferences,
+        ]);
       } catch (err) {
         console.warn("useRevokeAiConsent: revoke reset failed", err);
         toastRef.current(deleteAllDataFailedToast((): void => retryRef.current()));
@@ -60,7 +79,7 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
       }
       revokeAiConsentRef.current();
     })();
-  }, [memory]);
+  }, [memory, chats]);
   retryRef.current = confirmRevoke;
   return useMemo<UseRevokeAiConsentResult>(
     () => ({ isConfirmOpen, openConfirm, closeConfirm, confirmRevoke }),
