@@ -27,11 +27,17 @@ export const LaterTurnsSheet = React.memo(function LaterTurnsSheet({
   askRef.current = { onDeleteLater, onBranch, onCancel };
   useEffect(() => {
     if (!IS_MAC_BUILD || !isOpen) return;
-    macAlert(copy.message, undefined, [
-      { text: copy.branchLabel, isPreferred: true, onPress: () => askRef.current.onBranch() },
-      { text: copy.deleteLabel, style: "destructive", onPress: () => askRef.current.onDeleteLater() },
-      { text: "Cancel", style: "cancel", onPress: () => askRef.current.onCancel() },
-    ]);
+    const cancel = (): void => askRef.current.onCancel();
+    macAlert(
+      copy.message,
+      undefined,
+      [
+        { text: copy.branchLabel, isPreferred: true, onPress: () => askRef.current.onBranch() },
+        { text: copy.deleteLabel, style: "destructive", onPress: () => askRef.current.onDeleteLater() },
+        { text: "Cancel", style: "cancel", onPress: cancel },
+      ],
+      cancel,
+    );
   }, [isOpen, copy]);
   if (IS_MAC_BUILD) return null;
   return (
