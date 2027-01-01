@@ -17,8 +17,9 @@ interface CloudFacts {
 
 function blockFrom({ hasConsent, isOllamaBackend, isCloudOff, accountStatus }: CloudFacts): CloudBlock | null {
   if (!hasConsent) return "noConsent";
-  if (!isOllamaBackend) return null;
+  // Before the backend: Quock's own sign-in must not be a way around the switch the person set in Ollama.
   if (isCloudOff) return "cloudOff";
+  if (!isOllamaBackend) return null;
   if (accountStatus === "differs") return "accountChanged";
   return accountStatus === "signedOut" ? "signedOut" : null;
 }

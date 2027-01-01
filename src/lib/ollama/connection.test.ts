@@ -142,9 +142,11 @@ describe("resolveClient", () => {
   });
 
   it("stops at Ollama's own cloud switch and at an account that changed", () => {
-    useOllamaPrefsStore.setState({ cloudBackend: "ollama" });
     useOllamaStore.getState().applyProbe({ isCloudOff: true });
-    expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
+    for (const cloudBackend of ["direct", "ollama"] as const) {
+      useOllamaPrefsStore.setState({ cloudBackend });
+      expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
+    }
     useOllamaStore.getState().applyProbe({ isCloudOff: false });
     useOllamaStore.getState().setAccount("differs");
     expect(() => resolveClient(cloud, "a:cloud")).toThrow("accountChanged");
