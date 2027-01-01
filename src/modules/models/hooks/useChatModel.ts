@@ -13,6 +13,7 @@ import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
 import { isLocalModelName } from "@/lib/ollama/modelNames";
 import { isMac } from "@/lib/device/idiom";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
+import { useSettingsStore } from "@/lib/stores/settings.store";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, type ChatId } from "@/lib/types/ids";
@@ -27,7 +28,8 @@ export interface UseChatModelResult {
   sendModel: CloudModel | null;
   // The on-device model this chat is pinned to once it was removed from the phone; null otherwise.
   removedName: string | null;
-  // What the chat is pinned to, found or not; undefined until it is read. Names the model a notice is about.
+  // What the chat is pinned to, found or not; undefined until it is read. Names the model a notice is about, so on the
+  // Mac a chat with no pin gives the default somebody chose when that one cannot be listed.
   pinnedName: string | null | undefined;
   // False until the chat's pin is read and, when there is one, the models it names are listed: a send before that
   // would go to the default instead of the chat's own model.
@@ -61,10 +63,27 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
     if (!pinnedName || !cloudModels) return null;
     return findAvailableModel(pinnedName, cloudModels);
   }, [cloudModels, pinnedName]);
+  // A removed on-device model must not hand its chat to a cloud default, which would replay the on-device turns there.
+  const isPinHeldBack =
+    !!pinnedName &&
+    !!cloudModels &&
+    (isLocalModelName(pinnedName) ||
+      isCloudChoiceUnavailable(pinnedName, cloudModels));
+  // An Ollama that is not answering has not removed anything.
+  const isLocalListKnown = !isMac() || (isOllamaRunning && installed !== undefined);
+  const storedName = useSettingsStore((s) => s.selectedModelName);
+  const isDefaultMissing = isMac() && pinnedName === null && defaultModel === null;
+  const wantedName = isDefaultMissing ? storedName : pinnedName;
+  const isHeldBack = (isPinHeldBack && pinnedModel === null) || isDefaultMissing;
+  const removedName =
+    isHeldBack && wantedName && isLocalModelName(wantedName) && isLocalListKnown ? wantedName : null;
+  const isDefaultGone = isDefaultMissing && removedName !== null;
   const setForCurrentChat = React.useCallback(
     (model: CloudModel): void => {
       // No chat to pin to yet: the caller wanted the default, which is a different hook's business.
       if (chatId === null) return;
+      // The deleted default would be missing from every new chat to come, so what replaces it here replaces it for all.
+      if (isDefaultGone) useSettingsStore.getState().setSelectedModelName(model.name);
       // Flip the cache first so the badge + composer update instantly, then persist so the
       // pin survives restarts. The optimistic value hides latency; the DB is the source of truth.
       const previous = queryClient.getQueryData<string | null>(
@@ -77,20 +96,8 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
         queryClient.setQueryData(queryKeys.chatModel(chatId), previous ?? null);
       });
     },
-    [chatId, chats, queryClient],
+    [chatId, chats, isDefaultGone, queryClient],
   );
-  // A removed on-device model must not hand its chat to a cloud default, which would replay the on-device turns there.
-  const isPinHeldBack =
-    !!pinnedName &&
-    !!cloudModels &&
-    (isLocalModelName(pinnedName) ||
-      isCloudChoiceUnavailable(pinnedName, cloudModels));
-  // An Ollama that is not answering has not removed anything.
-  const isLocalListKnown = !isMac() || (isOllamaRunning && installed !== undefined);
-  const removedName =
-    isPinHeldBack && pinnedModel === null && pinnedName && isLocalModelName(pinnedName) && isLocalListKnown
-      ? pinnedName
-      : null;
   const isResolved = chatId !== null && pinnedName !== undefined && (pinnedName === null || cloudModels !== undefined);
   const model = pinnedModel ?? (isPinHeldBack ? null : defaultModel);
   return React.useMemo<UseChatModelResult>(
@@ -98,10 +105,10 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
       model,
       sendModel: isResolved ? model : null,
       removedName,
-      pinnedName,
+      pinnedName: wantedName,
       isResolved,
       setForCurrentChat,
     }),
-    [model, removedName, pinnedName, isResolved, setForCurrentChat],
+    [model, removedName, wantedName, isResolved, setForCurrentChat],
   );
 }

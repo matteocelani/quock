@@ -1,6 +1,6 @@
 // Models module constants — model picker timing, cloud-models cache lifetime, and capability detection.
 
-import { BYTES_PER_GB } from "@/lib/constants/magic-numbers";
+import { BYTES_PER_GB, BYTES_PER_MB } from "@/lib/constants/magic-numbers";
 
 // How long a picked local row shows its check before the sheet closes. Cloud rows draw none, so they close at once.
 export const SHEET_CLOSE_DELAY_MS = 120;
@@ -46,7 +46,7 @@ export const PULL_SAVE_INTERVAL_MS = 5000;
 export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
 // A download stopped for want of storage is tried again once the free space grows by this much (less is the system's
 // own churn), checked this often while the picker is open.
-export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * 1024 * 1024;
+export const STORAGE_RETRY_MIN_GROWTH_BYTES = 100 * BYTES_PER_MB;
 export const STORAGE_RETRY_POLL_MS = 5000;
 // A download is moving while this much of it arrives within this long, 50 KB/s: one queued behind another gets less.
 export const PACE_STEP_BYTES = 1_000_000;
@@ -84,3 +84,11 @@ export const FLOAT_FORMAT_GROUPS: Readonly<Record<string, number>> = {
 };
 // The smallest model size `formatModelBytes` still writes in GB.
 export const GB_DISPLAY_MIN_BYTES = BYTES_PER_GB / 10;
+// How long a model that just arrived stays selected in the table.
+export const ARRIVED_MODEL_MS = 2000;
+// Stopping a download asks first once this much of it is in.
+export const PULL_STOP_ASK_BYTES = 100 * BYTES_PER_MB;
+// As `ollama list` shortens a digest.
+export const DIGEST_SHOWN_CHARS = 12;
+// Opened in the browser, never read by Quock.
+export const OLLAMA_LIBRARY_URL = "https://ollama.com/library";

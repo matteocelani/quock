@@ -1,7 +1,8 @@
 // The Ollama downloads Quock has not seen to their end, kept across launches: Ollama itself lists none, and it drops a
-// download when Quock closes. Names and bytes only.
+// download when Quock closes.
 
 import { mmkvStorage } from "@/lib/stores/mmkv-storage";
+import type { OllamaPullFailure } from "@/modules/models/stores/ollamaPulls.store";
 
 const UNFINISHED_PULLS_KEY = "quock.ollamaPulls.v1";
 
@@ -9,6 +10,9 @@ export interface UnfinishedOllamaPull {
   model: string;
   completed: number;
   total: number;
+  // Why it had stopped before Quock closed, or null when closing is what stopped it.
+  failure?: OllamaPullFailure | null;
+  neededVersion?: string | null;
 }
 
 function isUnfinishedPull(value: unknown): value is UnfinishedOllamaPull {
@@ -31,7 +35,6 @@ export function readUnfinishedPulls(): UnfinishedOllamaPull[] {
 export function writeUnfinishedPulls(pulls: readonly UnfinishedOllamaPull[]): void {
   if (pulls.length === 0) mmkvStorage.removeItem(UNFINISHED_PULLS_KEY);
   else {
-    const kept = pulls.map(({ model, completed, total }) => ({ model, completed, total }));
-    mmkvStorage.setItem(UNFINISHED_PULLS_KEY, JSON.stringify(kept));
+    mmkvStorage.setItem(UNFINISHED_PULLS_KEY, JSON.stringify(pulls));
   }
 }

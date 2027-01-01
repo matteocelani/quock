@@ -27,7 +27,7 @@ beforeEach(() => {
   pulls = [];
   isRunning = true;
   jest.spyOn(console, "warn").mockImplementation(() => undefined);
-  useOllamaPullsStore.setState({ pulls: new Map(), readyModel: null });
+  useOllamaPullsStore.setState({ pulls: new Map(), ready: null, failedModel: null });
   useOllamaStore.getState().reset();
   globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
     if (!isRunning) throw new TypeError("refused");
@@ -66,9 +66,31 @@ describe("downloads through Ollama", () => {
     expect(readUnfinishedPulls().map((p) => p.model)).toEqual([MODEL]);
     pulls[0]?.send({ status: "success" });
     await expect(done).resolves.toBe(true);
-    expect(useOllamaPullsStore.getState()).toMatchObject({ readyModel: MODEL });
+    expect(useOllamaPullsStore.getState()).toMatchObject({ ready: null, failedModel: null });
     expect(pull()).toBeUndefined();
     expect(readUnfinishedPulls()).toEqual([]);
+  });
+
+  it("stays in the list until the installed models were read again", async () => {
+    let hasRead: () => void = () => undefined;
+    const done = startOllamaPull(MODEL, () => new Promise<void>((resolve) => (hasRead = resolve)));
+    await settle();
+    pulls[0]?.send(HALF);
+    pulls[0]?.send({ status: "success" });
+    await settle();
+    expect(pull()).toBeDefined();
+    hasRead();
+    await expect(done).resolves.toBe(true);
+    expect(pull()).toBeUndefined();
+  });
+
+  it("takes a name in any case for the same download", async () => {
+    const first = startOllamaPull(MODEL);
+    await settle();
+    expect(await startOllamaPull("Tiny:1B")).toBe(false);
+    expect(useOllamaPullsStore.getState().pulls.size).toBe(1);
+    cancelOllamaPull(MODEL);
+    await first;
   });
 
   it("pauses by closing the request, and resumes with the same one", async () => {
@@ -80,7 +102,7 @@ describe("downloads through Ollama", () => {
     await expect(first).resolves.toBe(false);
     expect(pulls[0]?.signal.aborted).toBe(true);
     expect(pull()).toMatchObject({ status: "paused", tally: { completed: 50_000_000 } });
-    expect(readUnfinishedPulls()).toEqual([{ model: MODEL, completed: 50_000_000, total: 100_000_000 }]);
+    expect(readUnfinishedPulls()).toMatchObject([{ model: MODEL, completed: 50_000_000, total: 100_000_000, failure: null }]);
     const second = startOllamaPull(MODEL);
     await settle();
     expect(pulls[1]?.model).toBe(MODEL);

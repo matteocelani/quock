@@ -2,6 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useShallow } from "zustand/react/shallow";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { withTag } from "@/lib/ollama/modelNames";
+import type { OllamaModel } from "@/modules/models/api/ollamaModels";
 import { cancelOllamaPull, pauseOllamaPull, startOllamaPull } from "@/modules/models/lib/ollamaPulls";
 import { type OllamaPull, useOllamaPullsStore } from "@/modules/models/stores/ollamaPulls.store";
 
@@ -17,10 +19,16 @@ export function useCreateOllamaModel(): OllamaPullActions {
   const queryClient = useQueryClient();
   const start = React.useCallback(
     async (name: string): Promise<boolean> => {
-      const isInstalled = await startOllamaPull(name);
       // Details too: a download over an older version of the model changes what it can do.
-      if (isInstalled) await queryClient.invalidateQueries({ queryKey: queryKeys.ollamaRoot() });
-      return isInstalled;
+      const isInstalled = await startOllamaPull(name, () => queryClient.invalidateQueries({ queryKey: queryKeys.ollamaRoot() }));
+      if (!isInstalled) return false;
+      // Ollama's own spelling: it takes a name in any case and lists it as its library writes it.
+      const model = withTag(name);
+      const listed = queryClient
+        .getQueryData<OllamaModel[]>(queryKeys.ollamaInstalled())
+        ?.find((m) => m.model.toLowerCase() === model.toLowerCase());
+      useOllamaPullsStore.getState().setReady({ model: listed?.model ?? model, canChat: listed !== undefined });
+      return true;
     },
     [queryClient],
   );

@@ -2,7 +2,7 @@
 // each time the app returns to the foreground (they may have just turned it on), and while iOS is still fetching it.
 
 import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { onAppReturn } from "@/lib/device/appFront";
 import {
   readAppleIntelligenceState,
   type AppleIntelligenceState,
@@ -14,12 +14,7 @@ export function useAppleIntelligence(): AppleIntelligenceState {
   const [state, setState] = useState<AppleIntelligenceState>(
     readAppleIntelligenceState,
   );
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") setState(readAppleIntelligenceState());
-    });
-    return (): void => subscription.remove();
-  }, []);
+  useEffect(() => onAppReturn(() => setState(readAppleIntelligenceState())), []);
   useEffect(() => {
     if (state !== "preparing") return;
     const timer = setInterval(
