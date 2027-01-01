@@ -37,12 +37,15 @@ export function withModelInstructions(
   return [{ ...first, content: `${instructions}\n\n${first.content}` }, ...rest];
 }
 
-// Leaves out the older half of the earlier turns, each a question with its answer. Null once only the last question is
-// left. The system message and everything from that question on always stay.
-export function dropOldestTurns(messages: readonly WireChatMessage[]): WireChatMessage[] | null {
+// Leaves out the older half of the turns before the last question, or null when there are none. A continuation's ask is
+// not that question: without the real one and its half answer the model would invent the rest.
+export function dropOldestTurns(
+  messages: readonly WireChatMessage[],
+  isContinuation = false,
+): WireChatMessage[] | null {
   const head = messages.findIndex((m) => m.role !== "system");
   const starts = messages.flatMap((m, index) => (m.role === "user" ? [index] : []));
-  const earlier = starts.length - 1;
+  const earlier = starts.length - (isContinuation ? 2 : 1);
   if (head < 0 || earlier < 1) return null;
   const from = starts[Math.ceil(earlier / 2)];
   return [...messages.slice(0, head), ...messages.slice(from)];
@@ -98,7 +101,7 @@ async function* sendLocal(client: ApiClient, opts: SendMessageOptions): AsyncGen
         }
         return;
       } catch (err) {
-        const shorter = err instanceof ContextTooLongError && !hasAnswered ? dropOldestTurns(messages) : null;
+        const shorter = err instanceof ContextTooLongError && !hasAnswered ? dropOldestTurns(messages, opts.isContinuation) : null;
         if (shorter === null) throw err;
         messages = shorter;
         opts.onShortened?.(opts.messages.length - shorter.length);

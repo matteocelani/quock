@@ -47,6 +47,8 @@ export interface SendMessageOptions {
   deadlineMs?: number;
   // Has Ollama answer with an error instead of cutting the start of a chat that does not fit.
   shouldRefuseOverflow?: boolean;
+  // The last two messages are a half answer and the ask to go on with it.
+  isContinuation?: boolean;
   // Told how many earlier messages had to be left out; only the Mac's Ollama leaves any out.
   onShortened?: (droppedMessages: number) => void;
 }

@@ -393,9 +393,9 @@ export async function runStream(
       if (controller.signal.aborted) throw new StreamInterruptedError(tokenCount);
       const pendingToolCalls: WireToolCall[] = [];
       roundRawStart = buffers.rawContent.length;
-      const ask = { messages: turnMessages, model: modelName, think, signal: controller.signal };
+      const ask = { messages: turnMessages, model: modelName, think, signal: controller.signal, isContinuation: seed !== undefined };
       const events: AsyncGenerator<ChatEventUnion> = engine
-        ? sendOnDeviceChatMessage({ ...ask, think: think === true || undefined, isContinuation: seed !== undefined })
+        ? sendOnDeviceChatMessage({ ...ask, think: think === true || undefined })
         : (client.backend === "ollama" ? sendOllamaChatMessage : sendChatMessage)(client, {
             ...ask,
             chatId,

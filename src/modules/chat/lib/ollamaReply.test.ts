@@ -192,6 +192,12 @@ describe("consent withdrawn while a reply is being written", () => {
 });
 
 describe("dropOldestTurns", () => {
+  it("keeps the question and the half answer a continuation goes on from", () => {
+    const last = [user("2"), assistant("half"), user("go on")];
+    expect(dropOldestTurns([user("1"), assistant("a"), ...last], true)).toEqual(last);
+    expect(dropOldestTurns(last, true)).toBeNull();
+  });
+
   it("keeps the tool results of the question being answered", () => {
     const last: WireChatMessage[] = [user("2"), assistant(""), { role: "tool", content: "r", tool_name: "web_search" }];
     expect(dropOldestTurns([user("1"), assistant("a"), ...last])).toEqual(last);
