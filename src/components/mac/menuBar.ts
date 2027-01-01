@@ -28,6 +28,8 @@ export type MacCommandId =
   | "previousChat"
   | "nextChat"
   | "deleteChat"
+  | "modelDetails"
+  | "deleteModel"
   | "openModelMenu"
   | "toggleSearch"
   | "unloadModel"
@@ -41,9 +43,13 @@ export type MacCommandId =
   | "terms";
 
 export interface MacMenuState {
-  // False on first run: nothing but Settings, Help and the system's own commands answers.
+  // False on first run and under a sheet: nothing but Settings, Help and the system's own commands answers.
   isReady: boolean;
+  // False with Settings in front, or with the window closed: what acts on the page waits for it.
+  isInFront: boolean;
   view: "chat" | "models";
+  // An installed model is selected in the Models view.
+  canCommandRow: boolean;
   isOllamaRunning: boolean;
   isTyping: boolean;
   canAttach: boolean;
@@ -68,6 +74,37 @@ export interface MacMenuState {
   // The chat's model while it is in memory and idle.
   unloadName: string | null;
   channelItems: readonly MacMenuItem[];
+}
+
+export function firstRunMenuState(channelItems: readonly MacMenuItem[]): MacMenuState {
+  return {
+    isReady: false,
+    isInFront: true,
+    view: "chat",
+    canCommandRow: false,
+    isOllamaRunning: false,
+    isTyping: false,
+    canAttach: false,
+    hasText: false,
+    isStreaming: false,
+    hasUserMessage: false,
+    hasReply: false,
+    hasFinishedReply: false,
+    hasPreviousVersion: false,
+    hasNextVersion: false,
+    isPinned: false,
+    hasOtherChats: false,
+    canUndoDelete: false,
+    canEnlarge: false,
+    canShrink: false,
+    isDefaultSize: true,
+    modelItems: [],
+    thinkingItems: [],
+    canSearch: false,
+    isSearchOn: false,
+    unloadName: null,
+    channelItems,
+  };
 }
 
 const CMD: readonly MacModifier[] = ["cmd"];
@@ -97,7 +134,9 @@ function section(...children: readonly MacMenuItem[]): MacMenuItem {
 
 export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
   const { isReady } = state;
-  const isInChat = isReady && state.view === "chat";
+  const isInChat = isReady && state.isInFront && state.view === "chat";
+  const isInModels = isReady && state.isInFront && state.view === "models";
+  const canCommandRow = isInModels && state.canCommandRow;
   const isIdle = isInChat && !state.isStreaming;
   return [
     { menu: "app", items: [command("settings", "Settings…", { key: "," })] },
@@ -137,8 +176,8 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
       menu: "view",
       items: [
         section(
-          command("showChat", "Chat", { key: "1", isEnabled: isReady, isChecked: isInChat }),
-          command("showModels", "Models", { key: "2", isEnabled: isReady, isChecked: isReady && !isInChat }),
+          command("showChat", "Chat", { key: "1", isEnabled: isReady, isChecked: isReady && state.view === "chat" }),
+          command("showModels", "Models", { key: "2", isEnabled: isReady, isChecked: isReady && state.view === "models" }),
         ),
         section(
           command("actualSize", "Actual Size", { key: "0", isEnabled: isReady && !state.isDefaultSize }),
@@ -195,11 +234,11 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
             isEnabled: isReady && state.hasOtherChats,
           }),
         ),
-        // A text field needs the same keys to delete to the start of its line.
+        // A text field needs the same keys to delete to the start of its line, so they are ours only outside one.
         section(
           command("deleteChat", "Delete Chat", {
-            key: "delete",
-            isEnabled: isInChat && state.hasUserMessage && !state.isTyping,
+            ...(isInChat && !state.isTyping ? { key: "delete" } : {}),
+            isEnabled: isInChat && state.hasUserMessage,
           }),
         ),
       ],
@@ -227,6 +266,9 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
             state.unloadName === null ? "Unload from Memory" : `Unload ${state.unloadName} from Memory`,
             { isEnabled: isInChat && state.unloadName !== null },
           ),
+          // Of the row selected in the Models view, where ⌘⌫ is theirs.
+          command("modelDetails", "Show Details", { key: "i", isEnabled: canCommandRow }),
+          command("deleteModel", "Delete Model…", { ...(isInModels ? { key: "delete" } : {}), isEnabled: canCommandRow }),
           command("manageModels", "Manage Models…", { isEnabled: isReady }),
         ),
       ],
