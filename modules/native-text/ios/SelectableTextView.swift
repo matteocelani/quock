@@ -87,31 +87,35 @@ extension UIColor {
 
 #if targetEnvironment(macCatalyst)
   // A right click takes the focus and marks the word under it before anyone is asked for a menu: from then on the
-  // system's text menu opens in place of the reply's. The text keeps the click only on a selection or a link.
+  // system's text menu opens in place of the reply's. The text keeps the click only on a selection.
   private final class ReplyTextView: UITextView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
       let hit = super.hitTest(point, with: event)
       guard hit != nil, event?.buttonMask.contains(.secondary) == true else { return hit }
-      if let link = linkRange(at: point) {
-        // Its last menu left the link marked, and a marked link would open the text menu.
-        if NSIntersectionRange(selectedRange, link) == selectedRange { selectedTextRange = nil }
-        return hit
-      }
       let marked = selectedTextRange.map { selectionRects(for: $0) } ?? []
       return marked.contains { $0.rect.contains(point) } ? hit : nil
     }
 
-    private func linkRange(at point: CGPoint) -> NSRange? {
+    func link(at point: CGPoint) -> URL? {
       guard textStorage.length > 0 else { return nil }
       let inset = CGPoint(x: point.x - textContainerInset.left, y: point.y - textContainerInset.top)
       let glyph = layoutManager.glyphIndex(for: inset, in: textContainer)
       let box = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
-      var range = NSRange()
       let index = layoutManager.characterIndexForGlyph(at: glyph)
-      guard box.contains(inset), index < textStorage.length,
-        textStorage.attribute(.link, at: index, effectiveRange: &range) != nil
-      else { return nil }
-      return range
+      guard box.contains(inset), index < textStorage.length else { return nil }
+      return textStorage.attribute(.link, at: index, effectiveRange: nil) as? URL
+    }
+  }
+
+  // The system's own link menu takes the focus, leaves the link marked and gives way to the text menu the next time.
+  extension SelectableTextView: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(
+      _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+      guard let url = textView.link(at: convert(location, to: textView)) else { return nil }
+      // As in mac-shell's MacControlView: the composer takes no picture while this menu is built.
+      NotificationCenter.default.post(name: Notification.Name("quock.contextMenu"), object: nil)
+      return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in self?.linkMenu(url) }
     }
   }
 #endif
@@ -124,7 +128,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
 
   // TextKit 2 takes the baseline offset off the line on the Mac, which would set a reply tighter than it streamed.
   #if targetEnvironment(macCatalyst)
-    private let textView: UITextView = ReplyTextView(usingTextLayoutManager: false)
+    fileprivate let textView = ReplyTextView(usingTextLayoutManager: false)
   #else
     private let textView = UITextView()
   #endif
@@ -157,6 +161,9 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     textView.delegate = self
     textView.linkTextAttributes = [:]
     addSubview(textView)
+    #if targetEnvironment(macCatalyst)
+      addInteraction(UIContextMenuInteraction(delegate: self))
+    #endif
   }
 
   override func layoutSubviews() {
@@ -353,6 +360,10 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     _ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu
   ) -> UITextItem.MenuConfiguration? {
     guard case .link(let url) = textItem.content else { return nil }
+    return UITextItem.MenuConfiguration(preview: .default, menu: linkMenu(url))
+  }
+
+  fileprivate func linkMenu(_ url: URL) -> UIMenu {
     let open = UIAction(title: Self.openLinkTitle, image: Self.menuImage("safari")) { [weak self] _ in
       self?.onLinkPress(["href": url.absoluteString])
     }
@@ -363,7 +374,6 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       [weak self] _ in
       self?.onLinkShare(["href": url.absoluteString])
     }
-    return UITextItem.MenuConfiguration(
-      preview: .default, menu: UIMenu(children: [open, copy, share]))
+    return UIMenu(children: [open, copy, share])
   }
 }
