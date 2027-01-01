@@ -37,7 +37,7 @@ interface MacWindowState {
   // Which window the person is in; "none" while Quock runs without one.
   frontWindow: AppWindow | "none";
   setFrontWindow: (frontWindow: AppWindow | "none") => void;
-  // A closed window keeps its page and takes what was presented over it.
+  // A closed main window keeps its page; a side window's goes with it. Both take what was presented over them.
   openWindows: readonly AppWindow[];
   setOpenWindows: (openWindows: readonly AppWindow[]) => void;
 }

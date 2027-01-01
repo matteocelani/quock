@@ -96,8 +96,10 @@ final class PasteInterceptor {
   var isActive = false
   var onImage: (([String: Any]) -> Void)?
   private(set) var isListingImages = true
-  // A context menu that is not the field's own (mac-shell's MacControlView), where the Mac would offer a camera.
-  private(set) var isOtherMenuOpen = false
+  // Who shows a context menu that is not the field's own (mac-shell's MacControlView), where the Mac would offer a
+  // camera. Weak: a view that goes with its menu open never says that it closed.
+  private weak var otherMenu: AnyObject?
+  var isOtherMenuOpen: Bool { otherMenu != nil }
   private var isInstalled = false
 
   func install() {
@@ -105,7 +107,9 @@ final class PasteInterceptor {
     isInstalled = true
     #if targetEnvironment(macCatalyst)
       NotificationCenter.default.addObserver(forName: Notification.Name("quock.contextMenu"), object: nil, queue: nil) {
-        [weak self] note in self?.isOtherMenuOpen = note.userInfo?["isOpen"] as? Bool ?? false
+        [weak self] note in
+        guard let self, let menu = note.object as AnyObject? else { return }
+        if note.userInfo?["isOpen"] as? Bool == true { otherMenu = menu } else if otherMenu === menu { otherMenu = nil }
       }
     #endif
     swizzleMethod(

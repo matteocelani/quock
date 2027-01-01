@@ -36,6 +36,11 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
     button.accessibilityLabel = accessibilityLabel
   }
 
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window == nil { postContextMenu(isOpen: false) }
+  }
+
   func setMenu(_ json: String?) {
     guard let json, let items = MacMenuNode.decode(json, as: [MacMenuNode].self) else {
       button.isHidden = true
@@ -102,7 +107,7 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
   // While a field that takes pictures has the focus, macOS adds a nearby iPad's camera to every context menu. The
   // composer listens, in a module this one does not import, and takes none until this menu has closed.
   private func postContextMenu(isOpen: Bool) {
-    NotificationCenter.default.post(name: Notification.Name("quock.contextMenu"), object: nil, userInfo: ["isOpen": isOpen])
+    NotificationCenter.default.post(name: Notification.Name("quock.contextMenu"), object: self, userInfo: ["isOpen": isOpen])
   }
 
   // A right click marks the word under it, though this menu acts on the whole reply. The mark lands after this call.
