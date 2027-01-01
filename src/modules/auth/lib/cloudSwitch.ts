@@ -7,6 +7,7 @@ import { type AppWindow, useMacWindowStore } from "@/lib/stores/macWindow.store"
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
 
+// `window` may have been asked for only now.
 function askToTurnCloudOn(window?: AppWindow): Promise<boolean> {
   return new Promise((resolve) => {
     macAlert(
@@ -18,15 +19,15 @@ function askToTurnCloudOn(window?: AppWindow): Promise<boolean> {
       ],
       // Closing the window is not a yes.
       () => resolve(false),
-      window,
+      window === undefined ? undefined : { window, isOpening: true },
     );
   });
 }
 
 // For someone signed in already: only the switch is let go. It is read again once an Ollama answers.
-export async function turnCloudOn(): Promise<void> {
+export async function turnCloudOn(window?: AppWindow): Promise<void> {
   // Asked again after the answer, as Ollama may have come back while the alert was open.
-  if ((await askToTurnCloudOn()) && isSwitchUnanswered()) useOllamaPrefsStore.getState().setCloudOff(false);
+  if ((await askToTurnCloudOn(window)) && isSwitchUnanswered()) useOllamaPrefsStore.getState().setCloudOff(false);
 }
 
 // Quock's own sign-in, asked about first where that switch is in its way. The switch goes only once it has an account.

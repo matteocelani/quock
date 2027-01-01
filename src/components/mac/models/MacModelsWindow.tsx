@@ -3,7 +3,7 @@
 
 // design: 30-model.mac.html#Mac · Models · on this Mac
 
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { MacSideWindow } from "@/components/mac/MacSideWindow";
 import { MacDownloadSheet } from "@/components/mac/models/MacDownloadSheet";
@@ -11,6 +11,7 @@ import { MacModelsView } from "@/components/mac/models/MacModelsView";
 import { askAboutOtherAccount } from "@/components/mac/onboarding/MacAccountQuestions";
 import { MacConsentSheet } from "@/components/mac/onboarding/MacConsentSheet";
 import { MacSignInSheet } from "@/components/mac/onboarding/MacSignInSheet";
+import { useChatInMainWindow } from "@/components/mac/useChatInMainWindow";
 import { macShell, onMacShell } from "@/lib/mac/macShell";
 import { openOllamaApp } from "@/lib/ollama/ollamaApp";
 import { useMacTextScale } from "@/lib/stores/macPrefs.store";
@@ -26,8 +27,6 @@ import {
   askMacConsent,
   useMacConsentStore,
 } from "@/modules/auth/stores/macConsent.store";
-import { useStartChatWith } from "@/modules/chat/hooks/useStartChatWith";
-import type { CloudModel } from "@/modules/models/api/models";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 
 const SEGMENTS = ["On This Mac", "Ollama Cloud"] as const;
@@ -46,7 +45,7 @@ function leaveSheets(): void {
 }
 
 function ModelsPage(): React.ReactElement {
-  const startChatWith = useStartChatWith();
+  const chatWith = useChatInMainWindow();
   const segment = useMacModelsStore((s) => s.segment);
   const hasSheet = useMacWindowStore(isModelsHeld);
   const toolbar = useMemo(
@@ -81,13 +80,6 @@ function ModelsPage(): React.ReactElement {
     [],
   );
   useEffect(() => leaveSheets, []);
-  const chatWith = useCallback(
-    (model: CloudModel): void => {
-      macShell.openMain();
-      startChatWith(model);
-    },
-    [startChatWith],
-  );
   return (
     <View className="flex-1 bg-mac-content">
       <MacModelsView

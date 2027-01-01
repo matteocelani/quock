@@ -21,7 +21,7 @@ export function useSignInFromMac(): () => Promise<boolean> {
     } catch (err) {
       console.warn("useSignInFromMac: sign-in failed", err);
       const message = signInErrorMessage(err instanceof Error ? err : new Error(String(err)));
-      macAlert("Sign In", message, undefined, undefined, useMacWindowStore.getState().askedIn);
+      macAlert("Sign In", message, undefined, undefined, { window: useMacWindowStore.getState().askedIn });
       return false;
     }
   }, [signIn, window]);

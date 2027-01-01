@@ -2,8 +2,15 @@
 // as under a sheet.
 
 import { Alert, type AlertButton } from "react-native";
+import { MAC_WINDOW_OPEN_TIMEOUT_MS } from "@/lib/constants/magic-numbers";
 import { macShell } from "@/lib/mac/macShell";
 import { type AppWindow, useMacWindowStore } from "@/lib/stores/macWindow.store";
+
+export interface MacAlertPlace {
+  window: AppWindow;
+  // Just asked for, and up only later than the alert: it is waited for, and no window in the end is no answer.
+  isOpening?: boolean;
+}
 
 const OK: readonly AlertButton[] = [{ text: "OK" }];
 
@@ -30,24 +37,38 @@ function holdWindow(window: AppWindow, onUnanswered?: () => void): (button: Aler
   return settle;
 }
 
+// With no window to sit in, an alert would never be seen.
+function whenOpen(wanted: AppWindow | undefined, show: () => void, onMissing?: () => void): void {
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  const stop = useMacWindowStore.subscribe((s) => {
+    if (wanted === undefined ? s.openWindows.length === 0 : !s.openWindows.includes(wanted)) return;
+    stop();
+    clearTimeout(limit);
+    show();
+  });
+  if (wanted === undefined) return;
+  // The system tells nobody here that a window did not open.
+  limit = setTimeout(() => {
+    stop();
+    onMissing?.();
+  }, MAC_WINDOW_OPEN_TIMEOUT_MS);
+}
+
 // `onUnanswered` is for an alert that someone waits on: it ran out of a window before any button was pressed.
-// `target` is for one that belongs to a window just asked for, which comes to the front later than this runs.
+// `place` is the window it belongs to; closed and not on its way, the one in front takes it.
 export function macAlert(
   title: string,
   message?: string,
   buttons: readonly AlertButton[] = OK,
   onUnanswered?: () => void,
-  target?: AppWindow,
+  place?: MacAlertPlace,
 ): void {
   const { frontWindow, openWindows } = useMacWindowStore.getState();
-  const window = openWindows.find((open) => open === (target ?? frontWindow)) ?? (target === undefined ? openWindows[0] : undefined);
-  if (window === undefined) {
-    // With no window to sit in it would never be seen, so it waits for one.
-    const stop = useMacWindowStore.subscribe((s) => {
-      if (target === undefined ? s.openWindows.length === 0 : !s.openWindows.includes(target)) return;
-      stop();
-      macAlert(title, message, buttons, onUnanswered, target);
-    });
+  const isOpen = (wanted: AppWindow | "none"): boolean => openWindows.some((open) => open === wanted);
+  const opening = place?.isOpening === true && !isOpen(place.window) ? place.window : undefined;
+  const window = [place?.window, frontWindow, openWindows[0]].find((wanted) => wanted !== undefined && isOpen(wanted));
+  if (opening !== undefined || window === undefined || window === "none") {
+    whenOpen(opening, () => macAlert(title, message, buttons, onUnanswered, place), onUnanswered);
     return;
   }
   const settle = holdWindow(window, onUnanswered);

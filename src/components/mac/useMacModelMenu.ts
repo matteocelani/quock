@@ -85,10 +85,15 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
           macShell.openMain();
           useMacModelsStore.getState().openDownload("main");
         },
-        // An alert, so it is asked where the person is; the menu bar can ask with no window open.
+        // Asked in the side window the person is in, and otherwise in the main one, which can be minimised.
         turnCloudOn: () => {
-          if (useMacWindowStore.getState().openWindows.length === 0) macShell.openMain();
-          void turnCloudOn();
+          const { frontWindow } = useMacWindowStore.getState();
+          if (frontWindow === "models" || frontWindow === "settings") {
+            void turnCloudOn();
+            return;
+          }
+          macShell.openMain();
+          void turnCloudOn("main");
         },
         switchAccount: askAboutOtherAccount,
         checkAccount: () => useOllamaStore.getState().requestAccountCheck(),

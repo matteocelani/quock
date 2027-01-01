@@ -14,6 +14,9 @@ export const DECIMAL_BYTES_PER_GB = 1000 ** 3;
 // Two presses on one row of a Mac list this close together open it, as the Finder has them.
 export const DOUBLE_CLICK_MS = 500;
 
+// A Mac window asked for and not up by now did not open; it takes well under a second.
+export const MAC_WINDOW_OPEN_TIMEOUT_MS = 5000;
+
 // Query layer — TanStack Query default stale time.
 export const QUERY_STALE_TIME_MS = 30_000;
 
