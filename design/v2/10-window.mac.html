@@ -116,13 +116,12 @@
     <!-- The first chat on a Mac where Ollama runs but holds no model: the sheet that adds one opens by itself over the empty chat, in this window, and not in the Models window. The composer already answers with Apple Intelligence, so Cancel leaves a chat that works. The sheet is the one of the Models window; here no suggestion is on this Mac yet. -->
     <section class="screen screen-mac q qm" id="Mac · Home · first download">
       <kit-mac-window>
-        <kit-mac-sidebar>
+        <kit-mac-sidebar toggle="none">
           <div class="flex-1 items-center justify-center" id="Empty" style="padding: 0 20px 76px">
             <span class="text-body text-label-secondary text-center">Chats you start show up here.</span>
           </div>
         </kit-mac-sidebar>
         <div class="qm-content" id="Content">
-          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
           <kit-mac-hero></kit-mac-hero>
           <kit-mac-composer model="Apple Intelligence" where="apple" search="none" thinking="none" note="true" caret="off"></kit-mac-composer>
         </div>
@@ -138,6 +137,9 @@
             </div>
             <div class="flex-row items-center" id="Buttons" style="gap: 8px; margin-top: 20px"><span class="qm-link">Browse the Ollama Library</span><div class="flex-1"></div><kit-mac-button label="Cancel" size="lg"></kit-mac-button><kit-mac-button label="-Download" size="lg"></kit-mac-button></div>
           </kit-mac-sheet>
+        </div>
+        <div class="qm-content qm-held" id="Toolbar · over the scrim">
+          <kit-mac-toolbar title="New Chat" share="off" held="true"></kit-mac-toolbar>
         </div>
       </kit-mac-window>
     </section>

@@ -3022,7 +3022,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Conversation · streaming
 - **Key**: `20-conversation.mac.html#Mac · Conversation · streaming`
-- **Spec**: Text is arriving, with a cursor at its end and under it a line that says what the model is doing, its glyph in the live colour. The person has scrolled up a little to read, so the thread stays where they left it: new lines will land under the composer, and the orb above it leads back to the newest one. Send has become Stop, the reply has no actions until it ends, and the chat's row in the sidebar carries the live dots.
+- **Spec**: Text is arriving, with a cursor at its end and under it a line that says what the model is doing, its glyph in the live colour. The person has scrolled up to read, so the thread stays where they left it: that line is under the composer already, and the orb above leads back to it. The orb is there only while something is hidden below; at its end the thread stands 14 above the composer. Send has become Stop, the reply has no actions until it ends, and the chat's row in the sidebar carries the live dots.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/MacJumpButton.tsx`
@@ -4392,7 +4392,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Model · menu
 - **Key**: `30-model.mac.html#Mac · Model · menu`
-- **Spec**: Choosing: the model button opens a native menu, the same as Model in the menu bar. Models of this Mac come first with their size and state on a second line, as the system draws a menu item's subtitle; cloud models carry none, because their section says where they run. Apple Intelligence closes the first section. Choosing changes this chat only, and never downloads or loads anything. Below the models, Download a Model… opens the sheet over this window and Manage Models… opens the Models window.
+- **Spec**: Choosing: the model button opens a native menu, the same as Model in the menu bar. It opens under the button, or over it when the screen ends below, as here. Models of this Mac come first with their size and state on a second line, as the system draws a menu item's subtitle; cloud models carry none, because their section says where they run. Apple Intelligence closes the first section. Choosing changes this chat only, and never downloads or loads anything. Below the models, Download a Model… opens the sheet over this window and Manage Models… opens the Models window.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -4420,7 +4420,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Model · menu, not running
 - **Key**: `30-model.mac.html#Mac · Model · menu, not running`
-- **Spec**: Ollama is closed: the menu lists only what can still answer, then the one action that brings the rest back. Cloud models go through the same Ollama, so their section is absent. Nothing is checked, because this chat's model is not in the list; the button still names it. The sidebar's foot and the notice above the composer say the same in their own places. Nothing can be downloaded now, so Download a Model… is absent too.
+- **Spec**: Ollama is closed: of the models on this Mac only what can still answer is listed, then the one action that brings the rest back. The cloud section keeps the models it knew, and reads “Ollama Isn't Running”, dimmed, when it knew none. Nothing is checked, because this chat's model is not in the list; the button still names it. The sidebar's foot and the notice above the composer say the same in their own places. Nothing can be downloaded now, so Download a Model… is absent. The greeting has no name and Profile no letter, because the account is Ollama's to name.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -5008,7 +5008,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Ollama · not running
 - **Key**: `60-ollama.mac.html#Mac · Ollama · not running`
-- **Spec**: Ollama was closed while Quock is open. The row at the foot of the sidebar says what is wrong with the connection and the notice over the composer says why this chat cannot send: two places, two sentences. Open and Open Ollama do the same thing, and Quock never starts it without a click. The chats, the thread and the draft stay; only Send is off.
+- **Spec**: Ollama was closed while Quock is open. The row at the foot of the sidebar says what is wrong with the connection and the notice over the composer says why this chat cannot send: two places, two sentences. Open and Open Ollama do the same thing, and Quock never starts it without a click. The chats, the thread and the draft stay; only Send is off. Profile is a person, because the account is Ollama’s to name.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/composerNotice.ts`
@@ -5036,7 +5036,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Ollama · alerts
 - **Key**: `60-ollama.mac.html#Mac · Ollama · alerts`
-- **Spec**: The alerts about Ollama and about what Quock keeps, to read and not a screen: native, attached to the window, each with Quock's icon. The safe answer is never the red one. Buttons that do not fit side by side stand one above the other, Cancel last. Use the Ollama on this Mac is asked once, when Ollama appears after Ollama Cloud was set up directly. Delete My Chats is there only when another account has chats on this Mac. Turn Cloud On in Quock asks before cloud comes back against what Ollama last said, when it was stopped or removed since.
+- **Spec**: The alerts about Ollama and about what Quock keeps, to read and not a screen: native, attached to the window, without an icon. The safe answer is never the red one. Two buttons stand side by side while both words fit; otherwise one stands above the other, the way forward first and Cancel last. Use the Ollama on this Mac is asked once, when Ollama appears after Ollama Cloud was set up directly. Delete My Chats is there only when another account has chats on this Mac. Turn Cloud On in Quock asks before cloud comes back against what Ollama last said, when it was stopped or removed since.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/onboarding/MacAccountQuestions.tsx`, `src/lib/ollama/ollamaAlerts.ts`
@@ -5147,7 +5147,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Menu bar · File and Edit
 - **Key**: `70-menus.mac.html#Mac · Menu bar · File and Edit`
-- **Spec**: File and Edit, both open so they can be read; on the Mac one opens at a time. What the system already has stays the system's: Close Window ends File, and its whole Edit menu stands above Quock's three commands. A command that cannot run now is dimmed, never removed, so the menus keep their shape: here nothing was typed or deleted.
+- **Spec**: File and Edit, both open so they can be read; on the Mac one opens at a time. What the system already has stays the system's: Close and Close All end File, and Quock's three commands stand in Edit after its text commands, before AutoFill, Dictation and Emoji. A command that cannot run now is dimmed, never removed, so the menus keep their shape: here nothing was typed or deleted.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -5163,12 +5163,12 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 - **Key**: `70-menus.mac.html#Mac · Menu bar · Model and Help`
 - **Spec**: Model and Help. Model holds the composer's own menu, item for item, between the command that opens it there and what acts on the model in use; Unload names it, since it frees memory for every app. Show Details and Delete Model… are for the model selected in the Models window, so they are dimmed while a chat is in front; there, ⌘⌫ is Delete Model…’s. Download a Model… has its key in File, Manage Models… in Window: the menu bar shows a key once. Help keeps the system's search field; Ollama's channels are a submenu, apart from Quock's own links.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
-- **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
+- **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React · `Composer` (`TextField` inside)
 - **Built**: not yet
 
 ### Mac · Menu bar · Window
 - **Key**: `70-menus.mac.html#Mac · Menu bar · Window`
-- **Spec**: Window, with the Models window in front of the chat. What comes first is the system’s; Quock adds its two windows at the end, each with its key and a check on the one in front. ⌘1 opens the chat window again after it was closed, ⌘2 opens Models or brings it forward. While Models is in front, ⌘F goes to its filter and the commands that need a chat are dimmed; ⌘N still starts one, in the chat window.
+- **Spec**: Window, with the Models window in front of the chat. What comes first is the system’s; Quock adds its two windows, each with its key and a check on the one in front, and the system lists the open ones by title under them. ⌘1 opens the chat window again after it was closed, ⌘2 opens Models or brings it forward. While Models is in front, ⌘F goes to its filter and the commands that need a chat are dimmed; ⌘N still starts one, in the chat window.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -5182,7 +5182,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Overlays · context menus
 - **Key**: `70-menus.mac.html#Mac · Overlays · context menus`
-- **Spec**: Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Red is only for what erases.
+- **Spec**: Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Each is as wide as its longest item. What erases has no red: macOS gives its menus one ink.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
