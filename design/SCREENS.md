@@ -5182,7 +5182,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Overlays · context menus
 - **Key**: `70-menus.mac.html#Mac · Overlays · context menus`
-- **Spec**: Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Each is as wide as its longest item. macOS ends a link's menu with its own Services. What erases has no red: macOS gives its menus one ink.
+- **Spec**: Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Each is as wide as its longest item. What erases has no red: macOS gives its menus one ink.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
