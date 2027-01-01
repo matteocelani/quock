@@ -31,6 +31,124 @@
         </div>
       </kit-mac-window>
     </section>
+    <!-- The same menu with All Cloud Models open: every chat model of Ollama Cloud in Popular order, as names only, because comparing them is the table's work. Open to the left, as the system does when the screen ends on the right, and moved up to fit; the item it belongs to stays marked. Type-to-select works here, so the list needs no search. -->
+    <section class="screen screen-mac q qm" id="Mac · Model · menu, all cloud models">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" caret="off" pressed="model"></kit-mac-composer>
+          <kit-mac-menu style="left: 682px; bottom: 64px; width: 248px">
+            <kit-mac-menu-title label="On This Mac"></kit-mac-menu-title>
+            <kit-mac-menu-item label="qwen3:4b" sub="2.6 GB · In memory" check="true"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma4:12b" sub="8.1 GB"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma2:2b" sub="1.6 GB"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Apple Intelligence" sub="Built in"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-title label="Ollama Cloud"></kit-mac-menu-title>
+            <kit-mac-menu-item label="glm-5.3-flash"></kit-mac-menu-item>
+            <kit-mac-menu-item label="kimi-k3.1-pro"></kit-mac-menu-item>
+            <kit-mac-menu-item label="deepseek-v4.1-flash"></kit-mac-menu-item>
+            <kit-mac-menu-item label="All Cloud Models" submenu="true" state="open"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-menu style="left: 488px; bottom: 24px; width: 198px">
+            <kit-mac-menu-item label="deepseek-v4.1-flash" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="glm-5.3" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="glm-5.3-flash" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="glm-5.4" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="ergo" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="beam" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="kimi-k3.1-pro" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="minimax-m3.1-flash" column="none" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-item label="nemotron-3.5-super" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="inkling-2-small" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="kimi-k3" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="mistral-large-4" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="hy4" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="muse-spark-open" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="mimo-v2.6-flash" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="mimo-v2.6-pro" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma4:31b" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="nemotron-3-super" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="minimax-m3" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="deepseek-v4-pro" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="glm-5.2" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="kimi-k2.6" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="kimi-k2.7-code" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="nemotron-3-ultra" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gpt-oss:20b" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gpt-oss:120b" column="none"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 636px; top: 326px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Signed out of Ollama: the models on this Mac work as before, and the cloud section holds one item that starts the sign-in. Apple Intelligence is off, so its second line says where to turn it on, and choosing it opens System Settings. The greeting has no name. -->
+    <section class="screen screen-mac q qm" id="Mac · Model · menu, signed out">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero title="Welcome to Quock" sub="Ask anything to get started."></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" caret="off" pressed="model"></kit-mac-composer>
+          <kit-mac-menu style="left: 682px; bottom: 64px; width: 248px">
+            <kit-mac-menu-title label="On This Mac"></kit-mac-menu-title>
+            <kit-mac-menu-item label="qwen3:4b" sub="2.6 GB · In memory" check="true"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma4:12b" sub="8.1 GB"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma2:2b" sub="1.6 GB"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Apple Intelligence" sub="Turned off in System Settings"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-title label="Ollama Cloud"></kit-mac-menu-title>
+            <kit-mac-menu-item label="Sign In to Use Cloud Models…" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 903px; bottom: 103px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Ollama is closed: the menu lists only what can still answer, then the one action that brings the rest back. Cloud models go through the same Ollama, so their section is absent. Nothing is checked, because this chat's model is not in the list; the button still names it. The sidebar's foot and the notice above the composer say the same in their own places. -->
+    <section class="screen screen-mac q qm" id="Mac · Model · menu, not running">
+      <kit-mac-window>
+        <kit-mac-sidebar status="Ollama isn't running" action="Open"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" caret="off" pressed="model" notice="Ollama isn't running. qwen3:4b needs it." notice-actions="Open Ollama|Use Apple Intelligence"></kit-mac-composer>
+          <kit-mac-menu style="left: 682px; bottom: 64px; width: 248px">
+            <kit-mac-menu-title label="On This Mac"></kit-mac-menu-title>
+            <kit-mac-menu-item label="Apple Intelligence" sub="Built in"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Open Ollama" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 812px; bottom: 103px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- How much the model thinks first, as a menu because there are more than two answers. Automatic is first and checked until the person chooses: it leaves the model its own default. The levels are the ones this model offers, in its order; Off is there because this one allows it. Kept for this chat only. A cloud model starts with Search on. -->
+    <section class="screen screen-mac q qm" id="Mac · Model · thinking menu">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="kimi-k3.1-pro" where="cloud" search="on" note="true" caret="off" pressed="thinking"></kit-mac-composer>
+          <kit-mac-menu style="left: 315px; bottom: 64px; width: 148px">
+            <kit-mac-menu-item label="Automatic" check="true"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Low"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Medium"></kit-mac-menu-item>
+            <kit-mac-menu-item label="High" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Max"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Off"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 404px; bottom: 112px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
     <!-- Managing: the Models view takes the content area and the sidebar stays, with Models selected. A plain table of what Ollama holds on this Mac, sorted by name; Apple Intelligence is a fixed last row. The loaded model shows its memory and the time left; under the pointer the row offers Unload, in a slot every row keeps free. The foot bar adds up disk and memory. -->
     <section class="screen screen-mac q qm" id="Mac · Models · on this Mac">
       <kit-mac-window>
@@ -46,6 +164,184 @@
           </kit-mac-table>
           <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
           <kit-mac-pointer style="left: 1000px; top: 208px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Two things a row can show, drawn together to read; in use, opening one closes the other. Space or Show Details opens a popover on the selected model with what Ollama knows about it, read only when asked. A right-click opens the row's menu and rings the row without selecting it. This model is the default already, so Set as Default is off; Unload is there because it is in memory. -->
+    <section class="screen screen-mac q qm" id="Mac · Models · details">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" params="2.6B" quant="Q4_0" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="gemma4:12b" mark="gemma-color" images="true" params="12.2B" quant="Q4_K_M" size="8.1 GB" state="selected"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" params="4.0B" quant="Q4_K_M" size="2.6 GB" memory="5.3 GB · 4 min left" state="target"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+          <kit-mac-popover arrow="top" style="left: 106px; top: 195px; width: 360px">
+            <div id="Details" style="gap: 8px; padding: 16px 16px 18px">
+              <div class="flex-row items-center" id="Model" style="gap: 8px; padding-bottom: 6px"><div><i data-asset="providers/gemma-color" data-size="16"></i></div><span class="text-headline font-semibold">gemma4:12b</span></div>
+              <kit-mac-fact label="Capabilities" value="Images, audio, tools, thinking"></kit-mac-fact>
+              <kit-mac-fact label="Context length" value="262,144 tokens"></kit-mac-fact>
+              <kit-mac-fact label="Family" value="gemma4"></kit-mac-fact>
+              <kit-mac-fact label="Format" value="GGUF"></kit-mac-fact>
+              <kit-mac-fact label="Digest" value="6114515d63c1"></kit-mac-fact>
+              <kit-mac-fact label="Modified" value="December 18, 2026"></kit-mac-fact>
+              <kit-mac-fact label="License" value="Apache 2.0"></kit-mac-fact>
+            </div>
+          </kit-mac-popover>
+          <kit-mac-menu style="left: 550px; top: 214px; width: 190px">
+            <kit-mac-menu-item label="Use in New Chat" column="none" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Set as Default" column="none" state="off"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Show Details" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Copy Name" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Unload from Memory" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Update" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Delete…" column="none"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 690px; top: 224px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Downloads stand above the table while they last, one row each on the table's columns; a finished one leaves and its model appears below. The accent is for the one that moves: the others keep a gray bar where they stopped, and words that say why. Every row can be removed, and what can go on has Resume. A wrong name offers the name to fix. The Filter keeps its place, so nothing it covers jumps when a download starts. The sidebar's Models row has the ring. -->
+    <section class="screen screen-mac q qm" id="Mac · Models · downloads">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models" downloading="true"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <div class="qm-downloads" id="Downloads">
+            <kit-mac-download name="gemma4:12b" mark="gemma-color" detail="1.2 of 8.1 GB · about 4 min" progress="15" state="running" actions="Pause" hover="Pause"></kit-mac-download>
+            <kit-mac-download name="qwen3.5:9b" mark="qwen-color" detail="Paused at 2.4 GB" progress="36"></kit-mac-download>
+            <kit-mac-download name="gpt-oss:20b" mark="openai" detail="Connection lost at 9.7 GB" progress="70"></kit-mac-download>
+            <kit-mac-download name="gema4" glyph="box" detail="Ollama has no model called “gema4”" button="Edit Name" actions=""></kit-mac-download>
+            <kit-mac-download name="qwen3.5:122b" mark="qwen-color" detail="Not enough space on this Mac." progress="24"></kit-mac-download>
+          </div>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" params="2.6B" quant="Q4_0" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" params="4.0B" quant="Q4_K_M" size="2.6 GB" memory="5.3 GB · 4 min left"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="2 models · 4.2 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+          <kit-mac-pointer style="left: 966px; top: 121px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The same table for the cloud, with the facts that matter there: what a model is good for, whether it reads images, how much it can hold and how fast it uses up the account's limit. Sorted by Usage, the lightest first, which is how the filter chips of the phone are replaced. Models of equal usage follow Popular order. The row under the pointer offers Use in New Chat. The list scrolls behind the foot bar. -->
+    <section class="screen screen-mac q qm" id="Mac · Models · Ollama Cloud">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="cloud"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <div class="qm-table-clip" id="Table area">
+            <kit-mac-table view="cloud" sort="Usage">
+              <kit-mac-model name="beam" mark="reflection" good="Reflection’s open model for agents" context="1M" usage="1"></kit-mac-model>
+              <kit-mac-model name="gemma4:31b" mark="gemma-color" good="Google’s open model, strong for its size" images="true" context="256K" usage="1"></kit-mac-model>
+              <kit-mac-model name="gpt-oss:20b" mark="openai" good="OpenAI’s smaller, quicker open model" context="128K" usage="1"></kit-mac-model>
+              <kit-mac-model name="gpt-oss:120b" mark="openai" good="OpenAI’s open model for reasoning" context="128K" usage="1"></kit-mac-model>
+              <kit-mac-model name="deepseek-v4.1-flash" mark="deepseek-color" pro="true" good="Fast at coding and using tools" images="true" context="1M" usage="2" state="hover" action="square-pen"></kit-mac-model>
+              <kit-mac-model name="glm-5.3-flash" mark="zai" pro="true" good="Fast coding and multi-step tasks" images="true" context="1M" usage="2"></kit-mac-model>
+              <kit-mac-model name="minimax-m3.1-flash" mark="minimax-color" good="Fast model for coding and long tasks" images="true" context="976K" usage="2"></kit-mac-model>
+              <kit-mac-model name="nemotron-3.5-super" mark="nvidia-color" good="NVIDIA’s newer model for hard problems" images="true" context="256K" usage="2"></kit-mac-model>
+              <kit-mac-model name="inkling-2-small" monogram="TM" good="Built for coding and research" images="true" context="1M" usage="2"></kit-mac-model>
+              <kit-mac-model name="mimo-v2.6-flash" mark="xiaomimimo" good="Xiaomi’s quicker, balanced model" images="true" context="1M" usage="2"></kit-mac-model>
+              <kit-mac-model name="nemotron-3-super" mark="nvidia-color" good="NVIDIA’s efficient reasoning model" context="256K" usage="2"></kit-mac-model>
+              <kit-mac-model name="glm-5.3" mark="zai" good="Z.ai’s best model for coding" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="glm-5.4" mark="zai" good="Z.ai’s newest flagship" images="true" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="ergo" mark="nova-color" good="Amazon’s open model for coding agents" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="mistral-large-4" mark="mistral-color" good="Mistral’s large general-purpose model" images="true" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="hy4" mark="hunyuan-color" good="Tencent’s best for coding and office work" images="true" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="muse-spark-open" mark="meta-color" good="Meta’s open model that sees images" images="true" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="mimo-v2.6-pro" mark="xiaomimimo" good="Xiaomi’s most capable model" images="true" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="minimax-m3" mark="minimax-color" good="MiniMax’s best model for coding" images="true" context="500K" usage="3"></kit-mac-model>
+              <kit-mac-model name="glm-5.2" mark="zai" good="Z.ai’s previous flagship" context="1M" usage="3"></kit-mac-model>
+              <kit-mac-model name="kimi-k2.6" mark="kimi-color" good="Moonshot AI’s model for long coding tasks" images="true" context="256K" usage="3"></kit-mac-model>
+              <kit-mac-model name="kimi-k2.7-code" mark="kimi-color" good="Moonshot AI’s model tuned for coding" images="true" context="256K" usage="3"></kit-mac-model>
+              <kit-mac-model name="nemotron-3-ultra" mark="nvidia-color" good="NVIDIA’s model for long-running tasks" context="256K" usage="3"></kit-mac-model>
+              <kit-mac-model name="kimi-k3.1-pro" mark="kimi-color" pro="true" good="Long, multi-step work with tools" images="true" context="1M" usage="4"></kit-mac-model>
+              <kit-mac-model name="kimi-k3" mark="kimi-color" good="Moonshot AI’s most capable model" images="true" context="1M" usage="4"></kit-mac-model>
+              <kit-mac-model name="deepseek-v4-pro" mark="deepseek-color" good="DeepSeek’s best, three thinking levels" context="1M" usage="4"></kit-mac-model>
+            </kit-mac-table>
+          </div>
+          <kit-mac-foot left="26 models"></kit-mac-foot>
+          <kit-mac-pointer style="left: 1000px; top: 272px"></kit-mac-pointer>
+          <kit-mac-tooltip text="Use in New Chat" style="left: 910px; top: 294px"></kit-mac-tooltip>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Adding a model: a name, or one of Ollama's own suggestions, which fills the name in. A suggestion says how much memory it takes; one that is too large for this Mac is dimmed and gives both figures, and can still be chosen, because the person decides. One that is here already cannot. Download waits for a name. The sheet is as tall as its list, up to 440, and closes at once: progress is in the table. -->
+    <section class="screen screen-mac q qm" id="Mac · Models · download a model">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" params="2.6B" quant="Q4_0" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="gemma4:12b" mark="gemma-color" images="true" params="12.2B" quant="Q4_K_M" size="8.1 GB"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" params="4.0B" quant="Q4_K_M" size="2.6 GB" memory="5.3 GB · 4 min left"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+        </div>
+        <div class="qm-dim" id="Dim">
+          <kit-mac-sheet style="width: 480px">
+            <span class="text-title-2 font-semibold">Download a Model</span>
+            <div class="qm-field" id="Name" style="margin-top: 14px; background: var(--color-mac-composer)"><div class="qm-focus"></div><div class="flex-row"><div><span class="q-placeholder" style="white-space: nowrap">Name, for example gemma4:12b</span><div class="qm-caret" id="Caret" style="left: -2.5px; top: 0; height: 16px"></div></div></div></div>
+            <span class="text-subhead font-semibold text-label-secondary" style="margin: 18px 0 6px">Suggested by Ollama</span>
+            <div class="qm-group" id="Suggestions">
+              <div class="flex-row items-center" id="Suggestion · qwen3.5:4b" style="gap: 10px; height: 44px; padding: 0 12px;">
+                <div><i data-asset="providers/qwen-color" data-size="16"></i></div>
+                <div class="flex-1" style="gap: 1px">
+                  <div class="flex-row items-center" style="gap: 4px"><span class="flex-1" style="white-space: nowrap">qwen3.5:4b</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">About 6 GB of memory</span></div>
+                  <span class="text-subhead text-label-secondary" style="white-space: nowrap">Compact multimodal reasoning and tool use</span>
+                </div>
+                <div class="qm-hairline" id="Hairline" style="left: 38px; right: 12px; bottom: 0"></div>
+              </div>
+              <div class="flex-row items-center" id="Suggestion · gemma4:12b" style="gap: 10px; height: 44px; padding: 0 12px;">
+                <div><i data-asset="providers/gemma-color" data-size="16"></i></div>
+                <div class="flex-1" style="gap: 1px">
+                  <div class="flex-row items-center" style="gap: 4px"><span class="flex-1" style="white-space: nowrap">gemma4:12b</span><div class="text-label-secondary"><i data-lucide="check" data-size="12" data-stroke="2.6"></i></div><span class="text-subhead text-label-secondary" style="white-space: nowrap">On This Mac</span></div>
+                  <span class="text-subhead text-label-secondary" style="white-space: nowrap">Agentic workflows and multimodal reasoning</span>
+                </div>
+                <div class="qm-hairline" id="Hairline" style="left: 38px; right: 12px; bottom: 0"></div>
+              </div>
+              <div class="flex-row items-center" id="Suggestion · qwen3.8:27b" style="gap: 10px; height: 44px; padding: 0 12px; color: var(--q-label-2);">
+                <div style="opacity: 0.5"><i data-asset="providers/qwen-color" data-size="16"></i></div>
+                <div class="flex-1" style="gap: 1px">
+                  <div class="flex-row items-center" style="gap: 4px"><span class="flex-1" style="white-space: nowrap">qwen3.8:27b</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Needs 28 GB. This Mac has 16 GB.</span></div>
+                  <span class="text-subhead text-label-secondary" style="white-space: nowrap">Coding, research, and long-horizon agentic tasks</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex-row items-center" id="Buttons" style="gap: 8px; margin-top: 20px"><span class="qm-link">Browse the Ollama Library</span><div class="flex-1"></div><kit-mac-button label="Cancel" size="lg"></kit-mac-button><kit-mac-button label="-Download" size="lg"></kit-mac-button></div>
+          </kit-mac-sheet>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Deleting asks, because it cannot be undone and because the models belong to Ollama: other apps lose this one too. The alert names the model, says what is freed and that it can be downloaded again. It is attached to the window, and the row it is about stays selected behind it. -->
+    <section class="screen screen-mac q qm" id="Mac · Models · delete">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" params="2.6B" quant="Q4_0" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="gemma4:12b" mark="gemma-color" images="true" params="12.2B" quant="Q4_K_M" size="8.1 GB" state="selected"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" params="4.0B" quant="Q4_K_M" size="2.6 GB" memory="5.3 GB · 4 min left"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+        </div>
+        <div class="qm-dim" id="Dim">
+          <kit-mac-alert title="Delete gemma4:12b?" message="This removes it from Ollama, so other apps that use Ollama lose it too. It frees up to 8.1&nbsp;GB. You can download it again." buttons="Cancel|!Delete"></kit-mac-alert>
         </div>
       </kit-mac-window>
     </section>
