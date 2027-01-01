@@ -7,6 +7,12 @@ export const SECONDS_PER_MINUTE = 60;
 // Binary byte units for on-disk sizes (SQLite blobs, model weights); attachment caps use the chat's decimal MB.
 export const BYTES_PER_MB = 1024 ** 2;
 export const BYTES_PER_GB = 1024 ** 3;
+// What Ollama and macOS mean by the same words.
+export const DECIMAL_BYTES_PER_MB = 1000 ** 2;
+export const DECIMAL_BYTES_PER_GB = 1000 ** 3;
+
+// Two presses on one row of a Mac list this close together open it, as the Finder has them.
+export const DOUBLE_CLICK_MS = 500;
 
 // Query layer — TanStack Query default stale time.
 export const QUERY_STALE_TIME_MS = 30_000;

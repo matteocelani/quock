@@ -20,10 +20,14 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
   private let react: UIViewController
   private let split = UISplitViewController(style: .doubleColumn)
   private var lastSidebar: MacSidebar?
-  private var wasHiddenByWidth = false
+  // A reopened window's toolbar fills itself a moment later; filled by hand before that, its sidebar button is not tied
+  // to the sidebar and stands at the far end.
+  var isToolbarFilling = false
+  private var isTyingToolbar = false
 
   struct MacSidebar: Equatable {
     let width: CGFloat
+    let inset: CGFloat
     let isVisible: Bool
     let isOverlay: Bool
   }
@@ -50,7 +54,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     split.maximumPrimaryColumnWidth = MacMetrics.sidebarMaximum
     split.preferredPrimaryColumnWidth = MacMetrics.sidebarWidth
     split.preferredSplitBehavior = .tile
-    split.preferredDisplayMode = MacShell.shared.isSidebarWanted ? .oneBesideSecondary : .secondaryOnly
+    split.preferredDisplayMode = MacShell.shared.isSidebarKnown && MacShell.shared.isSidebarWanted ? .oneBesideSecondary : .secondaryOnly
     split.delegate = self
     for child in [split, react] {
       addChild(child)
@@ -61,6 +65,11 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     }
     react.view.backgroundColor = .clear
     (view as? MacPassthroughView)?.dividerView = split.view
+    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: MacMainController, _) in
+      guard !controller.isTyingToolbar, controller.presentedViewController != nil else { return }
+      controller.isTyingToolbar = true
+      controller.tieToolbarToSidebar()
+    }
     applyToolbarState()
   }
 
@@ -74,58 +83,110 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
   func splitViewController(
     _ splitViewController: UISplitViewController, willChangeTo displayMode: UISplitViewController.DisplayMode
   ) {
-    DispatchQueue.main.async { self.reportSidebar() }
+    let startedAt = Date().timeIntervalSince1970 * 1000
+    DispatchQueue.main.async { self.reportSidebar(startedAt: startedAt) }
   }
 
   var isSidebarVisible: Bool { split.displayMode != .secondaryOnly }
 
   func setSidebar(isVisible: Bool) {
-    MacShell.shared.isSidebarWanted = isVisible
-    wasHiddenByWidth = false
+    // Over a narrow window it is only looked at: what a wide one shows stays as it was.
+    if split.preferredSplitBehavior == .tile { MacShell.shared.isSidebarWanted = isVisible }
     if isVisible { split.show(.primary) } else { split.hide(.primary) }
   }
 
-  // The sidebar leaves when the window gets narrow and returns only if the window, not the person, hid it.
+  // The sidebar leaves when the window gets narrow and returns, if it is wanted, when it is wide again.
   private func followWidth() {
     guard !MacShell.shared.toolbarState.isBare else { return }
     let isNarrow = view.bounds.width < MacMetrics.sidebarBesideFrom
     let behavior: UISplitViewController.SplitBehavior = isNarrow ? .overlay : .tile
     guard split.preferredSplitBehavior != behavior else { return }
     split.preferredSplitBehavior = behavior
-    if isNarrow, isSidebarVisible {
-      wasHiddenByWidth = true
-      split.hide(.primary)
-    } else if !isNarrow, wasHiddenByWidth {
-      wasHiddenByWidth = false
+    if !isNarrow, MacShell.shared.isSidebarWanted {
       split.show(.primary)
+    } else if isSidebarVisible {
+      split.hide(.primary)
     }
   }
 
-  private func reportSidebar() {
-    let sidebar = MacSidebar(
-      width: split.primaryColumnWidth, isVisible: isSidebarVisible, isOverlay: split.preferredSplitBehavior == .overlay)
+  // React moves the page along with the panel, and has to know when that left.
+  private func reportSidebar(startedAt: Double? = nil) {
+    let sidebar = readSidebar()
     guard sidebar != lastSidebar else { return }
     lastSidebar = sidebar
-    (view as? MacPassthroughView)?.dividerX = sidebar.isVisible && !sidebar.isOverlay ? sidebar.width : nil
-    MacShell.shared.onEvent?(
-      "onSidebar", ["width": sidebar.width, "isVisible": sidebar.isVisible, "isOverlay": sidebar.isOverlay])
+    (view as? MacPassthroughView)?.dividerX = sidebar.isVisible && !sidebar.isOverlay ? sidebar.width + sidebar.inset : nil
+    var body = currentSidebar()
+    if let startedAt { body["startedAt"] = startedAt }
+    MacShell.shared.onEvent?("onSidebar", body)
+  }
+
+  // From macOS 26 the sidebar is a panel that floats inside the window; before that it meets the window's edges.
+  private func readSidebar() -> MacSidebar {
+    var inset: CGFloat = 0
+    if #available(iOS 26.0, *) { inset = MacMetrics.sidebarInset }
+    return MacSidebar(
+      width: split.primaryColumnWidth, inset: inset, isVisible: isSidebarVisible,
+      isOverlay: split.preferredSplitBehavior == .overlay)
   }
 
   func currentSidebar() -> [String: Any] {
-    ["width": split.primaryColumnWidth, "isVisible": isSidebarVisible, "isOverlay": split.preferredSplitBehavior == .overlay]
+    let sidebar = readSidebar()
+    return [
+      "width": sidebar.width, "inset": sidebar.inset, "isVisible": sidebar.isVisible, "isOverlay": sidebar.isOverlay,
+    ]
   }
 
   @objc override func toggleSidebar(_ sender: Any?) {
     setSidebar(isVisible: !isSidebarVisible)
   }
 
+  override func validate(_ command: UICommand) {
+    super.validate(command)
+    guard command.action == #selector(toggleSidebar(_:)) else { return }
+    command.title = isSidebarVisible ? "Hide Sidebar" : "Show Sidebar"
+  }
+
+  private var isSidebarDue: Bool {
+    let shell = MacShell.shared
+    guard !shell.toolbarState.isBare else { return false }
+    if !shell.isSidebarKnown { return true }
+    return shell.isSidebarWanted && !isSidebarVisible && split.preferredSplitBehavior == .tile
+  }
+
+  // The sidebar leaves with the first run and comes back, as it was left, when that is over.
+  func followToolbarState() {
+    if MacShell.shared.toolbarState.isBare {
+      if isSidebarVisible { split.hide(.primary) }
+    } else if isSidebarDue {
+      // Shown under a sheet on its way out, it is not tied to the toolbar, which then draws the title over it.
+      guard presentedViewController == nil else {
+        DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in self?.followToolbarState() }
+        return
+      }
+      if MacShell.shared.isSidebarKnown { split.show(.primary) } else { setSidebar(isVisible: true) }
+    }
+    applyToolbarState()
+  }
+
+  // Going Light or Dark under a sheet, AppKit lets the toolbar go of the sidebar and draws the title over the chats list.
+  // Laying the sidebar out once the sheet has gone ties them again.
+  private func tieToolbarToSidebar() {
+    guard presentedViewController == nil else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in self?.tieToolbarToSidebar() }
+      return
+    }
+    isTyingToolbar = false
+    split.view.setNeedsLayout()
+  }
+
   func applyToolbarState() {
     #if targetEnvironment(macCatalyst)
       let state = MacShell.shared.toolbarState
-      if state.isBare, isSidebarVisible { split.hide(.primary) }
       guard let scene = view.window?.windowScene else { return }
       scene.title = state.title
-      guard let toolbar = scene.titlebar?.toolbar else { return }
+      // Left to itself the title bar would name the app where the page has no title.
+      scene.titlebar?.titleVisibility = state.title.isEmpty ? .hidden : .visible
+      guard !isToolbarFilling, let toolbar = scene.titlebar?.toolbar else { return }
       let wanted = toolbarDefaultItemIdentifiers(toolbar)
       if toolbar.items.map(\.itemIdentifier) != wanted {
         while !toolbar.items.isEmpty { toolbar.removeItem(at: 0) }
@@ -156,9 +217,16 @@ private final class MacPassthroughView: UIView {
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
       let state = MacShell.shared.toolbarState
       if state.isBare { return [] }
-      return [.toggleSidebar, .primarySidebarTrackingSeparatorItemIdentifier, .flexibleSpace]
+      return [.flexibleSpace, .toggleSidebar, .primarySidebarTrackingSeparatorItemIdentifier, .flexibleSpace]
         + (state.segments == nil ? [] : [Self.segments])
         + state.buttons.map { NSToolbarItem.Identifier($0.id ?? "") }
+    }
+
+    func toolbarWillAddItem(_ notification: Notification) {
+      guard isToolbarFilling else { return }
+      isToolbarFilling = false
+      // What the page asked for meanwhile.
+      DispatchQueue.main.async { self.applyToolbarState() }
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {

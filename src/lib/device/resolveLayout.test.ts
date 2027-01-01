@@ -148,11 +148,11 @@ const EXPECTED: Record<string, Expected> = {
   },
   "Mac window": {
     sizeClass: "regular",
-    sidebar: { mode: "tiled", width: 246 },
-    column: { x: 503, width: 520 },
-    margin: 16,
+    sidebar: { mode: "tiled", width: 240 },
+    column: { x: 440, width: 640 },
+    margin: 20,
     bar: { placement: "toolbar", leading: "none" },
-    toast: { x: 602, width: 323 },
+    toast: { x: 520, width: 480 },
     modal: { x: 400, y: 120, width: 480, height: 560 },
     formSheet: { x: 432, y: 162, width: 416, height: 477 },
   },
@@ -220,6 +220,7 @@ describe("resolveLayout", () => {
       width: 320,
       isHidden: false,
       hasNewChat: false,
+      inset: 0,
       isToggleInline: false,
     });
     expect(spec.column).toEqual({ x: 81, width: 672 });

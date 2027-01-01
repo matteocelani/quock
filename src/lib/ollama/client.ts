@@ -4,7 +4,7 @@ import { ApiClient } from "@/lib/api/client";
 import { CLOUD_BASE_URL, OLLAMA_ROUTES } from "@/lib/api/config";
 import { AuthRequiredError, OllamaError } from "@/lib/api/errors";
 import { describeOllamaFailure } from "@/lib/api/ollamaErrors";
-import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
+import { createKeypair, type Keypair } from "@/lib/crypto/keypair";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 
 type FailureListener = (err: Error) => void;
@@ -39,9 +39,10 @@ export function ollamaClient(): ApiClient {
   return current.client;
 }
 
-// The Mac's Ollama has no route for the whole cloud list. ollama.com publishes it to any device key, signed in or not,
-// so it is asked with Quock's own, and by a client of its own: the app's stays shut while Ollama answers.
+// The Mac's Ollama has no route for the whole cloud list. ollama.com publishes it to any key, so it is asked with one
+// made for this launch and never stored: Quock's own may belong to another account than the one in use.
 export function publicCatalogueClient(): ApiClient {
-  catalogue ??= new ApiClient({ baseUrl: CLOUD_BASE_URL, getKeypair: loadOrCreateKeypair });
+  let keypair: Keypair | null = null;
+  catalogue ??= new ApiClient({ baseUrl: CLOUD_BASE_URL, getKeypair: () => (keypair ??= createKeypair()) });
   return catalogue;
 }

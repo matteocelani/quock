@@ -24,6 +24,9 @@ let mockMenu: readonly MenuBarAction[] = [];
 let mockList: { onRetry: (id: DbMessage["id"]) => void };
 let mockSheet: ActionSheetPresenterProps;
 
+jest.mock("@/lib/contexts/DbContext", () => ({
+  useDb: (): object => ({ attachments: { listFiles: (): Promise<never[]> => Promise.resolve([]) } }),
+}));
 jest.mock("expo-router", () => {
   const router = { replace: jest.fn(), push: jest.fn() };
   return { useRouter: () => router, useFocusEffect: jest.fn(), useIsFocused: () => true };
@@ -35,6 +38,10 @@ jest.mock("@/components/chat/ComposerView", () => ({
     return null;
   },
 }));
+// Mac build only; these are never drawn here.
+jest.mock("@/components/mac/MacComposerView", () => ({ MacComposerView: () => null }));
+jest.mock("@/components/mac/MacEmptyChat", () => ({ MacEmptyChat: () => null }));
+jest.mock("@/modules/chat/hooks/useSendBlock", () => ({ useCanSearchWeb: () => true, useSendBlock: () => null }));
 jest.mock("@/components/layout/ActionSheetPresenter", () => ({
   ActionSheetPresenter: (props: ActionSheetPresenterProps): null => {
     mockRenders.laterTurns += 1;
@@ -176,8 +183,8 @@ jest.mock("@/modules/models/hooks/useChatModel", () => {
   return { useChatModel: () => result };
 });
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
-  useHasToolsCapability: () => true,
   useHasThinkingCapability: () => true,
+  useHasToolsCapability: () => true,
   useHasVisionCapability: () => true,
 }));
 

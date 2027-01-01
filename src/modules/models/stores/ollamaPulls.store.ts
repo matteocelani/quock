@@ -32,34 +32,47 @@ export interface OllamaPull {
   neededVersion: string | null;
 }
 
+export interface ReadyModel {
+  model: string;
+  // False for an embedding model, which is in none of Quock's lists.
+  canChat: boolean;
+}
+
 interface OllamaPullsState {
   pulls: ReadonlyMap<string, OllamaPull>;
-  // The last model to finish, for the toast that offers it; `clearReady` once it was shown.
-  readyModel: string | null;
+  // The last model to finish, as Ollama lists it, for the toast or the row that shows it.
+  ready: ReadyModel | null;
+  // The last download to fail, until it was told.
+  failedModel: string | null;
   put: (pull: OllamaPull) => void;
-  remove: (model: string, isReady?: boolean) => void;
+  remove: (model: string) => void;
+  setReady: (ready: ReadyModel) => void;
   clearReady: () => void;
+  clearFailed: () => void;
 }
 
 function leftByLastLaunch(): ReadonlyMap<string, OllamaPull> {
   if (!isMac()) return new Map();
   return new Map(
-    readUnfinishedPulls().map(({ model, completed, total }) => {
+    readUnfinishedPulls().map(({ model, completed, total, failure = null, neededVersion = null }) => {
       const fraction = total > 0 ? completed / total : null;
       const tally = { ...EMPTY_TALLY, completed, total, fraction };
-      return [model, { model, status: "stoppedByQuit", tally, failure: null, neededVersion: null }];
+      return [model, { model, status: failure === null ? "stoppedByQuit" : "failed", tally, failure, neededVersion }];
     }),
   );
 }
 
 export const useOllamaPullsStore = create<OllamaPullsState>((set) => ({
   pulls: leftByLastLaunch(),
-  readyModel: null,
-  put: (pull): void => set((state) => ({ pulls: new Map(state.pulls).set(pull.model, pull) })),
-  remove: (model, isReady = false): void =>
+  ready: null,
+  failedModel: null,
+  put: (pull): void =>
     set((state) => ({
-      pulls: new Map([...state.pulls].filter(([name]) => name !== model)),
-      readyModel: isReady ? model : state.readyModel,
+      pulls: new Map(state.pulls).set(pull.model, pull),
+      ...(pull.status === "failed" ? { failedModel: pull.model } : {}),
     })),
-  clearReady: (): void => set({ readyModel: null }),
+  remove: (model): void => set((state) => ({ pulls: new Map([...state.pulls].filter(([name]) => name !== model)) })),
+  setReady: (ready): void => set({ ready }),
+  clearReady: (): void => set({ ready: null }),
+  clearFailed: (): void => set({ failedModel: null }),
 }));

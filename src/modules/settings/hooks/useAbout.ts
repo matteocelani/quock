@@ -3,10 +3,12 @@
 import * as Application from "expo-application";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
-import { Linking, Share } from "react-native";
+import { Linking } from "react-native";
 import { LEGAL_URLS, QUOCK_REPO_URL } from "@/lib/api/config";
+import { isMac } from "@/lib/device/idiom";
 import { useToast } from "@/lib/hooks/useToast";
 import { linkFailedToast, linkShareFailedToast } from "@/lib/hooks/systemToasts";
+import { shareItems } from "@/lib/mac/shareItems";
 
 // Quock's own public surfaces for the About page: the store listing (share and review) and the source repository.
 const QUOCK_LINKS = {
@@ -29,7 +31,9 @@ export function useAbout(): UseAboutResult {
   const toast = useToast();
   const openExternal = useCallback(
     (url: string, label: string): void => {
-      WebBrowser.openBrowserAsync(url).catch((err: unknown) => {
+      // On the Mac a page opens in the person's own browser, which needs no window of ours.
+      const opened: Promise<unknown> = isMac() ? Linking.openURL(url) : WebBrowser.openBrowserAsync(url);
+      opened.catch((err: unknown) => {
         console.warn(`useAbout: failed to open ${label}`, err);
         toast(linkFailedToast(url));
       });
@@ -57,7 +61,7 @@ export function useAbout(): UseAboutResult {
   }, [toast]);
   const share = useCallback((): void => {
     const run = (): void => {
-      Share.share({ message: QUOCK_LINKS.appStore }).catch((err: unknown) => {
+      shareItems({ message: QUOCK_LINKS.appStore }).catch((err: unknown) => {
         console.warn("useAbout: share failed", err);
         toast(linkShareFailedToast(run));
       });

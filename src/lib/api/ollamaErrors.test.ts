@@ -42,6 +42,8 @@ describe("what Ollama's failures become", () => {
       neededBytes: Math.round(20.1 * 1024 ** 3),
       availableBytes: 12 * 1024 ** 3,
     });
+    const older = ollamaErrorFromText(body("model requires more system memory (9.5 GiB) than is available (4.0 GiB)"));
+    expect((older as OllamaError).detail).toEqual({ neededBytes: 9.5 * 1024 ** 3, availableBytes: 4 * 1024 ** 3 });
     const version = ollamaErrorFromText(body("model requires ollama version 0.41.0 or newer (current version is v0.40.25)"));
     expect(version).toMatchObject({ reason: "needsNewerOllama", detail: { neededVersion: "0.41.0" } });
   });

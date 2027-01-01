@@ -1,10 +1,13 @@
 // Message container — user (right-aligned bubble), assistant (edge-to-edge), tool (pill). Memoized so streams don't repaint siblings.
 
 import React from "react";
-import { View } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import { UserMessageMenu, type UserMessageMenuProps } from "@/components/chat/UserMessageMenu";
 import { componentLayout } from "@/lib/design/tokens";
+import { macThread } from "@/lib/design/tokens/components/macThread";
 import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import { grow, useReadingScale } from "@/lib/device/readingScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface MessageBubbleProps {
@@ -19,6 +22,14 @@ export interface MessageBubbleProps {
 
 const BUBBLE = componentLayout.userBubble;
 
+// design: 20-conversation.mac.html#Mac · Conversation · editing
+// The ring of a bubble being edited: inside its padding, and around it on the Mac.
+function editRing(color: string, padX: number, padY: number): ViewStyle {
+  if (IS_MAC_BUILD) return { boxShadow: `0 0 0 ${macThread.editRing}px ${color}` };
+  const width = BUBBLE.editRing;
+  return { borderWidth: width, borderColor: color, paddingHorizontal: padX - width, paddingVertical: padY - width };
+}
+
 // No entrance animation — FlashList recycles cells, so a mount-driven pop would shimmer on every scroll-back.
 function MessageBubbleImpl({
   role,
@@ -29,20 +40,16 @@ function MessageBubbleImpl({
   const colors = useThemeColors();
   // 300 on iPhone, 480 on regular width, 370 on Mac (DESIGN.md › Structure).
   const { bubbleMax } = useLayoutMetrics();
+  const scale = useReadingScale();
+  const padX = grow(BUBBLE.padX, scale, macThread.boxGrowth);
+  const padY = grow(BUBBLE.padY, scale, macThread.boxGrowth);
   if (role === "user") {
     const bubble = (
       <View
         className="bg-fill-secondary"
         style={[
-          { maxWidth: bubbleMax, borderRadius: BUBBLE.radius, paddingHorizontal: BUBBLE.padX, paddingVertical: BUBBLE.padY },
-          isEditing
-            ? {
-                borderWidth: BUBBLE.editRing,
-                borderColor: colors.primary,
-                paddingHorizontal: BUBBLE.padX - BUBBLE.editRing,
-                paddingVertical: BUBBLE.padY - BUBBLE.editRing,
-              }
-            : null,
+          { maxWidth: bubbleMax, borderRadius: grow(BUBBLE.radius, scale, macThread.boxGrowth), paddingHorizontal: padX, paddingVertical: padY },
+          isEditing ? editRing(colors.primary, padX, padY) : null,
         ]}
       >
         {children}
@@ -65,7 +72,7 @@ function MessageBubbleImpl({
   }
   // The design stacks a reply's parts 12pt apart; the gap to the next turn is the reply's own.
   return (
-    <View className="px-4" style={{ gap: componentLayout.thread.partGap, paddingBottom: componentLayout.thread.turnGap }}>
+    <View className="px-4" style={{ gap: grow(componentLayout.thread.partGap, scale), paddingBottom: grow(componentLayout.thread.turnGap, scale, macThread.turnGrowth) }}>
       {children}
     </View>
   );

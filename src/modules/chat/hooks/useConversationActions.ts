@@ -28,6 +28,7 @@ import {
   useRewriteChoice,
   type UseRewriteChoiceResult,
 } from "@/modules/chat/hooks/useRewriteChoice";
+import { useCanSearchWeb } from "@/modules/chat/hooks/useSendBlock";
 import {
   useSendMessage,
   type RewriteOptions,
@@ -39,7 +40,6 @@ import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { hasPendingRewrite, useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
-import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
 
 // A Try Again that fails again has nothing new to say, so it only leaves a trace in the log.
 function warnRetry(err: unknown): void {
@@ -84,7 +84,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const isStreaming = useIsStreaming(chatId);
   const { retry, continueTurn, editAndResend, abort, send } = useSendMessage(chatId);
   const { model, sendModel, removedName } = useChatModel(chatId);
-  const canWebSearch = useHasToolsCapability(model?.name);
+  const canWebSearch = useCanSearchWeb(model?.name);
   const { webSearchEnabled } = useChatComposerModes(chatId, model?.name);
   // Null means the user never reworded it, so the shipped default applies.
   const deepDiveInstruction = useSettingsStore((s) => s.deepDiveInstruction);

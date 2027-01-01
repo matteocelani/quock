@@ -51,15 +51,43 @@ function buildRepositories(
   };
 }
 
+// Repositories read this live via the getter passed to buildRepositories, so a sign-in/out updates query scoping without rebuilding the connection.
+const scope = { userId: "" };
+
+async function openRepositories(): Promise<DbContextValue> {
+  const value = buildRepositories(await openDb(), () => scope.userId);
+  // Reconcile streams and forks orphaned by a process death before the UI reads them; best-effort so a boot failure can't block startup.
+  try {
+    await value.messages.interruptOrphanedStreams();
+  } catch (reconcileErr) {
+    console.warn("DbProvider: stream reconciliation failed", reconcileErr);
+  }
+  // Its own try, so a failed stream reconcile cannot skip the sweep and strand a fork's bytes unseen.
+  try {
+    await value.chats.deleteUnfinishedForks();
+  } catch (sweepErr) {
+    console.warn("DbProvider: unfinished-fork sweep failed", sweepErr);
+  }
+  return value;
+}
+
+// Once per run of the app: a second window opening must not interrupt the replies the first one is writing.
+let sharedRepositories: Promise<DbContextValue> | null = null;
+function getRepositories(): Promise<DbContextValue> {
+  sharedRepositories ??= openRepositories().catch((err: unknown) => {
+    sharedRepositories = null;
+    throw err;
+  });
+  return sharedRepositories;
+}
+
 export function DbProvider({
   children,
   fallback = null,
   errorFallback,
   userId,
 }: DbProviderProps): React.ReactElement {
-  // Repositories read this live via the getter passed to buildRepositories, so a sign-in/out updates query scoping without rebuilding the connection.
-  const userIdRef = React.useRef(userId);
-  userIdRef.current = userId;
+  scope.userId = userId;
   const [attempt, setAttempt] = React.useState<number>(0);
   const retry = React.useCallback((): void => {
     setState({ status: "idle", value: null, error: null });
@@ -74,21 +102,7 @@ export function DbProvider({
     let isCancelled = false;
     (async () => {
       try {
-        const db = await openDb();
-        if (isCancelled) return;
-        const value = buildRepositories(db, () => userIdRef.current);
-        // Reconcile streams and forks orphaned by a process death before the UI reads them; best-effort so a boot failure can't block startup.
-        try {
-          await value.messages.interruptOrphanedStreams();
-        } catch (reconcileErr) {
-          console.warn("DbProvider: stream reconciliation failed", reconcileErr);
-        }
-        // Its own try, so a failed stream reconcile cannot skip the sweep and strand a fork's bytes unseen.
-        try {
-          await value.chats.deleteUnfinishedForks();
-        } catch (sweepErr) {
-          console.warn("DbProvider: unfinished-fork sweep failed", sweepErr);
-        }
+        const value = await getRepositories();
         if (isCancelled) return;
         setState({
           status: "ready",

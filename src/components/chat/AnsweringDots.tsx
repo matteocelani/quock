@@ -21,14 +21,21 @@ const LAYOUT = componentLayout.drawer;
 // The frame's fall-off, held still under Reduce Motion.
 const REST_OPACITY: readonly number[] = [1, LAYOUT.answeringMid, LAYOUT.answeringDim];
 
+export interface AnsweringDotsProps {
+  // The Mac's thread draws them smaller than a chat row does.
+  dot?: number;
+  gap?: number;
+}
+
 interface DotProps {
+  size: number;
   phase: SharedValue<number>;
   index: number;
   color: string;
   isStill: SharedValue<boolean>;
 }
 
-function Dot({ phase, index, color, isStill }: DotProps): React.ReactElement {
+function Dot({ size, phase, index, color, isStill }: DotProps): React.ReactElement {
   const style = useAnimatedStyle(() => {
     "worklet";
     if (isStill.value) return { opacity: REST_OPACITY[index] ?? 1 };
@@ -40,12 +47,12 @@ function Dot({ phase, index, color, isStill }: DotProps): React.ReactElement {
   return (
     <Animated.View
       className="rounded-full"
-      style={[{ width: LAYOUT.answeringDot, height: LAYOUT.answeringDot, backgroundColor: color }, style]}
+      style={[{ width: size, height: size, backgroundColor: color }, style]}
     />
   );
 }
 
-export function AnsweringDots(): React.ReactElement {
+export function AnsweringDots({ dot = LAYOUT.answeringDot, gap = LAYOUT.answeringGap }: AnsweringDotsProps): React.ReactElement {
   const colors = useThemeColors();
   const isReduced = useReducedMotion();
   const phase = useSharedValue(0);
@@ -60,9 +67,9 @@ export function AnsweringDots(): React.ReactElement {
     return (): void => cancelAnimation(phase);
   }, [isReduced, phase]);
   return (
-    <AnimatedHStack align="center" style={{ gap: LAYOUT.answeringGap }} testID="chat-row-answering">
+    <AnimatedHStack align="center" style={{ gap }} testID="chat-row-answering">
       {Array.from({ length: DOT_COUNT }, (_, index) => (
-        <Dot key={index} phase={phase} index={index} color={colors.signatureInk} isStill={isStill} />
+        <Dot key={index} size={dot} phase={phase} index={index} color={colors.signatureInk} isStill={isStill} />
       ))}
     </AnimatedHStack>
   );

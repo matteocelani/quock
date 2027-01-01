@@ -120,4 +120,27 @@ describe("buildPayload", () => {
     expect(parsed.styles.body.lineHeight).toBe(24);
     expect(parsed.actions).toHaveLength(1);
   });
+
+  const input = {
+    blocks: [{ style: "bullet" as const, marker: "•", runs: [{ text: "hi" }], spacingAfter: 4 }],
+    colors: { label: "#000000", secondary: "#000000", link: "#000000" },
+    actions: [],
+  };
+
+  it("grows every measure with the reading size", () => {
+    const parsed = JSON.parse(buildPayload({ ...input, scale: 1.5 })) as {
+      blocks: { spacingAfter: number }[];
+      styles: { bullet: { fontSize: number; lineHeight: number; markerWidth: number; spacingAfter: number; weight: string } };
+      codeFontSize: number;
+    };
+    expect(parsed.styles.bullet).toMatchObject({ fontSize: 25.5, lineHeight: 36, markerWidth: 33, spacingAfter: 18, weight: "regular" });
+    expect(parsed.blocks[0]?.spacingAfter).toBe(6);
+    expect(parsed.codeFontSize).toBe(22.5);
+  });
+
+  it("names a menu for an empty selection only where there is one", () => {
+    expect(buildPayload(input)).not.toContain("emptyActions");
+    const withMenu = JSON.parse(buildPayload({ ...input, emptyActions: [{ id: "copy", title: "Copy" }] })) as { emptyActions: unknown };
+    expect(withMenu.emptyActions).toEqual([{ id: "copy", title: "Copy" }]);
+  });
 });

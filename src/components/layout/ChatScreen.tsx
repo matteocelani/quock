@@ -7,11 +7,17 @@ import { View } from "react-native";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { composerKeyboardLift } from "@/lib/device/keyboardLift";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 const TABLE_FADE = componentLayout.thread.tableFade;
+// The Mac's toolbar is the system's and inside the safe area: no row of our own hangs under it.
+const HEADER = IS_MAC_BUILD ? { orbHeight: 0, height: 0 } : componentLayout.floatingHeader;
+// How far past the toolbar's edge, each way, a line of the thread fades.
+const TOOLBAR_FADE = componentLayout.thread.topGap / 2;
+const PAGE = IS_MAC_BUILD ? "" : "bg-background";
 
 export interface ChatScreenGeometry {
   // The safe-area top, where the header's orb row starts.
@@ -76,7 +82,7 @@ export function ChatScreen({
   const [disclaimerHeight, setDisclaimerHeight] = useState<number>(0);
   const top = regions.reading.y;
   const safeBottom = window.height - (regions.composer.y + regions.composer.height);
-  const orbBottom = top + componentLayout.floatingHeader.orbHeight;
+  const orbBottom = top + HEADER.orbHeight;
   // On a table the thread ends at the fold and the composer rests on the base, until the keyboard lifts it over the thread.
   const isOnTable = regions.composer.y > regions.reading.y;
   const threadBottom = regions.reading.y + regions.reading.height;
@@ -91,7 +97,7 @@ export function ChatScreen({
   const geometry: ChatScreenGeometry = {
     top,
     orbBottom,
-    headerBottom: top + componentLayout.floatingHeader.height,
+    headerBottom: top + HEADER.height,
     threadTop: orbBottom + componentLayout.thread.topGap,
     bottomInset,
     composerHeight,
@@ -102,10 +108,10 @@ export function ChatScreen({
   };
   const isInert = composerState === "inert";
   return (
-    <View ref={rootRef} className="flex-1 bg-background">
+    <View ref={rootRef} className={clsx("flex-1", PAGE)}>
       {/* The thread fills the screen edge to edge and scrolls under the header and the composer. */}
       <View
-        className={clsx("bg-background", !isOnTable && "flex-1")}
+        className={clsx(PAGE, !isOnTable && "flex-1")}
         style={isOnTable ? { height: threadBottom } : undefined}
       >
         {thread(geometry, banner)}
@@ -116,6 +122,15 @@ export function ChatScreen({
             height={TABLE_FADE}
             intensity={0}
             fade={{ color: colors.background, height: TABLE_FADE }}
+          />
+        ) : null}
+        {IS_MAC_BUILD ? (
+          <ScrollEdgeBlur
+            edge="top"
+            variant="fade"
+            height={top}
+            intensity={0}
+            fade={{ color: colors.macContent, height: top + TOOLBAR_FADE, solid: top - TOOLBAR_FADE }}
           />
         ) : null}
       </View>

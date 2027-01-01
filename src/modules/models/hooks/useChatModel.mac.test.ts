@@ -25,7 +25,7 @@ jest.mock("@/modules/models/hooks/useOnDeviceModels", () => ({
 jest.mock("@/modules/auth/hooks/useAuth", () => ({
   useAuth: (): object => ({ isAuthenticated: mockIsAuthenticated }),
 }));
-const mockDb = { chats: { get: async (): Promise<object> => ({ model: mockPin }) } };
+const mockDb = { chats: { get: async (): Promise<object> => ({ model: mockPin }), setModel: async (): Promise<void> => {} } };
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 
 function installed(...names: string[]): void {
@@ -102,5 +102,24 @@ describe("useChatModel on the Mac", () => {
     expect((await chatModel(null)).sendModel).toBeNull();
     useSettingsStore.setState({ selectedModelName: "deleted:7b" });
     expect((await chatModel(null)).sendModel).toBeNull();
+  });
+
+  it("still names a chosen default it cannot list, and never sends to it", async () => {
+    useSettingsStore.setState({ selectedModelName: "qwen3:0.6b" });
+    installed();
+    mockCloud = undefined;
+    useOllamaStore.setState({ phase: "stopped" });
+    expect(await chatModel(null)).toMatchObject({ sendModel: null, removedName: null, pinnedName: "qwen3:0.6b" });
+    useOllamaStore.setState({ phase: "running" });
+    expect(await chatModel(null)).toMatchObject({ sendModel: null, removedName: "qwen3:0.6b" });
+  });
+
+  it("makes the model chosen in place of a deleted default the new default, and no other choice", async () => {
+    useSettingsStore.setState({ selectedModelName: "deleted:7b" });
+    const pick = { name: "qwen3:0.6b", isOnDevice: true } as const;
+    (await chatModel("gpt-oss:20b")).setForCurrentChat(pick);
+    expect(useSettingsStore.getState().selectedModelName).toBe("deleted:7b");
+    (await chatModel(null)).setForCurrentChat(pick);
+    expect(useSettingsStore.getState().selectedModelName).toBe("qwen3:0.6b");
   });
 });

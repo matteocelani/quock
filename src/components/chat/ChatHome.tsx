@@ -10,13 +10,18 @@ import { EmptyState } from "@/components/chat/EmptyState";
 import { ExcerptMenu } from "@/components/chat/ExcerptMenu";
 import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import { LaterTurnsSheet } from "@/components/chat/LaterTurnsSheet";
+import { MacEmptyChat } from "@/components/mac/MacEmptyChat";
+import { MAC_THREAD_ACTIONS } from "@/components/mac/macThreadActions";
+import { MacThreadCommands } from "@/components/mac/MacThreadCommands";
 import { MessageList, type MessageListHandle } from "@/components/chat/MessageList";
 import { SelectionActionsProvider, type SelectionActions } from "@/components/chat/SelectionActionsContext";
 import { useReplyAnnouncements } from "@/components/chat/useReplyAnnouncements";
 import { ChatScreen, type ChatComposerState, type ChatScreenGeometry } from "@/components/layout/ChatScreen";
 import { AsyncContent } from "@/components/patterns/AsyncContent";
 import { componentLayout } from "@/lib/design/tokens";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
+import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useCloseChatOverlaysOnLeave, useOverlayStore } from "@/lib/stores/overlay.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { DEFAULT_BOTTOM_INSET } from "@/modules/chat/constants";
@@ -28,6 +33,7 @@ import { useGetMessageExtras } from "@/modules/chat/hooks/useGetMessageExtras";
 import { useTrackOpenChat } from "@/modules/chat/hooks/useTrackOpenChat";
 import { useUpdateMessageVersion } from "@/modules/chat/hooks/useUpdateMessageVersion";
 import { laterTurnsCopy } from "@/modules/chat/lib/laterTurnsCopy";
+import { newChatDraftKey } from "@/modules/chat/stores/chatDrafts.store";
 import type { SearchHitTarget } from "@/modules/chat/types";
 
 export interface ChatHomeProps {
@@ -134,13 +140,15 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
     [router],
   );
   const lastMessage = messages.at(-1);
-  useReplyAnnouncements(chatId, lastMessage, lastMessage === undefined ? null : (extrasByMessage?.get(lastMessage.id)?.errorResetAt ?? null));
+  useReplyAnnouncements(chatId, lastMessage, lastMessage === undefined ? undefined : extrasByMessage?.get(lastMessage.id));
   // Hold the spinner while redirecting away from a deleted chat so the error/empty states never flash.
   const status = toAsyncStatus({ isLoading: isLoading || (chatGone && !isUnavailable), isError }, messages.length > 0);
   // A failed load that ISN'T a deletion (corrupt row, DB error) reads as an error, not a blank "new chat".
   const shouldShowError = status === "error" && !chatGone;
   const shouldShowUnavailable = status === "error" && chatGone;
   const shouldShowEmpty = status === "ready" && messages.length === 0;
+  const accountId = useOllamaPrefsStore((s) => s.lastAccountId);
+  const draftKey = IS_MAC_BUILD && status === "ready" ? (shouldShowEmpty ? newChatDraftKey(accountId) : chatId) : undefined;
   // A chat that failed to load keeps its composer in place but dimmed and inert, so nothing is sent into it; one that
   // is not there at all has nothing to write into, so the notice stands alone.
   const composerState: ChatComposerState = shouldShowError ? "inert" : shouldShowUnavailable ? "hidden" : "live";
@@ -156,7 +164,9 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
       // A failed chat keeps its dimmed composer in view; an unavailable one stands alone.
       bottomInset={chatGone ? 0 : componentLayout.stateView.screen.composerRoom}
     >
-      {(turns) => turns.length === 0 ? (
+      {(turns) => turns.length === 0 && IS_MAC_BUILD ? (
+        <MacEmptyChat top={geometry.top} composerHeight={geometry.composerHeight} />
+      ) : turns.length === 0 ? (
         // The empty canvas scrolls only to hand the keyboard back: a drag down takes it away with the finger, as iOS
         // does, and a tap outside the field puts it away too.
         <ScrollView
@@ -206,6 +216,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
           extrasByMessage={extrasByMessage}
           onNewChat={handleNewChat}
           shouldOpenAtStart={shouldOpenAtStart}
+          {...(IS_MAC_BUILD ? { macActions: MAC_THREAD_ACTIONS } : {})}
           {...(highlight !== undefined ? { highlight } : {})}
         />
       )}
@@ -239,6 +250,7 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
             isJumpToLatestVisible={isScrolledUp}
             onJumpToLatest={jumpToLatest}
             {...(initialText !== undefined ? { initialText } : {})}
+            {...(draftKey !== undefined ? { draftKey } : {})}
           />
         )}
         // Sheets render unconditionally so their mount cost is paid once at screen-mount rather than on first open.
@@ -259,6 +271,14 @@ export function ChatHome({ chatId, highlight, shouldOpenAtStart = false, initial
               onDeepDive={handleUnitDeepDive}
               onWebSearch={handleUnitWebSearch}
             />
+            {IS_MAC_BUILD ? (
+              <MacThreadCommands
+                messages={messages}
+                onRetry={handleRetry}
+                onBranch={actions.fork}
+                onSelectVersion={selectVersion}
+              />
+            ) : null}
           </>
         )}
       />

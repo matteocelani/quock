@@ -41,7 +41,9 @@ export function describeOllama(facts: OllamaFacts, now: number): OllamaDescripti
     return now < slowAt ? { status: "starting", canOpen, changesAt: slowAt } : settled("slowToStart");
   }
   if (phase === "unknown") {
-    const looksAt = (checkingSince ?? now) + OLLAMA_SILENT_CHECK_MS;
+    // No check has started, and off the Mac none ever does: nothing to wait for.
+    if (checkingSince === null) return settled("checking");
+    const looksAt = checkingSince + OLLAMA_SILENT_CHECK_MS;
     return now < looksAt ? { status: "checking", canOpen, changesAt: looksAt } : settled("looking");
   }
   return settled(canOpen || hasSeenOllama ? "notRunning" : "notInstalled");

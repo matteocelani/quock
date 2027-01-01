@@ -12,7 +12,7 @@ public class ComposerIntakeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ComposerIntake")
 
-    Events("onPasteImage", "onDropImage", "onDropHover", "onKeyCommand")
+    Events("onPasteImage", "onDropImage", "onDropFiles", "onDropHover", "onKeyCommand")
 
     OnCreate {
       PasteInterceptor.shared.install()
@@ -24,6 +24,9 @@ public class ComposerIntakeModule: Module {
       }
       DropReceiver.shared.onImage = { [weak self] image in
         self?.sendEvent("onDropImage", image)
+      }
+      DropReceiver.shared.onFiles = { [weak self] files in
+        self?.sendEvent("onDropFiles", ["files": files])
       }
       KeyCommandRouter.shared.install()
       KeyCommandRouter.shared.onCommand = { [weak self] command in
@@ -46,6 +49,7 @@ public class ComposerIntakeModule: Module {
       PasteInterceptor.shared.onImage = nil
       DropReceiver.shared.onHover = nil
       DropReceiver.shared.onImage = nil
+      DropReceiver.shared.onFiles = nil
       KeyCommandRouter.shared.onCommand = nil
     }
   }
@@ -304,10 +308,17 @@ extension UITextView {
   @objc var quock_keyCommands: [UIKeyCommand]? {
     let inherited = self.quock_keyCommands
     guard isFirstResponder, PasteInterceptor.shared.isActive else { return inherited }
-    let lineBreak = UIKeyCommand(
-      title: "New Line", action: #selector(UITextView.quock_insertLineBreak(_:)), input: "\r", modifierFlags: .shift)
-    lineBreak.wantsPriorityOverSystemBehavior = true
-    return (inherited ?? []) + [lineBreak]
+    let action = #selector(UITextView.quock_insertLineBreak(_:))
+    #if targetEnvironment(macCatalyst)
+      let modifiers: [UIKeyModifierFlags] = [.shift, .alternate]
+    #else
+      let modifiers: [UIKeyModifierFlags] = [.shift]
+    #endif
+    let lineBreaks = modifiers.map {
+      UIKeyCommand(title: "New Line", action: action, input: "\r", modifierFlags: $0)
+    }
+    for lineBreak in lineBreaks { lineBreak.wantsPriorityOverSystemBehavior = true }
+    return (inherited ?? []) + lineBreaks
   }
 
   // React Native turns a typed "\n" into a submit; the flag it keeps for pasted text lets this one through as text.
@@ -399,18 +410,46 @@ final class DropReceiver: NSObject, UIDropInteractionDelegate {
   var region: CGRect = .null
   var onHover: ((Bool) -> Void)?
   var onImage: (([String: Any]) -> Void)?
-  private var isInstalled = false
+  var onFiles: (([[String: Any]]) -> Void)?
+  // A Mac closes its window and opens another; everywhere else the first one stays.
+  private weak var host: UIWindow?
   private var isOver = false
 
   func installIfNeeded() {
-    guard !isInstalled else { return }
-    guard
-      let window = UIApplication.shared.connectedScenes
-        .compactMap({ ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }).first
-    else { return }
-    isInstalled = true
+    #if targetEnvironment(macCatalyst)
+      followMainWindow()
+      // A closed window can outlive its scene, and no file is ever dropped on it.
+      guard host?.windowScene == nil, let window = Self.mainWindow else { return }
+    #else
+      guard host == nil else { return }
+      guard
+        let window = UIApplication.shared.connectedScenes
+          .compactMap({ ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }).first
+      else { return }
+    #endif
+    host = window
     window.addInteraction(UIDropInteraction(delegate: self))
   }
+
+  #if targetEnvironment(macCatalyst)
+    // `settingsMark` in modules/mac-shell: only the Settings window's session carries it, and its scene has no name.
+    private static let settingsMark = "surface"
+    private var isFollowing = false
+
+    private static var mainWindow: UIWindow? {
+      let scene = UIApplication.shared.connectedScenes.first { $0.session.userInfo?[settingsMark] == nil }
+      return (scene?.delegate as? UIWindowSceneDelegate)?.window ?? nil
+    }
+
+    // The page of a closed window moves into the next one as it was, so nothing in it asks for a drop target again.
+    private func followMainWindow() {
+      guard !isFollowing else { return }
+      isFollowing = true
+      NotificationCenter.default.addObserver(forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main) {
+        [weak self] _ in self?.installIfNeeded()
+      }
+    }
+  #endif
 
   private func inside(_ session: UIDropSession, in view: UIView?) -> Bool {
     guard let view = view else { return false }
@@ -424,7 +463,11 @@ final class DropReceiver: NSObject, UIDropInteractionDelegate {
   }
 
   func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
-    session.canLoadObjects(ofClass: UIImage.self)
+    #if targetEnvironment(macCatalyst)
+      return session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
+    #else
+      return session.canLoadObjects(ofClass: UIImage.self)
+    #endif
   }
 
   func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
@@ -443,9 +486,74 @@ final class DropReceiver: NSObject, UIDropInteractionDelegate {
 
   func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
     setOver(false)
+    #if targetEnvironment(macCatalyst)
+      receiveFiles(session.items.map(\.itemProvider))
+      return
+    #endif
     session.loadObjects(ofClass: UIImage.self) { [weak self] items in
       guard let image = items.first as? UIImage, let described = describe(image, shouldPreferPng: false) else { return }
       DispatchQueue.main.async { self?.onImage?(described) }
+    }
+  }
+
+  // Files from the Finder or another app, in the order they were dropped, each copied where the app may read it.
+  private func receiveFiles(_ providers: [NSItemProvider]) {
+    let group = DispatchGroup()
+    var files: [Int: [String: Any]] = [:]
+    for (index, provider) in providers.enumerated() {
+      let take = { [weak self] (url: URL?, type: UTType?, error: Error?) in
+        let file = url.flatMap { self?.keep($0, type: type) }
+        if file == nil { NSLog("ComposerIntake: a dropped file did not load: %@", String(describing: error)) }
+        DispatchQueue.main.async {
+          files[index] = file
+          group.leave()
+        }
+      }
+      // An address is data too, but what it loads is the path of the file, not the file.
+      let identifier = provider.registeredTypeIdentifiers.first { name in
+        guard let type = UTType(name) else { return false }
+        return type.conforms(to: .data) && !type.conforms(to: .url)
+      }
+      if let identifier {
+        group.enter()
+        provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, error in take(url, UTType(identifier), error) }
+      } else if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+        // A README, a Makefile, a folder: the Finder knows no type for them and gives only where they are.
+        group.enter()
+        _ = provider.loadObject(ofClass: URL.self) { url, error in take(url, nil, error) }
+      }
+    }
+    group.notify(queue: .main) { [weak self] in
+      let received = files.sorted { $0.key < $1.key }.map(\.value)
+      if !received.isEmpty { self?.onFiles?(received) }
+    }
+  }
+
+  // The system deletes the original as soon as its callback returns.
+  private func keep(_ url: URL, type: UTType?) -> [String: Any]? {
+    let isScoped = url.startAccessingSecurityScopedResource()
+    defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+    // Never copied, whatever its size: it only comes back to be refused by name.
+    if url.hasDirectoryPath {
+      return ["uri": url.absoluteString, "name": url.lastPathComponent, "size": 0, "mimeType": "inode/directory"]
+    }
+    // In the file picker's own folder and named as it names them, so that what clears its copies clears these.
+    let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+    let folder = cache.appendingPathComponent("DocumentPicker")
+    let name = UUID().uuidString
+    let copy = folder.appendingPathComponent(url.pathExtension.isEmpty ? name : "\(name).\(url.pathExtension)")
+    do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try FileManager.default.copyItem(at: url, to: copy)
+      let size = try copy.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+      let found = UTType(filenameExtension: copy.pathExtension) ?? type
+      return [
+        "uri": copy.absoluteString, "name": url.lastPathComponent, "size": size,
+        "mimeType": found?.preferredMIMEType ?? "application/octet-stream",
+      ]
+    } catch {
+      NSLog("ComposerIntake: copying a dropped file failed: %@", String(describing: error))
+      return nil
     }
   }
 }

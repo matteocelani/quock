@@ -13,7 +13,6 @@ import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
 import {
   useHasConfirmedToolsCapability,
   useHasThinkingCapability,
-  useHasToolsCapability,
   useHasVisionCapability,
 } from "@/modules/models/hooks/useModelCapabilities";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -25,6 +24,7 @@ import {
   retryFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useCanSearchWeb } from "@/modules/chat/hooks/useSendBlock";
 import { useTurn, type Turn } from "@/modules/chat/hooks/useTurn";
 import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
 import { useRunReply } from "@/modules/chat/hooks/useRunReply";
@@ -77,7 +77,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const { chats, messages, attachments } = useDb();
   const { sendModel: model } = useChatModel(chatId);
   const hasVision = useHasVisionCapability(model?.name);
-  const hasTools = useHasToolsCapability(model?.name);
+  const canSearchWeb = useCanSearchWeb(model?.name);
   const hasConfirmedTools = useHasConfirmedToolsCapability(model?.name);
   const isMemoryEnabled = useIsMemoryOn(model?.name);
   const hasThinking = useHasThinkingCapability(model?.name);
@@ -273,7 +273,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         history,
         // Thinking is optional: force it on only when the chat's preference is on AND the model supports it; otherwise omit the flag so the model decides for itself.
         forceThink || undefined,
-        input.webSearch === true && hasTools,
+        input.webSearch === true && canSearchWeb,
       );
     },
     [
@@ -283,7 +283,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       chats,
       failPending,
       forceThink,
-      hasTools,
+      canSearchWeb,
       hasVision,
       messages,
       model,
@@ -375,7 +375,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         // Thinking: force on only if the chat's preference is on and supported; otherwise omit so the model decides.
         forceThink || undefined,
         // Web search is sticky: retry with it when it's currently on (and supported), so a better answer keeps searching.
-        webSearchEnabled && hasTools,
+        webSearchEnabled && canSearchWeb,
       );
     },
     [
@@ -384,7 +384,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       chats,
       failPending,
       forceThink,
-      hasTools,
+      canSearchWeb,
       messages,
       model,
       queryClient,
@@ -477,7 +477,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         assistantMessageId,
         history,
         forceThink || undefined,
-        webSearchEnabled && hasTools,
+        webSearchEnabled && canSearchWeb,
         {
           content: partial.content,
           thinking: partial.thinking,
@@ -490,7 +490,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       chatId,
       chats,
       forceThink,
-      hasTools,
+      canSearchWeb,
       messages,
       model,
       queryClient,
@@ -519,7 +519,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       }
       const userMessage = dbMessages[userIndex];
       // Re-sending an edited prompt: refresh the mode indicators to the modes active now.
-      const sentWithWebSearch = webSearchEnabled && hasTools;
+      const sentWithWebSearch = webSearchEnabled && canSearchWeb;
       await messages.update(userMessageId, {
         content: newContent,
         sentWithThink: forceThink,
@@ -594,7 +594,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         history,
         // Edit re-runs honoring the chat's sticky modes (matches a fresh send): force think only if on+supported, web search when on+supported.
         forceThink || undefined,
-        webSearchEnabled && hasTools,
+        webSearchEnabled && canSearchWeb,
       );
     },
     [
@@ -603,7 +603,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       chats,
       failPending,
       forceThink,
-      hasTools,
+      canSearchWeb,
       messages,
       model,
       queryClient,

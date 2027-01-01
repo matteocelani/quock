@@ -68,6 +68,7 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
   func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
+    MacShell.shared.lastPress = convert(location, to: nil)
     let items = contextItems
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       UIMenu(children: items.map { $0.action { self?.onItemPress(["id": $0]) } })

@@ -14,6 +14,7 @@ import {
   photoShareFailedToast,
   photosFailedToast,
   settingsFailedToast,
+  systemSettingsFailedToast,
 } from "@/lib/hooks/systemToasts";
 
 describe("system toasts", () => {
@@ -36,6 +37,13 @@ describe("system toasts", () => {
     expect(toast.title).toBe("Couldn't open Settings.");
     expect(toast.description).toBe("Open Settings from the Home Screen.");
     expect(toast.tone).toBe("error");
+    expect(toast.action).toBeUndefined();
+  });
+
+  it("words the Mac's System Settings toast without a link to copy", () => {
+    const toast = systemSettingsFailedToast();
+    expect(toast.title).toBe("Couldn't open System Settings.");
+    expect(toast.description).toBe("Open it from the Apple menu.");
     expect(toast.action).toBeUndefined();
   });
 

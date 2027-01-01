@@ -10,6 +10,8 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
+import { macThread } from "@/lib/design/tokens/components/macThread";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { ChatId } from "@/lib/types/ids";
 
 // At accessibility sizes the title wraps instead of truncating, up to this many lines.
@@ -44,13 +46,13 @@ export function BranchBanner({
           justify="center"
           style={{ minHeight: componentLayout.branchBanner.height, gap: componentLayout.branchBanner.gap }}
         >
-          <Icon icon={GitBranch} size={componentLayout.branchBanner.icon} stroke="bold" tone="muted" />
+          <Icon icon={GitBranch} size={IS_MAC_BUILD ? macThread.glyph : componentLayout.branchBanner.icon} stroke="bold" tone="muted" />
           {/* One run of text, so a large text size wraps it under itself instead of pushing it off the screen. */}
-          <Text variant="footnote" tone="muted" className="shrink text-center" numberOfLines={isLarge ? AX_MAX_LINES : 1}>
+          <Text variant={IS_MAC_BUILD ? "callout" : "footnote"} tone="muted" className="shrink text-center" numberOfLines={isLarge ? AX_MAX_LINES : 1}>
             {"Branched from "}
             <Text weight="semibold" tone="default">{parentTitle}</Text>
           </Text>
-          <Icon icon={ChevronRight} size={componentLayout.branchBanner.icon} stroke="heavy" tone="muted" />
+          <Icon icon={ChevronRight} size={IS_MAC_BUILD ? macThread.thinking.chevron : componentLayout.branchBanner.icon} stroke="heavy" tone="muted" />
         </HStack>
       </Pressable>
     </View>

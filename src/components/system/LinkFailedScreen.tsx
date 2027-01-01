@@ -20,14 +20,14 @@ export function LinkFailedScreen(): React.ReactElement {
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const { model } = useChatModel(null);
   const handleNewChat = useCallback((): void => {
-    router.replace("/c");
+    router.dismissTo("/c");
   }, [router]);
   const handleOpenChats = useCallback((): void => {
-    router.replace("/c");
+    router.dismissTo("/c");
     openChatHistory();
   }, [openChatHistory, router]);
   const handleOpenModelPicker = useCallback((): void => {
-    router.replace("/c");
+    router.dismissTo("/c");
     openPicker("current");
   }, [openPicker, router]);
   return (

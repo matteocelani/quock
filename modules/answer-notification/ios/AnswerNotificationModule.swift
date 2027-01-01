@@ -84,7 +84,12 @@ public class AnswerNotificationAppDelegate: BaseExpoAppDelegateSubscriber, ExpoA
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler([])
+    #if targetEnvironment(macCatalyst)
+      // Posted only when nobody is looking, which UIKit does not see here: to it the app is always in front.
+      completionHandler([.banner, .list, .sound])
+    #else
+      completionHandler([])
+    #endif
   }
 
   public func userNotificationCenter(

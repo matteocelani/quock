@@ -25,6 +25,7 @@ import { useOpenMemory } from "@/modules/chat/hooks/useOpenMemory";
 import { useRevealedContent } from "@/modules/chat/hooks/useRevealedContent";
 import { useUpdateMemoryChangeUndone } from "@/modules/chat/hooks/useUpdateMemoryChangeUndone";
 import { markSearchTerm } from "@/modules/chat/lib/markSearchTerm";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMemoryChange, DbMessage } from "@/lib/db/types";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -232,7 +233,7 @@ function AssistantMessageImpl({
           {...(searchHitTerm !== undefined ? { hitTerm: searchHitTerm, renderHit: renderSearchHit } : {})}
         />
       ) : null}
-      {sources.length > 0 && !isStreaming ? (
+      {sources.length > 0 && !isStreaming && !IS_MAC_BUILD ? (
         <SourcesRow sources={sources} onOpen={(): void => openSources(message.id)} />
       ) : null}
       {memoryChanges.length > 0 && !isStreaming
@@ -248,17 +249,18 @@ function AssistantMessageImpl({
       {isStreaming && toolActivity ? (
         <SearchingIndicator activity={toolActivity} />
       ) : null}
-      {showThinkingIndicator ? <ThinkingIndicator /> : null}
+      {showThinkingIndicator ? <ThinkingIndicator chatId={message.chatId} /> : null}
       {waitedChatId !== null ? <EngineWaitIndicator chatId={waitedChatId} /> : null}
       {isPreparing && preparingModel !== null ? (
         <PreparingIndicator model={preparingModel} />
       ) : null}
       {showWebSearchFailed ? <WebSearchFailedNote /> : null}
       {isError ? (
-        <FailedReplyNotice message={message} resetAt={extras?.errorResetAt ?? null} handlers={noticeHandlers} />
+        <FailedReplyNotice message={message} resetAt={extras?.errorResetAt ?? null} runDetail={extras?.runDetail} handlers={noticeHandlers} />
       ) : null}
       <ReplyFooter
         message={message}
+        sources={isStreaming ? undefined : extras?.sources}
         canContinue={canContinue}
         shouldShowActionRow={showActionRow}
         isChatBusy={isChatBusy}

@@ -14,6 +14,14 @@ export interface IntakeImage {
   sizeBytes: number;
 }
 
+// A file dropped on the Mac's window or pasted from the Finder, copied into the app's cache.
+export interface IntakeFile {
+  uri: string;
+  name: string;
+  size: number;
+  mimeType: string;
+}
+
 export interface IntakeRegion {
   x: number;
   y: number;
@@ -43,6 +51,7 @@ interface ComposerIntakeModule {
   // The composer's frame in window coordinates: a drag counts as over it inside this rectangle.
   setDropRegion: (x: number, y: number, width: number, height: number) => void;
   addListener(event: "onPasteImage" | "onDropImage", listener: (image: IntakeImage) => void): Subscription;
+  addListener(event: "onDropFiles", listener: (drop: { files: readonly IntakeFile[] }) => void): Subscription;
   addListener(event: "onDropHover", listener: (hover: DropHoverEvent) => void): Subscription;
   addListener(event: "onKeyCommand", listener: (event: KeyCommandEvent) => void): Subscription;
 }
@@ -64,6 +73,11 @@ export function onPasteImage(listener: (image: IntakeImage) => void): () => void
 
 export function onDropImage(listener: (image: IntakeImage) => void): () => void {
   const sub = native?.addListener("onDropImage", listener);
+  return () => sub?.remove();
+}
+
+export function onDropFiles(listener: (files: readonly IntakeFile[]) => void): () => void {
+  const sub = native?.addListener("onDropFiles", (drop) => listener(drop.files));
   return () => sub?.remove();
 }
 

@@ -7,6 +7,8 @@ struct SelectableRun: Decodable {
   let isItalic: Bool?
   let isCode: Bool?
   let href: String?
+  // A code token's own ink, in place of the block's.
+  let color: String?
 }
 
 struct SelectableBlock: Decodable {
@@ -28,6 +30,9 @@ struct SelectableStyle: Decodable {
   let spacingBefore: CGFloat?
   let color: String
   let markerWidth: CGFloat?
+  // Where the marker starts in its column, and its weight: a heavier bullet is a larger dot on the same line.
+  let markerInset: CGFloat?
+  let markerWeight: String?
 }
 
 struct SelectableAction: Decodable {
@@ -47,7 +52,11 @@ struct SelectablePayload: Decodable {
   let styles: [String: SelectableStyle]
   let colors: SelectableColors
   let actions: [SelectableAction]
+  // The menu of a right click with nothing selected (Mac).
+  let emptyActions: [SelectableAction]?
   let codeFontSize: CGFloat
+  // The system's monospaced face when it is absent.
+  let codeFontFamily: String?
 }
 
 private let markerAttribute = NSAttributedString.Key("quock.marker")
@@ -82,13 +91,27 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   let onLinkShare = EventDispatcher()
   let onContentSize = EventDispatcher()
 
-  private let textView = UITextView()
+  // TextKit 2 takes the baseline offset off the line on the Mac, which would set a reply tighter than it streamed.
+  #if targetEnvironment(macCatalyst)
+    private let textView = UITextView(usingTextLayoutManager: false)
+  #else
+    private let textView = UITextView()
+  #endif
   private var actions: [SelectableAction] = []
+  private var emptyActions: [SelectableAction] = []
   private var lastHeight: CGFloat = -1
   private var measuredWidth: CGFloat = 0
   private var lastJson: String = ""
   // Sub-point layout jitter would otherwise re-fire onContentSize on every pass.
   private static let heightReportThreshold: CGFloat = 0.5
+  // The Mac names the thing a context menu acts on, and draws no glyphs in it.
+  #if targetEnvironment(macCatalyst)
+    private static let openLinkTitle = "Open Link"
+    private static func menuImage(_ name: String) -> UIImage? { nil }
+  #else
+    private static let openLinkTitle = "Open"
+    private static func menuImage(_ name: String) -> UIImage? { UIImage(systemName: name) }
+  #endif
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -121,6 +144,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     }
     lastJson = json
     actions = payload.actions
+    emptyActions = payload.emptyActions ?? []
     textView.tintColor = UIColor.quock(payload.colors.link)
     textView.linkTextAttributes = [
       .foregroundColor: UIColor.quock(payload.colors.link),
@@ -156,6 +180,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
 
   private func weight(_ name: String) -> UIFont.Weight {
     switch name {
+    case "heavy": return .heavy
     case "bold": return .bold
     case "semibold": return .semibold
     case "medium": return .medium
@@ -163,10 +188,29 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     }
   }
 
-  private func font(_ style: SelectableStyle, run: SelectableRun, codeSize: CGFloat) -> UIFont {
+  // The Mac has no Dynamic Type, yet UIKit's metrics shrink there: its sizes arrive as they are to be drawn.
+  private static func scaled(_ value: CGFloat) -> CGFloat {
+    #if targetEnvironment(macCatalyst)
+      return value
+    #else
+      return UIFontMetrics.default.scaledValue(for: value)
+    #endif
+  }
+
+  private static func scaled(_ font: UIFont) -> UIFont {
+    #if targetEnvironment(macCatalyst)
+      return font
+    #else
+      return UIFontMetrics.default.scaledFont(for: font)
+    #endif
+  }
+
+  private func font(_ style: SelectableStyle, run: SelectableRun, payload: SelectablePayload) -> UIFont {
     var base: UIFont
     if run.isCode == true {
-      base = UIFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
+      let size = payload.codeFontSize
+      base = payload.codeFontFamily.flatMap { UIFont(name: $0, size: size) }
+        ?? UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
     } else {
       let w = run.isBold == true ? max(weight(style.weight), .semibold) : weight(style.weight)
       base = UIFont.systemFont(ofSize: style.fontSize, weight: w)
@@ -176,7 +220,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
         base = UIFont(descriptor: d, size: style.fontSize)
       }
     }
-    return UIFontMetrics.default.scaledFont(for: base)
+    return Self.scaled(base)
   }
 
   private func build(_ payload: SelectablePayload) -> NSAttributedString {
@@ -187,7 +231,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     for (index, block) in payload.blocks.enumerated() {
       guard let style = payload.styles[block.style] else { continue }
       let isLast = index == payload.blocks.count - 1
-      let lineHeight = UIFontMetrics.default.scaledValue(for: style.lineHeight)
+      let lineHeight = Self.scaled(style.lineHeight)
       let paragraph = NSMutableParagraphStyle()
       paragraph.minimumLineHeight = lineHeight
       paragraph.maximumLineHeight = lineHeight
@@ -195,30 +239,26 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       paragraph.paragraphSpacingBefore = index == 0 ? 0 : (style.spacingBefore ?? 0)
       if block.isCentered == true { paragraph.alignment = .center }
       if let markerWidth = style.markerWidth, block.marker != nil {
-        let indent = UIFontMetrics.default.scaledValue(for: markerWidth)
+        let indent = Self.scaled(markerWidth)
         paragraph.headIndent = indent
-        paragraph.firstLineHeadIndent = 0
+        paragraph.firstLineHeadIndent = Self.scaled(style.markerInset ?? 0)
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: indent)]
         paragraph.defaultTabInterval = indent
       }
       let color = style.color == "secondary" ? secondary : label
       let start = out.length
       if let marker = block.marker {
-        let scaled = UIFontMetrics.default.scaledFont(
-          for: UIFont.systemFont(ofSize: style.fontSize, weight: .regular))
+        let scaled = Self.scaled(
+          UIFont.systemFont(ofSize: style.fontSize, weight: weight(style.markerWeight ?? "regular")))
         out.append(
           NSAttributedString(
             string: marker + "\t",
-            attributes: [
-              .font: scaled, .foregroundColor: secondary, .kern: style.kern,
-              markerAttribute: true,
-            ]))
+            attributes: [.font: scaled, .foregroundColor: secondary, markerAttribute: true]))
       }
       for run in block.runs {
         var attrs: [NSAttributedString.Key: Any] = [
-          .font: font(style, run: run, codeSize: payload.codeFontSize),
-          .foregroundColor: color,
-          .kern: style.kern,
+          .font: font(style, run: run, payload: payload),
+          .foregroundColor: run.color.map { UIColor.quock($0) } ?? color,
         ]
         if let href = run.href, let url = URL(string: href) {
           attrs[.link] = url
@@ -229,6 +269,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       if !isLast { out.append(NSAttributedString(string: "\n")) }
       let range = NSRange(location: start, length: out.length - start)
       out.addAttribute(.paragraphStyle, value: paragraph, range: range)
+      // Even a kern of 0 would replace the font's own tracking.
+      if style.kern != 0 { out.addAttribute(.kern, value: style.kern, range: range) }
       // Centers the glyphs in the fixed leading, which UIKit would otherwise stack above the text.
       let baseFont = UIFont.systemFont(ofSize: style.fontSize)
       out.addAttribute(
@@ -250,16 +292,19 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   func textView(
     _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
   ) -> UIMenu? {
+    if range.length == 0, !emptyActions.isEmpty { return UIMenu(children: items(emptyActions, text: "")) }
     guard range.length > 0, !actions.isEmpty else { return UIMenu(children: suggestedActions) }
-    let text = plainText(in: range)
-    let custom = actions.map { action in
+    // Quock's items come after the system ones; iOS pages the menu on its own.
+    return UIMenu(children: suggestedActions + items(actions, text: plainText(in: range)))
+  }
+
+  private func items(_ actions: [SelectableAction], text: String) -> [UIMenuElement] {
+    actions.map { action in
       UIAction(title: action.title, attributes: action.isDisabled == true ? .disabled : []) {
         [weak self] _ in
         self?.onMenuAction(["id": action.id, "text": text])
       }
     }
-    // Quock's items come after the system ones; iOS pages the menu on its own.
-    return UIMenu(children: suggestedActions + custom)
   }
 
   @available(iOS 17.0, *)
@@ -275,13 +320,13 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     _ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu
   ) -> UITextItem.MenuConfiguration? {
     guard case .link(let url) = textItem.content else { return nil }
-    let open = UIAction(title: "Open", image: UIImage(systemName: "safari")) { [weak self] _ in
+    let open = UIAction(title: Self.openLinkTitle, image: Self.menuImage("safari")) { [weak self] _ in
       self?.onLinkPress(["href": url.absoluteString])
     }
-    let copy = UIAction(title: "Copy Link", image: UIImage(systemName: "link")) { _ in
+    let copy = UIAction(title: "Copy Link", image: Self.menuImage("link")) { _ in
       UIPasteboard.general.url = url
     }
-    let share = UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) {
+    let share = UIAction(title: "Share…", image: Self.menuImage("square.and.arrow.up")) {
       [weak self] _ in
       self?.onLinkShare(["href": url.absoluteString])
     }

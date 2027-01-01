@@ -1,9 +1,11 @@
 // Once per installed build, when the app is idle: clears the photo and document files that chats deleted long ago left behind.
+// On a Mac once per launch too: people quit it, and the files of an unsent draft do not come back with its text.
 
 import * as Application from "expo-application";
 import { Image } from "expo-image";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { FILE_SWEEP_DELAY_MS } from "@/modules/chat/constants";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
@@ -13,7 +15,9 @@ const BUILD = `${Application.nativeApplicationVersion} (${Application.nativeBuil
 
 export function useSweepLeftoverFiles(): void {
   const { attachments } = useDb();
-  const isSwept = useSettingsStore((s) => s.sweptFilesBuild === BUILD);
+  const isBuildSwept = useSettingsStore((s) => s.sweptFilesBuild === BUILD);
+  const [isLaunchSwept, setIsLaunchSwept] = useState<boolean>(!IS_MAC_BUILD);
+  const isSwept = isBuildSwept && isLaunchSwept;
   const setSweptFilesBuild = useSettingsStore((s) => s.setSweptFilesBuild);
   const isReplying = useStreamingStore((s) => s.streamingChatIds.size > 0);
   useEffect(() => {
@@ -21,8 +25,11 @@ export function useSweepLeftoverFiles(): void {
     let idle: number | undefined;
     const sweep = (): void => {
       void sweepAttachmentFiles(attachments).then((isDone) => {
-        if (isDone) setSweptFilesBuild(BUILD);
+        if (!isDone) return;
+        setSweptFilesBuild(BUILD);
+        setIsLaunchSwept(true);
       });
+      if (isBuildSwept) return;
       // Older builds let expo-image keep a copy of every photo drawn. Only here: the account picture goes with them.
       Image.clearDiskCache().catch((err: unknown) => {
         console.warn("useSweepLeftoverFiles: could not empty the image cache", err);
@@ -35,5 +42,5 @@ export function useSweepLeftoverFiles(): void {
       clearTimeout(timer);
       if (idle !== undefined) cancelIdleCallback(idle);
     };
-  }, [attachments, isReplying, isSwept, setSweptFilesBuild]);
+  }, [attachments, isBuildSwept, isReplying, isSwept, setSweptFilesBuild]);
 }

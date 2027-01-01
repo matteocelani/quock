@@ -10,9 +10,10 @@ import {
   StreamInterruptedError,
 } from "@/lib/api/errors";
 import type { ThinkLevel } from "@/lib/db/chatModesRepository";
-import type { MessageExtrasRepository, RunDetail } from "@/lib/db/messageExtrasRepository";
+import type { RunDetail } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import type { ChatSummary, DbMessage, MessageErrorCode, MessageStatus } from "@/lib/db/types";
+import { isAppAway } from "@/lib/device/appFront";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
@@ -30,6 +31,7 @@ import {
   holdBackgroundAssertion,
   releaseBackgroundAssertion,
 } from "@/modules/chat/lib/backgroundAssertion";
+import { createExtrasWriter, type RunExtras } from "@/modules/chat/lib/extrasWriter";
 import {
   hasVisibleRoundText,
   hasVisibleText,
@@ -61,19 +63,13 @@ import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
 // Everything the pipeline needs from the React side. Threading these as a context object (instead of a 9-arg signature) keeps `useSendMessage` readable when wiring the call.
 export interface RunStreamContext {
   client: ApiClient;
+  // Who searches the web, when it is not who answers.
+  webClient?: ApiClient;
   chatId: ChatId;
   messages: MessageRepository;
   queryClient: QueryClient;
   // Absent in tests that do not care about sources, memory lines or step times.
-  extras?: Pick<
-    MessageExtrasRepository,
-    | "clear"
-    | "addSources"
-    | "addMemoryChange"
-    | "setErrorResetAt"
-    | "setStepStarts"
-    | "setRunDetail"
-  >;
+  extras?: RunExtras;
   // The turn's own, already in the streaming store when the run begins.
   controller: AbortController;
   endStream: (chatId: ChatId, controller: AbortController) => void;
@@ -120,6 +116,7 @@ export async function runStream(
 ): Promise<void> {
   const {
     client,
+    webClient = client,
     chatId,
     messages,
     queryClient,
@@ -175,16 +172,7 @@ export async function runStream(
     if (merged.length === 0) return prior.length > 0 ? prior : null;
     return prior.length > 0 ? `${prior}${ROUND_SEPARATOR}${merged}` : merged;
   };
-  // Extras are best-effort like every side table: a failed write never costs the reply.
-  const writeExtras = (
-    label: string,
-    run: (store: NonNullable<RunStreamContext["extras"]>) => Promise<void>,
-  ): void => {
-    if (extras === undefined) return;
-    run(extras).catch((err: unknown) => {
-      console.warn(`runStream: ${label} write failed:`, err);
-    });
-  };
+  const { write: writeExtras, settled: extrasSettled } = createExtrasWriter(extras);
   // A retry reuses the row, so what the last run left behind goes first; a continuation keeps its first half's.
   if (seed === undefined) {
     writeExtras("extras reset", (store) => store.clear(assistantId));
@@ -282,9 +270,11 @@ export async function runStream(
     if (isSettled) {
       // Facts the reply saved reach an open Memory page the way its extras reach the thread.
       const keys = [queryKeys.messageExtras(chatId), queryKeys.memoryFacts()];
-      Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))).catch((err: unknown) => {
-        console.warn("runStream: extras refresh failed:", err);
-      });
+      extrasSettled()
+        .then(() => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))))
+        .catch((err: unknown) => {
+          console.warn("runStream: extras refresh failed:", err);
+        });
     }
   };
   // The React (~60Hz) and SQLite (~5Hz) flush axes throttle independently; cancelPending must clear BOTH on
@@ -401,9 +391,7 @@ export async function runStream(
             chatId,
             // Once the execution cap is reached, the next request must synthesize the results already collected.
             tools: round < TOOL_MAX_ROUNDS ? tools : undefined,
-            onShortened: (droppedMessages) => {
-              runDetail = { droppedMessages };
-            },
+            onShortened: (droppedMessages) => void (runDetail = { droppedMessages }),
           });
       for await (const event of events) {
         // An event arriving once the user is back proves the socket outlived the trip, so the next failure is a real
@@ -560,14 +548,11 @@ export async function runStream(
                 console.warn("[chat] read-web mark failed:", err);
               });
           }
-          setToolActivity({ name, query: toolActivityTerm(call) });
+          const term = toolActivityTerm(call);
+          setToolActivity({ name, query: term });
           try {
-            result = await executeToolCall(client, call, controller.signal);
-            const read = sourcesFromToolResult(
-              name,
-              toolActivityTerm(call),
-              result,
-            );
+            result = await executeToolCall(webClient, call, controller.signal);
+            const read = sourcesFromToolResult(name, term, result);
             if (read.length > 0) {
               writeExtras("sources", (store) =>
                 store.addSources(assistantId, read),
@@ -608,7 +593,7 @@ export async function runStream(
     release();
     // Awaited before the finally releases the background window, or iOS may suspend before it has the banner.
     if (
-      AppState.currentState === "background" &&
+      isAppAway() &&
       useSettingsStore.getState().isAnswerNotificationEnabled
     ) {
       // A Reply sent from a banner runs with its chat unopened, so the title may only be in the drawer's list.

@@ -2,6 +2,7 @@
 
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
+import { isMac } from "@/lib/device/idiom";
 import { useToast } from "@/lib/hooks/useToast";
 import { stopSharingFailedToast } from "@/lib/hooks/toastCatalog";
 import { useIsOllamaBackend } from "@/lib/ollama/resolveClient";
@@ -23,7 +24,8 @@ export function useStopSharing(): () => void {
         .then(() => {
           revokeAiConsent();
           setOnDeviceOnly(true);
-          router.dismissAll();
+          // The Mac has Settings in a window of its own, with no pages to leave.
+          if (!isMac()) router.dismissAll();
         })
         .catch((err: unknown) => {
           console.warn("useStopSharing: sign-out failed", err);

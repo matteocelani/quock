@@ -6,6 +6,7 @@ import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
 import { useChatBusyStore, type PendingRewrite } from "@/modules/chat/stores/chatBusy.store";
+import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -23,8 +24,11 @@ jest.mock("expo-router", () => ({ useIsFocused: (): boolean => mockIsOnScreen })
 jest.mock("@/modules/chat/lib/attachmentFiles", () => ({
   keepFilesWhile: (work: Promise<unknown>): Promise<unknown> => {
     mockKeep(work);
+    work.catch(() => undefined);
     return work;
   },
+  holdFiles: (): void => undefined,
+  releaseFiles: (): void => undefined,
 }));
 jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
   useIsStreaming: (): boolean => mockIsStreaming,
@@ -107,6 +111,63 @@ describe("useComposerSend", () => {
       lastInput().onPersisted?.();
       await act(async () => undefined);
       expect(isOver).toBe(true);
+    });
+
+    it("takes the draft of a chat left while its turn is being stored, and returns it when that fails", async () => {
+      const drafts = (): object => useChatDraftsStore.getState().texts;
+      const leaveWhileSending = async (): Promise<(error: Error) => void> => {
+        let fail: (error: Error) => void = () => undefined;
+        mockSend.mockReturnValueOnce(new Promise<void>((_resolve, reject) => (fail = reject)));
+        useChatDraftsStore.getState().keep("new:me", "  hello  ", []);
+        const { result, unmount } = render(args({ draftKey: "new:me" }));
+        act(() => result.current.send());
+        expect(drafts()).toEqual({ "new:me": "  hello  " });
+        unmount();
+        expect(drafts()).toEqual({});
+        return fail;
+      };
+      (await leaveWhileSending())(new Error("disk full"));
+      await act(async () => undefined);
+      expect(drafts()).toEqual({ "new:me": "  hello  " });
+      // What was written there meanwhile follows it.
+      const fail = await leaveWhileSending();
+      useChatDraftsStore.getState().keep("new:me", "another", []);
+      fail(new Error("disk full"));
+      await act(async () => undefined);
+      expect(drafts()).toEqual({ "new:me": "  hello  \nanother" });
+      useChatDraftsStore.getState().forgetAll();
+    });
+
+    it("hands a failed send to the composer that shows its draft by then, and Try Again sends from there", async () => {
+      let fail: (error: Error) => void = () => undefined;
+      mockSend.mockReturnValueOnce(new Promise<void>((_resolve, reject) => (fail = reject)));
+      const files = [attachment("a", "ready")];
+      const left = render(args({ draftKey: "new:me", attachments: files }));
+      act(() => left.result.current.send());
+      left.unmount();
+      const opened = asChatId("chat-2");
+      const { unmount } = render(args({ chatId: opened, draftKey: "new:me", text: "  hello  " }));
+      fail(new Error("disk full"));
+      await act(async () => undefined);
+      expect(useChatDraftsStore.getState().texts).toEqual({});
+      expect(useComposerRestoreStore.getState().take(opened)).toEqual({ chatId: opened, text: "  hello  ", attachments: files });
+      mockSend.mockClear();
+      act(() => useComposerRestoreStore.getState().sendAgain(CHAT));
+      expect(mockSend).not.toHaveBeenCalled();
+      act(() => useComposerRestoreStore.getState().sendAgain(CHAT, "new:me"));
+      expect(lastInput().text).toBe("hello");
+      unmount();
+    });
+
+    it("leaves what is written after the turn is stored to the chat's draft", () => {
+      mockSend.mockReturnValue(new Promise(() => undefined));
+      const { result, unmount } = render(args({ draftKey: "one" }));
+      act(() => result.current.send());
+      act(() => lastInput().onPersisted?.());
+      useChatDraftsStore.getState().keep("one", "next question", []);
+      unmount();
+      expect(useChatDraftsStore.getState().texts).toEqual({ one: "next question" });
+      useChatDraftsStore.getState().forgetAll();
     });
 
     it("sends the trimmed draft with its ready files and the search flag", () => {

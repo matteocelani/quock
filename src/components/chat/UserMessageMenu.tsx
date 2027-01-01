@@ -5,7 +5,7 @@
 
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useMemo, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import Animated, { measure, runOnJS, runOnUI, useAnimatedRef } from "react-native-reanimated";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
@@ -15,6 +15,9 @@ import { MenuLayer } from "@/components/layout/MenuLayer";
 import { Pressable } from "@/components/ui/Pressable";
 import { boxShadow, componentLayout, nativeMenu } from "@/lib/design/tokens";
 import { useDevice, useLayoutMetrics } from "@/lib/device/DeviceProvider";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import { MacControl } from "@/lib/mac/MacControl";
+import { shareItems } from "@/lib/mac/shareItems";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import { messageCopyFailedToast, messageShareFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
@@ -145,7 +148,7 @@ export function UserMessageMenu({
       } else if (id === EDIT_ID) {
         onEdit?.();
       } else if (id === SHARE_ID) {
-        Share.share({ message: content }).catch((err: unknown) => {
+        shareItems({ message: content }).catch((err: unknown) => {
           console.warn("UserMessageMenu: share failed", err);
           toast(messageShareFailedToast((): void => handlePress(SHARE_ID)));
         });
@@ -153,6 +156,18 @@ export function UserMessageMenu({
     },
     [content, onEdit, toast],
   );
+  if (IS_MAC_BUILD) {
+    return (
+      // The Mac draws no glyphs in a context menu.
+      <MacControl
+        contextMenu={items.map(({ id, title }) => ({ id, title }))}
+        onItemPress={handlePress}
+        style={{ maxWidth: bubbleMax }}
+      >
+        <View>{children}</View>
+      </MacControl>
+    );
+  }
   if (!isNativeContextMenuSupported) {
     return (
       <FallbackMenu items={items} onItemPress={handlePress}>

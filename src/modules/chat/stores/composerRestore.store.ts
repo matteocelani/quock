@@ -13,6 +13,8 @@ export interface ComposerRestore {
 
 interface ComposerSender {
   chatId: ChatId;
+  // On the Mac, the draft it shows: every new chat shares one, whatever its id.
+  draftKey?: string | undefined;
   send: () => void;
 }
 
@@ -24,7 +26,7 @@ interface ComposerRestoreState {
   // Hands the restore over exactly once, and only to the chat it was taken from.
   take: (chatId: ChatId) => ComposerRestore | null;
   registerSender: (sender: ComposerSender) => () => void;
-  sendAgain: (chatId: ChatId) => void;
+  sendAgain: (chatId: ChatId, draftKey?: string) => void;
 }
 
 export const useComposerRestoreStore = create<ComposerRestoreState>((set, get) => ({
@@ -45,10 +47,11 @@ export const useComposerRestoreStore = create<ComposerRestoreState>((set, get) =
       if (get().sender === sender) set({ sender: null });
     };
   },
-  sendAgain: (chatId): void => {
+  sendAgain: (chatId, draftKey): void => {
     const { sender } = get();
     // Left the chat since: its text waits in that composer, so nothing is sent behind the person's back.
-    if (sender === null || sender.chatId !== chatId) return;
+    if (sender === null) return;
+    if (sender.chatId !== chatId && (draftKey === undefined || sender.draftKey !== draftKey)) return;
     sender.send();
   },
 }));

@@ -1,6 +1,7 @@
 // The models of the Ollama on this Mac, for its Models view. Nothing here asks anything off the Mac or while Ollama
 // does not answer; the last answer stays on screen when it stops.
 
+import React from "react";
 import {
   useMutation,
   type UseMutationResult,
@@ -8,6 +9,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
+import { onAppReturn } from "@/lib/device/appFront";
 import { isMac } from "@/lib/device/idiom";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { ollamaClient } from "@/lib/ollama/client";
@@ -47,6 +49,12 @@ export function useListOllamaModels(): UseQueryResult<OllamaModel[], Error> {
   });
 }
 
+// How long until Ollama lets go of one of them, when it is worth asking again.
+export function msUntilUnload(loaded: readonly LoadedModel[] | undefined, now: number): number | false {
+  const ends = (loaded ?? []).flatMap(({ expiresAt }) => (expiresAt === null ? [] : [expiresAt]));
+  return ends.length === 0 ? false : Math.max(Math.min(...ends) - now, LOADED_MODELS_POLL_MS);
+}
+
 // Models in memory. `isWatching` asks again every few seconds, for a view that shows the figures.
 export function useListLoadedModels(isWatching = false): UseQueryResult<LoadedModel[], Error> {
   const isAnswering = useIsAnswering();
@@ -55,8 +63,35 @@ export function useListLoadedModels(isWatching = false): UseQueryResult<LoadedMo
     queryFn: ({ signal }) => listLoadedModels(ollamaClient(), signal),
     enabled: isAnswering,
     staleTime: LOADED_MODELS_POLL_MS,
-    refetchInterval: isWatching && isAnswering ? LOADED_MODELS_POLL_MS : false,
+    refetchInterval: ({ state }) => {
+      if (!isAnswering) return false;
+      return isWatching ? LOADED_MODELS_POLL_MS : msUntilUnload(state.data, Date.now());
+    },
   });
+}
+
+// A terminal or Ollama's own app can change both lists while Quock is behind them. For the Mac shell and its first run.
+export function useRefreshModelsOnReturn(): void {
+  const queryClient = useQueryClient();
+  React.useEffect(
+    () =>
+      onAppReturn(() => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.ollamaInstalled() });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.ollamaLoaded() });
+      }),
+    [queryClient],
+  );
+}
+
+// A reply loads its model, and nothing else says so. `replyCount` is how many local replies are running.
+export function useRefreshLoadedAfterReply(replyCount: number): void {
+  const queryClient = useQueryClient();
+  const before = React.useRef(replyCount);
+  React.useEffect(() => {
+    const hasEnded = replyCount < before.current;
+    before.current = replyCount;
+    if (hasEnded) void queryClient.invalidateQueries({ queryKey: queryKeys.ollamaLoaded() });
+  }, [queryClient, replyCount]);
 }
 
 // What `/api/show` says of one model, local or cloud; thinking levels included.

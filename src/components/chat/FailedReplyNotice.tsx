@@ -4,7 +4,10 @@
 import React, { useMemo } from "react";
 import { ReplyNotice } from "@/components/chat/ReplyNotice";
 import type { ReplyNoticeAction } from "@/components/chat/replyCopy";
+import { MacReplyNotice } from "@/components/mac/thread/MacReplyNotice";
+import type { RunDetail } from "@/lib/db/messageExtrasRepository";
 import type { DbMessage } from "@/lib/db/types";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { previewFlag } from "@/lib/dev/previewFlags";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
@@ -14,6 +17,8 @@ import { useSwitchToOnDevice } from "@/modules/models/hooks/useSwitchToOnDevice"
 export interface FailedReplyNoticeProps {
   message: DbMessage;
   resetAt: number | null;
+  // What the Mac's Ollama said of the failure: memory, version.
+  runDetail?: RunDetail;
   handlers: Partial<Record<ReplyNoticeAction, () => void>>;
 }
 
@@ -44,4 +49,4 @@ function FailedReplyNoticeImpl({ message, resetAt, handlers }: FailedReplyNotice
   );
 }
 
-export const FailedReplyNotice = React.memo(FailedReplyNoticeImpl);
+export const FailedReplyNotice = React.memo(IS_MAC_BUILD ? MacReplyNotice : FailedReplyNoticeImpl);

@@ -3,6 +3,7 @@
 import type { FlashListRef } from "@shopify/flash-list";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 import type { DbMessage } from "@/lib/db/types";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { LANDING_SETTLE_MS } from "@/modules/chat/constants";
 
 export interface TailPinOptions {
@@ -22,6 +23,8 @@ export interface TailPin {
   followHeight: () => void;
   // A tap can open a thinking block, which grows the thread too: from the first touch the page is the reader's.
   releaseLanding: () => void;
+  // The list itself took another size, as it does all along the drag of a Mac window's edge.
+  followViewport: () => void;
 }
 
 // Call it below the list's own effects: an opened search hit must let go of the end before the frame queued here at mount.
@@ -56,5 +59,16 @@ export function useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef
   const releaseLanding = useCallback((): void => {
     touchedAtRef.current = Date.now();
   }, [touchedAtRef]);
-  return { followHeight, releaseLanding };
+  const isLaidOutRef = useRef<boolean>(false);
+  const followViewport = useCallback((): void => {
+    const isResize = isLaidOutRef.current;
+    isLaidOutRef.current = true;
+    // The first size is the opening's: FlashList walks to the end in steps, and would take a search hit with it.
+    if (!IS_MAC_BUILD || !isResize || isOpeningRef.current || !isAtBottomRef.current) return;
+    // Lines wrap again a moment after the list is resized, so the thread settles as a landed reply does.
+    landedAtRef.current = Date.now();
+    touchedAtRef.current = 0;
+    listRef.current?.scrollToEnd({ animated: false });
+  }, [isAtBottomRef, isOpeningRef, listRef, touchedAtRef]);
+  return { followHeight, releaseLanding, followViewport };
 }

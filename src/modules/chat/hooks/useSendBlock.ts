@@ -2,22 +2,17 @@ import React from "react";
 import { isMac } from "@/lib/device/idiom";
 import { type CloudBlock, useCloudBlock } from "@/lib/ollama/cloudAccess";
 import { isLocalModelName, isOllamaLocalModelName } from "@/lib/ollama/modelNames";
+import { useIsOllamaBackend } from "@/lib/ollama/resolveClient";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
-import { useOllamaStore } from "@/lib/stores/ollama.store";
-import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { useCloudHold } from "@/modules/auth/hooks/useCloudHold";
+import { type CloudHold, ollamaHold } from "@/modules/auth/lib/cloudHold";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
+import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
 
-export type SendBlockReason =
-  | CloudBlock
-  // Still looking, or Ollama was just asked to open: nothing is wrong yet.
-  | "checking"
-  | "ollamaNotRunning"
-  | "ollamaTooOld"
-  | "ollamaRefused"
-  | "modelMissing"
-  | "noModel";
+// `checking`: still looking, or Ollama was just asked to open; nothing is wrong yet.
+export type SendBlockReason = CloudHold | "modelMissing" | "noModel";
 
 export interface SendBlock {
   reason: SendBlockReason;
@@ -29,36 +24,32 @@ export interface SendBlock {
 export function useSendBlock(chatId: ChatId): SendBlock | null {
   const { model, pinnedName, removedName } = useChatModel(chatId);
   const { status } = useOllamaConnection();
-  const cloudBlock = useCloudBlock();
-  const { isAuthenticated } = useAuth();
+  const hold = useCloudHold();
   const modelName = pinnedName ?? model?.name ?? null;
   return React.useMemo(() => {
     const blocked = (reason: SendBlockReason): SendBlock => ({ reason, modelName });
     if (!isMac()) return null;
     if (modelName === null) return blocked(status === "checking" || status === "looking" ? "checking" : "noModel");
-    if (!isLocalModelName(modelName)) {
-      const reason = cloudBlock ?? (isAuthenticated ? null : "signedOut");
-      return reason === null ? null : blocked(reason);
-    }
+    if (!isLocalModelName(modelName)) return hold === null ? null : blocked(hold);
     if (!isOllamaLocalModelName(modelName)) return null;
-    if (status === "tooOld") return blocked("ollamaTooOld");
-    if (status === "refused") return blocked("ollamaRefused");
-    if (status === "notRunning" || status === "notInstalled" || status === "slowToStart") return blocked("ollamaNotRunning");
-    if (status !== "running") return blocked("checking");
+    const held = ollamaHold(status);
+    if (held !== null) return blocked(held);
     return removedName !== null ? blocked("modelMissing") : null;
-  }, [cloudBlock, isAuthenticated, modelName, removedName, status]);
+  }, [hold, modelName, removedName, status]);
 }
 
-// Why Search is not available to this model on the Mac, or null. A model on this Mac searches through Ollama's account.
+// Why Search is not available to this model on the Mac, or null. A model on this Mac searches with the account that
+// answers cloud models, so it is closed by the same things.
 export function useWebSearchBlock(modelName: string | undefined): CloudBlock | null {
   const cloudBlock = useCloudBlock();
-  const hasConsent = useSettingsStore(hasCurrentAiConsent);
-  const isCloudOff = useOllamaStore((s) => s.isCloudOff);
-  const accountStatus = useOllamaStore((s) => s.accountStatus);
+  const isOllamaBackend = useIsOllamaBackend();
+  const { isAuthenticated } = useAuth();
   if (!isMac() || modelName === undefined) return null;
-  if (!isOllamaLocalModelName(modelName)) return cloudBlock;
-  if (!hasConsent) return "noConsent";
-  if (isCloudOff) return "cloudOff";
-  if (accountStatus === "differs") return "accountChanged";
-  return accountStatus === "signedOut" ? "signedOut" : null;
+  return cloudBlock ?? (!isOllamaBackend && !isAuthenticated ? "signedOut" : null);
+}
+
+// Whether a turn may offer the web to this model. Where Search reads as off because it is closed, none is offered.
+export function useCanSearchWeb(modelName: string | undefined): boolean {
+  const hasTools = useHasToolsCapability(modelName);
+  return useWebSearchBlock(modelName) === null && hasTools;
 }

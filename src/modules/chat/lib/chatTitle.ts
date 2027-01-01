@@ -40,7 +40,8 @@ export function buildTitleRequest(
 }
 
 // Models wrap the title in quotes, markdown or a "Title:" label however they are asked, so all of it is peeled off.
-export function sanitizeChatTitle(raw: string): string | null {
+// With `isLongRefused` an overlong line counts as no title: a small local model answers or repeats the request instead.
+export function sanitizeChatTitle(raw: string, isLongRefused = false): string | null {
   const firstLine =
     raw
       .replace(THINK_BLOCK, "")
@@ -58,6 +59,7 @@ export function sanitizeChatTitle(raw: string): string | null {
     .trim();
   if (cleaned.length === 0) return null;
   if (cleaned.length <= CHAT_GENERATED_TITLE_MAX_CHARS) return cleaned;
+  if (isLongRefused) return null;
   const cut = cleaned.slice(0, CHAT_GENERATED_TITLE_MAX_CHARS);
   const lastSpace = cut.lastIndexOf(" ");
   const capped = lastSpace > 0 ? cut.slice(0, lastSpace) : cut;

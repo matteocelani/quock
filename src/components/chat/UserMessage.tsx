@@ -20,7 +20,9 @@ import { pdfTrimOf } from "@/modules/chat/lib/pdfTrim";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { HStack } from "@/components/ui/HStack";
 import { Link } from "@/components/ui/Link";
-import { Text } from "@/components/ui/Text";
+import { Text, type TextProps } from "@/components/ui/Text";
+import { MacSentAttachments } from "@/components/mac/thread/MacSentAttachments";
+import { MacUserActions } from "@/components/mac/thread/MacUserActions";
 import { usePhotoUri } from "@/modules/chat/hooks/usePhotoUri";
 import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
@@ -29,8 +31,11 @@ import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { messageCopyFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { surfaceSpring } from "@/lib/design/motion";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import { grow, useReadingScale } from "@/lib/device/readingScale";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout, timingsNamed } from "@/lib/design/tokens";
+import { macThread } from "@/lib/design/tokens/components/macThread";
 import { MessageAction } from "@/components/chat/ReplyActions";
 import type { MessageId } from "@/lib/types/ids";
 import { USER_MESSAGE_COLLAPSED_LINES, USER_MESSAGE_FOLD_MIN_CHARS, USER_MESSAGE_ENTER_FADE_MS, USER_MESSAGE_ENTER_TRANSLATE_Y, USER_MESSAGE_FRESH_WINDOW_MS } from "@/modules/chat/constants";
@@ -42,6 +47,8 @@ export interface UserMessageProps {
   // A web tool ran for this turn's reply; without it the row's own mark (set by the migration on older turns) stands.
   hasReadWeb?: boolean;
 }
+
+const BUBBLE_TEXT: TextProps = IS_MAC_BUILD ? { variant: "reply", style: { lineHeight: macThread.bubbleLineHeight } } : {};
 
 interface PersistedAttachmentChipProps {
   attachment: DbAttachment;
@@ -78,8 +85,10 @@ function UserMessageImpl({
   hasReadWeb = message.hasReadWeb,
 }: UserMessageProps): React.ReactElement {
   const { isLarge } = useTextScale();
+  const turnGap = grow(componentLayout.thread.turnGap, useReadingScale(), macThread.turnGrowth);
   // Search is on by default, so the line names a search only when one ran.
   const hasSearched = message.sentWithWebSearch && hasReadWeb;
+  const info = [hasSearched ? "Web search" : null, message.sentWithThink ? "Thinking" : null].filter(Boolean).join(" · ");
   // Pages the app rendered from a PDF are hidden here: you attached one document, you see one document. They still
   // travel to the model, which is where they earn their keep.
   const picked = useMemo(
@@ -155,9 +164,14 @@ function UserMessageImpl({
     [message.content, onEdit, isTurnStarting, handleStartEdit],
   );
   return (
-    <Animated.View style={[{ paddingBottom: componentLayout.thread.turnGap }, animatedStyle]}>
+    <Animated.View style={[{ paddingBottom: turnGap }, animatedStyle]}>
       {/* design: 20-conversation.html#Conversation · attachments sent */}
-      {hasAttachments ? (
+      {hasAttachments && IS_MAC_BUILD ? (
+        <MacSentAttachments
+          attachments={picked}
+          onOpen={(uri, filename, siblings): void => openPhoto({ uri, filename, sentAt: message.createdAt, siblings })}
+        />
+      ) : hasAttachments ? (
         /* One scrolling band instead of a wrap, which turned six attachments into a ragged staircase. Its gutter is the
            bubble's own `px-4`, and it is keyed by message so a recycled row cannot inherit another's scroll offset. */
         <ScrollView
@@ -181,6 +195,7 @@ function UserMessageImpl({
           {canFold ? (
             // An unseen copy at the bubble's width counts the lines, so the cut lands only where text is really hidden.
             <Text
+              {...BUBBLE_TEXT}
               className="absolute left-0 right-0 top-0 opacity-0"
               onTextLayout={handleMeasure}
               accessibilityElementsHidden
@@ -191,6 +206,7 @@ function UserMessageImpl({
             </Text>
           ) : null}
           <Text
+            {...BUBBLE_TEXT}
             numberOfLines={isFolded ? USER_MESSAGE_COLLAPSED_LINES : undefined}
           >
             {message.content}
@@ -204,23 +220,29 @@ function UserMessageImpl({
           </View>
         ) : null}
       </MessageBubble>
+      {IS_MAC_BUILD ? (
+        <View className="px-4">
+          <MacUserActions
+            info={info}
+            isCopied={isCopied}
+            onCopy={(): void => void handleCopy()}
+            {...(onEdit !== undefined ? { onEdit: handleStartEdit } : {})}
+            isEditDisabled={isChatBusy || isTurnStarting}
+          />
+        </View>
+      ) : (
       <View
         className="px-4 flex-row flex-wrap justify-end items-center"
         style={{ marginTop: componentLayout.thread.userActionsGap }}
       >
-        {hasSearched || message.sentWithThink ? (
+        {info !== "" ? (
           // Information is plain text, never an icon: an icon in this row always means tap.
           <Text
             variant="caption1"
             tone="muted"
             style={{ marginRight: componentLayout.messageActions.labelGap }}
           >
-            {[
-              hasSearched ? "Web search" : null,
-              message.sentWithThink ? "Thinking" : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {info}
           </Text>
         ) : null}
         {/* The trailing glyph meets the bubble's edge, as the reply's first glyph meets its text. */}
@@ -248,6 +270,7 @@ function UserMessageImpl({
           ) : null}
         </HStack>
       </View>
+      )}
     </Animated.View>
   );
 }

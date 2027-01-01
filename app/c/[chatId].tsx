@@ -5,6 +5,7 @@ import React, { useEffect } from "react";
 import { ChatHome } from "@/components/chat/ChatHome";
 import { chatUnavailableState } from "@/components/chat/chatStates";
 import { NoticeScreen } from "@/components/layout/NoticeScreen";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 import type { SearchHitTarget } from "@/modules/chat/types";
@@ -21,8 +22,9 @@ export default function ChatRoute(): React.ReactElement {
   const { chatId, messageId, q, picker } = useLocalSearchParams<{ chatId: string; messageId?: string; q?: string; picker?: string }>();
   const openModelPicker = useOverlayStore((s) => s.openModelPicker);
   // The on-device first run lands here asking for the picker on Local: it opens once, then the param is dropped.
+  // The Mac has no such sheet: its chat section answers with the Models view.
   useEffect(() => {
-    if (picker !== "local") return;
+    if (picker !== "local" || IS_MAC_BUILD) return;
     openModelPicker("default", "local");
     router.setParams({ picker: undefined });
   }, [openModelPicker, picker, router]);

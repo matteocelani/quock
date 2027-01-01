@@ -1,6 +1,7 @@
+import { forMac } from "@/lib/design/tokens/forMac";
 import { iconSize, space, strokeWidth } from "@/lib/design/tokens/foundation";
 
-export const thread = {
+export const thread = forMac({
   topGap: 12,
   // On a table the thread fades out over this much before the fold, instead of being cut by it.
   tableFade: 40,
@@ -11,16 +12,16 @@ export const thread = {
   showMoreGap: 6,
   // The rows' own `px-4` under the 14px rem; the reading column grows by it so their content lands on the column.
   rowPad: 14,
-} as const;
+}, { topGap: 24, turnGap: 28, userActionsGap: 2, partGap: 10, attachmentsGap: 8 });
 
-export const userBubble = {
+export const userBubble = forMac({
   maxWidth: 300,
   radius: 22,
   padX: 16,
   padY: 11,
   // The edit ring takes existing padding so the bubble does not grow.
   editRing: 2,
-} as const;
+}, { maxWidth: 460, radius: 16, padX: 12, padY: 8 });
 
 // Pulled out so each glyph meets the text edge.
 export const messageActions = {
@@ -52,7 +53,7 @@ export const branchBanner = {
 } as const;
 
 // A failed reply's card (q-notice with actions); ListRow's notice row shares its body.
-export const notice = {
+export const notice = forMac({
   radius: 18,
   iconCircle: 32,
   actionInset: 42,
@@ -68,16 +69,21 @@ export const notice = {
     actionGap: 8,
     glyph: 17,
   },
-} as const;
+}, {
+  radius: 12,
+  iconCircle: 20,
+  actionInset: 30,
+  body: { textTop: 2, padRight: 14, glyph: 16 },
+});
 
-export const thinkingPill = { height: 30, padLeft: 10, padRight: 12, gap: 6, icon: 15 } as const;
+export const thinkingPill = forMac({ height: 30, padLeft: 10, padRight: 12, gap: 6, icon: 15 }, { height: 20, padLeft: 0, padRight: 0, gap: 5, icon: 13 });
 
 export const replyStatus = {
   // drawn off the space scale
   gap: 5.25,
 } as const;
 
-export const thinkingSteps = {
+export const thinkingSteps = forMac({
   indent: 8,
   mark: 20,
   markGap: 12,
@@ -97,16 +103,16 @@ export const thinkingSteps = {
   checkIcon: iconSize.xs,
   checkStroke: 2.8,
   chevron: 13,
-} as const;
+}, { indent: 15, bodyLineHeight: 18, openTop: 8 });
 
 // Plain reasoning sits under a hairline that starts below the brain.
-export const reasoningRule = {
+export const reasoningRule = forMac({
   marginLeft: 17,
   paddingLeft: 13,
   // drawn off the space scale
   paragraphGap: 9,
   padY: 2,
-} as const;
+}, { marginLeft: 6, paddingLeft: 12 });
 
 export const codeBlock = {
   radius: 18,
@@ -134,27 +140,27 @@ export const codeBlock = {
 export const markdownQuote = { barWidth: 3, gap: 12 } as const;
 
 // The gaps stay literal steps of the space scale, because HStack's `gap` takes only those.
-export const markdownList = { dotSize: 5, dotTop: 10, dotGap: 10, numberGap: 6 } as const;
+export const markdownList = forMac({ dotSize: 5, dotTop: 10, dotGap: 10, numberGap: 6 }, { dotSize: 4, dotTop: 9, dotGap: 9 });
 
 // The frame's 0.5pt rules read lighter than the 1px hairline.
-export const markdownTable = {
+export const markdownTable = forMac({
   radius: 14,
   padX: 12,
   padY: 8,
   fadeWidth: 44,
   rule: 0.5,
-} as const;
+}, { radius: 10, padX: 10, padY: 6 });
 
-export const sourceChip = {
+export const sourceChip = forMac({
   height: 30,
   padLeft: 8,
   padRight: 10,
   moreInset: 9,
   gap: 4,
   icon: 13,
-} as const;
+}, { height: 24, icon: 12 });
 
-export const searchHit = {
+export const searchHit = forMac({
   // Reading margin less the bleed past the text.
   insetX: 6,
   padY: 8,
@@ -162,10 +168,10 @@ export const searchHit = {
   bleedX: 10,
   // Keeps the question that led to the hit in view above it.
   contextAbove: 142,
-} as const;
+}, { radius: 10, padY: 6 });
 
 // The quiet line under a reply that saved or forgot a fact.
-export const memoryNote = { minHeight: 24, linkGap: space[6] } as const;
+export const memoryNote = forMac({ minHeight: 24, linkGap: space[6] }, { minHeight: 20 });
 
 export const sourcesRow = { gap: 6 } as const;
 
