@@ -87,6 +87,55 @@ export function onDeviceRefusal(err: unknown): OnDeviceRefusal | null {
   if (err instanceof ContextTooLongError) return "tooLong";
   return err instanceof OnDeviceModelError ? err.reason : null;
 }
+export type OllamaFailureReason =
+  | "stopped"
+  | "refused"
+  | "cloudOff"
+  | "busy"
+  | "runnerStopped"
+  | "lowMemory"
+  | "modelMissing"
+  | "modelOutdated"
+  | "needsNewerOllama"
+  | "needsMlx"
+  | "diskFull"
+  | "connectionLost"
+  | "accountUnavailable"
+  | "accountChanged"
+  | "unknown";
+
+export interface OllamaFailureDetail {
+  neededBytes?: number;
+  availableBytes?: number;
+  neededVersion?: string;
+}
+
+// The Ollama on this Mac failed. Its own sentence stays in `cause`, since it may hold a link to a plan page.
+export class OllamaError extends Error {
+  public readonly reason: OllamaFailureReason;
+  public readonly detail: OllamaFailureDetail;
+  constructor(reason: OllamaFailureReason, detail: OllamaFailureDetail = {}, cause?: unknown) {
+    super(`Ollama failed: ${reason}`, { cause });
+    this.name = "OllamaError";
+    this.reason = reason;
+    this.detail = detail;
+    Object.setPrototypeOf(this, OllamaError.prototype);
+  }
+}
+// What a failed reply's card tells apart; the rest reads as a connection problem or an unexpected one.
+const OLLAMA_REPLY_CODES: Readonly<Partial<Record<OllamaFailureReason, MessageErrorCode>>> = {
+  stopped: "ollamaStopped",
+  refused: "ollamaRefused",
+  busy: "ollamaBusy",
+  cloudOff: "cloudOff",
+  runnerStopped: "runnerStopped",
+  lowMemory: "lowMemory",
+  modelMissing: "modelMissing",
+  modelOutdated: "modelOutdated",
+  accountChanged: "accountChanged",
+  connectionLost: "network",
+  accountUnavailable: "network",
+};
 // The other side did answer, and said no: the cloud with a status, or the on-device model with a reason.
 export function isRefusal(err: unknown): boolean {
   return CloudAPIError.isCloudAPIError(err) || onDeviceRefusal(err) !== null;
@@ -149,6 +198,7 @@ export function deriveMessageErrorCode(err: unknown): MessageErrorCode {
   if (err instanceof NetworkError) return "network";
   const refusal = onDeviceRefusal(err);
   if (refusal !== null) return refusal;
+  if (err instanceof OllamaError) return OLLAMA_REPLY_CODES[err.reason] ?? "unknown";
   if (err instanceof Error) {
     const name = err.name.toLowerCase();
     if (name.includes("network") || name.includes("typeerror")) return "network";

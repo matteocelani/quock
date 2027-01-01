@@ -11,6 +11,11 @@ export function currentIdiom(): Idiom {
   return Platform.isPad ? "pad" : "phone";
 }
 
+// The Mac app alone talks to an Ollama installed beside it; everything that does asks here first.
+export function isMac(): boolean {
+  return currentIdiom() === "mac";
+}
+
 // How the copy names the device ("this iPhone"); an Android build says phone.
 export function deviceNoun(idiom: Idiom = currentIdiom()): DeviceNoun {
   if (Platform.OS !== "ios") return "phone";

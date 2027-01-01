@@ -15,6 +15,23 @@ export const API_ROUTES = {
   cloudModels: "/api/experimental/model-recommendations",
   modelCapabilities: "/api/show",
 } as const;
+
+// The Ollama installed on the same Mac. Search sits under another path than on ollama.com, where this one is a 404.
+export const OLLAMA_ROUTES = {
+  version: "/api/version",
+  status: "/api/status",
+  me: "/api/me",
+  signout: "/api/signout",
+  installed: "/api/tags",
+  details: "/api/show",
+  loaded: "/api/ps",
+  chat: "/api/chat",
+  pull: "/api/pull",
+  remove: "/api/delete",
+  webSearch: "/api/experimental/web_search",
+  webFetch: "/api/experimental/web_fetch",
+  recommendations: "/api/experimental/model-recommendations",
+} as const;
 // GitHub repo URL — used to deep-link to project-owned documents like the Privacy Policy and Terms of Service that live in `docs/`. Hardcoded because it is the canonical home of the codebase regardless of CLOUD_BASE_URL.
 export const QUOCK_REPO_URL = "https://github.com/matteocelani/quock";
 
