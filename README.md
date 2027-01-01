@@ -42,7 +42,7 @@ It's deliberately small and focused: **open the app, tap a model, type — a str
 <!-- TODO: demo GIF of streaming chat (5-10 s, <5 MB) -->
 
 <div align="center">
-  <img src="docs/screenshots/social-1-landscape.png" width="100%" alt="Private AI, on your iPhone: the model picker, a chat with a local model and a web answer with its sources" />
+  <img src="docs/posters/0.3.0/private-ai-landscape.png" width="100%" alt="Private AI, on your iPhone: the model picker, a chat with a local model and a web answer with its sources" />
 </div>
 
 ## Quick start
