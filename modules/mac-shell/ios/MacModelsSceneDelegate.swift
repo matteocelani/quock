@@ -81,6 +81,11 @@ final class MacModelsSceneDelegate: UIResponder, UIWindowSceneDelegate {
       let state = Self.toolbarState
       if let group = item as? NSToolbarItemGroup, let segments = state.segments {
         group.setSelected(true, at: segments.selected)
+        // Set on the parts too: the group draws them itself.
+        for part in [group] + group.subitems {
+          part.autovalidates = false
+          part.isEnabled = segments.isDisabled != true
+        }
       } else if let button = state.buttons.first(where: { $0.id == item.itemIdentifier.rawValue }) {
         item.dress(as: button)
       }

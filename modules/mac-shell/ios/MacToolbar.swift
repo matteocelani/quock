@@ -4,6 +4,7 @@ struct MacToolbarState: Decodable {
   struct Segments: Decodable {
     let items: [String]
     let selected: Int
+    var isDisabled: Bool?
   }
 
   var title = ""

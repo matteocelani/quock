@@ -34,6 +34,6 @@ export interface MacToolbar {
   // `subtitle` is the tooltip.
   buttons: readonly MacMenuItem[];
   // Only the Models window has them.
-  segments?: { items: readonly string[]; selected: number };
+  segments?: { items: readonly string[]; selected: number; isDisabled?: boolean };
   isBare: boolean;
 }

@@ -65,9 +65,10 @@ function ModelsPage(): React.ReactElement {
           ...(canAdd ? {} : { isDisabled: true }),
         },
       ],
-      segments: { items: SEGMENTS, selected: segment === "local" ? 0 : 1 },
+      // Like everything else in a window with a sheet open.
+      segments: { items: SEGMENTS, selected: segment === "local" ? 0 : 1, isDisabled: hasSheet },
     }),
-    [canAdd, segment],
+    [canAdd, hasSheet, segment],
   );
   useEffect(() => macShell.setModelsToolbar(toolbar), [toolbar]);
   useEffect(
