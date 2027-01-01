@@ -939,7 +939,7 @@
   white-space: nowrap;
 }
 
-/* ── Models window: the table inset 12, so its words stand 20 from the edges; rows 32, every second row washed. */
+/* Models window: the table inset 12, so its words stand 20 from the edges; rows 32, every second row washed. */
 .qm-filter {
   width: 200px;
   margin: 60px 20px 8px;
@@ -990,6 +990,8 @@
 .qm-col-context { width: 68px; justify-content: flex-end; }
 .qm-col-usage { width: 116px; padding-left: 28px; }
 /* The trailing slot every row keeps for the button that shows on hover. */
+/* Under 700 wide Parameters and Images leave, under 580 Quantization and Good For too; the eye then stands by the name. */
+.qm-models-smallest :is(.qm-col-params, .qm-col-quant, .qm-col-good, .qm-col-images) { display: none; }
 .qm-col-action { width: 30px; justify-content: flex-end; }
 /* A maker without a logo. */
 .qm-monogram {

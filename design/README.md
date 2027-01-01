@@ -160,7 +160,7 @@ what the tag takes. Lists are split by `|`. Anything that floats (menu, popover,
 | `alert` | `title="Delete gemma4:12b?" message="…" buttons="Cancel|!Delete"`. `stack="true"` (buttons one above the other) · `style` |
 | `popover`, `sheet` | hold your markup. `arrow="top"` or `"bottom"` (popover), `arrow-at="139"` (its tip that far from the leading edge, where the window's side holds the popover back) · `style` |
 | `tooltip`, `pointer`, `button` | `text="Copy"` · `kind="text"` (I-beam, else the arrow) · `label="*Continue" size="lg"` |
-| `filter`, `table`, `model`, `foot` | the Models window: `<kit-mac-filter>` · `<kit-mac-table view="local" sort="Name">` (`order="down"`) around `<kit-mac-model name="qwen3:4b" mark="qwen-color" params quant size memory default="true" images="true" state="hover" action="eject">` (`glyph` or `monogram="TM"` in place of `mark`; `state="target"`: the row a context menu belongs to) · `<kit-mac-foot left right>`. Cloud rows take `good`, `images`, `context`, `usage="1"` to `"4"`, `pro="true"`. A table longer than the window goes in `<div class="qm-table-clip">` |
+| `filter`, `table`, `model`, `foot` | the Models window: `<kit-mac-filter>` · `<kit-mac-table view="local" sort="Name">` (`order="down"`) around `<kit-mac-model name="qwen3:4b" mark="qwen-color" params quant size memory default="true" images="true" state="hover" action="eject">` (`glyph` or `monogram="TM"` in place of `mark`; `state="target"`: the row a context menu belongs to) · `<kit-mac-foot left right>`. Cloud rows take `good`, `images`, `context`, `usage="1"` to `"4"`, `pro="true"`; in a window under 700 wide, `narrow="true"`. A table longer than the window goes in `<div class="qm-table-clip">` |
 | `download` | a row of `<div class="qm-downloads">`, above the table: `name="gemma4:12b" mark="gemma-color" detail="1.2 of 8.1 GB · about 4 min" progress="15" state="running" actions="Pause"`. Without `state` the bar is gray; `actions` is `Resume` unless given, and may be empty · `button="Edit Name"` · `hover="Pause"` · `glyph` · `monogram` |
 | `suggestion` | a model in the Add Model sheet, inside a `qm-group`: `name="qwen3.5:4b" mark="qwen-color" memory="About 6 GB of memory" text="…"`. `here="true"` (on this Mac already) · `dim="true"` (too large for it) |
 | `fact` | a line of the details popover: `label="Format" value="GGUF"` |
@@ -241,8 +241,7 @@ node design/scripts/build.cjs --only 90-app-store.html,91-posters.html --bezels 
 
 `--bezels` puts Apple's frames around the screens (see Bezels). It only writes outside the repository, with `--out` and
 with `--png`: `quock.fig` is public and draws plain frames instead. The exported PNGs may carry the bezel. Export each
-slide of that file at 1× to
-`docs/store/<folder>/<n>.png`, numbered in publishing order:
+slide of that file at 1× to `docs/store/<folder>/<n>.png`, numbered in publishing order:
 
 | Folder              | Pixels      | Frames                    | Release |
 | ------------------- | ----------- | ------------------------- | ------- |

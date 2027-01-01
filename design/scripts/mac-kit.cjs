@@ -287,7 +287,7 @@ function model(a) {
   const col = (key, content) => tag(`qm-col qm-col-${key}`, "", content, isFocused ? "color: var(--q-on-accent)" : "");
   const name = (extra) => col("name", mark + text(a.name) + extra);
   const cells = a.usage
-    ? name(a.pro === "true" ? badge("Pro") : "") + col("good", text(a.good, "qm-row-title")) + col("images", eye) + col("context", text(a.context)) +
+    ? name((a.pro === "true" ? badge("Pro") : "") + (a.narrow === "true" ? eye : "")) + col("good", text(a.good, "qm-row-title")) + col("images", eye) + col("context", text(a.context)) +
       col("usage", tag("q-meter", "Usage", USAGE.map((_, i) => `<div class="q-meter-bar${i < Number(a.usage) ? " q-meter-on" : ""}"${isFocused ? ` style="background: var(--q-on-accent); opacity: ${i < Number(a.usage) ? 1 : 0.35}"` : ""}></div>`).join("")) + text(USAGE[a.usage - 1]))
     : name((a.default === "true" ? badge("Default") : "") + eye) +
       col("params", text(a.params ?? "")) + col("quant", text(a.quant ?? "")) + col("size", text(a.size ?? "")) +
@@ -418,7 +418,7 @@ const TAGS = {
   pointer: ["kind style", (a) => tag("qm-pointer", "Pointer", POINTERS[a.kind ?? "arrow"], a.style)],
   button: ["label size", (a) => button(a.label, a.size)],
   table: ["view sort order", table],
-  model: ["name mark monogram glyph params quant size memory default images good context usage pro state action", model],
+  model: ["name mark monogram glyph params quant size memory default images good context usage pro narrow state action", model],
   download: ["name mark monogram glyph detail progress state actions button hover", download],
   suggestion: ["name mark memory text here dim", suggestion],
   fact: ["label value", fact],

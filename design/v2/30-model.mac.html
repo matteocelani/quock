@@ -323,6 +323,39 @@
         </div>
       </kit-mac-window>
     </section>
+    <!-- The window at its smallest, 560 × 400, on each of its sides. Columns leave by width, the least needed first: under 700 Parameters here and Images in the cloud, under 580 Quantization and Good For. Without its column, the eye stands by the name. Name keeps at least 196. -->
+    <section class="screen q qm qm-models-smallest" id="Mac · Models · smallest window" style="width: 1216px; height: 448px; overflow: hidden">
+      <div class="qm-desktop" id="Desktop"></div>
+      <kit-mac-window kind="models" style="left: 32px; top: 24px; width: 560px; height: 400px">
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="gemma4:12b" mark="gemma-color" images="true" size="8.1 GB"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" size="2.6 GB" memory="5.3 GB · 4 min left"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+        </div>
+      </kit-mac-window>
+      <kit-mac-window kind="models" controls="off" style="left: 624px; top: 24px; width: 560px; height: 400px">
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="cloud"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <div class="qm-table-clip" id="Table area">
+            <kit-mac-table view="cloud" sort="Usage">
+              <kit-mac-model name="beam" mark="reflection" good="" context="1M" usage="1"></kit-mac-model>
+              <kit-mac-model name="gemma4:31b" mark="gemma-color" good="" images="true" narrow="true" context="256K" usage="1"></kit-mac-model>
+              <kit-mac-model name="gpt-oss:20b" mark="openai" good="" context="128K" usage="1"></kit-mac-model>
+              <kit-mac-model name="gpt-oss:120b" mark="openai" good="" context="128K" usage="1"></kit-mac-model>
+              <kit-mac-model name="deepseek-v4.1-flash" mark="deepseek-color" good="" images="true" narrow="true" context="1M" usage="2" pro="true"></kit-mac-model>
+            </kit-mac-table>
+          </div>
+          <kit-mac-foot left="5 models"></kit-mac-foot>
+        </div>
+      </kit-mac-window>
+    </section>
     <!-- Adding a model: a name, or one of Ollama's own suggestions, which fills the name in. A suggestion says how much memory it takes; one that is too large for this Mac is dimmed and gives both figures, and can still be chosen, because the person decides. One that is here already cannot. Download waits for a name. The sheet is as tall as its list, up to 440, and closes at once: progress is in the table. Asked from the chat window, the same sheet opens there. -->
     <section class="screen screen-mac-models q qm" id="Mac · Models · download a model">
       <kit-mac-window kind="models">
