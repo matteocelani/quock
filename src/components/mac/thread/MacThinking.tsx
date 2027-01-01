@@ -61,9 +61,11 @@ export function MacStepRow({ step, isLast, isActive, isOpen, seconds, onToggle }
   const scale = useReadingScale();
   const lines = isActive ? step.lines.slice(-LIVE_LINES_SHOWN) : step.lines;
   const lineHeight = grow(STEPS.lineHeight, scale);
+  // The column holds the rail's room itself: a rail that lands as its step folds does not grow the row it flexes in.
+  const markHeight = isLast ? lineHeight : lineHeight + STEPS.railMin;
   return (
     <HStack align="stretch" style={{ gap: STEPS.gap, paddingBottom: isLast ? 0 : STEPS.between }} testID="thinking-step">
-      <View className="items-center" style={{ width: STEPS.mark }}>
+      <View className="items-center" style={{ width: STEPS.mark, minHeight: markHeight }}>
         <View className="items-center justify-center" style={{ height: lineHeight }}>
           {isActive ? (
             <View
@@ -75,7 +77,7 @@ export function MacStepRow({ step, isLast, isActive, isOpen, seconds, onToggle }
           )}
         </View>
         {isLast ? null : (
-          <View className="flex-1" style={{ width: STEPS.rail, minHeight: STEPS.railMin, backgroundColor: colors.separatorOpaque }} />
+          <View className="flex-1" style={{ width: STEPS.rail, backgroundColor: colors.separatorOpaque }} />
         )}
       </View>
       <View className="flex-1">
