@@ -90,7 +90,8 @@
         <kit-mac-sidebar selected="Kepler's third law" newest="Kepler's third law"></kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="Kepler's third law"></kit-mac-toolbar>
-          <div class="qm-column qm-thread" id="Thread">
+          <div class="qm-column qm-thread" id="Thread" style="padding-top: 26px">
+            <div class="qm-bubble" id="Your message"><span>Explain Kepler's third law with an example</span></div>
             <div class="qm-reply" id="Reply · markdown">
               <span class="qm-reply-h1" id="Heading 1">Kepler's third law</span>
               <span>A planet's year depends only on how far it is from the Sun. Square the period and you get the cube of the distance:</span>
@@ -127,11 +128,11 @@
             </div>
           </div>
           <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
-          <kit-mac-pointer style="left: 560px; top: 470px"></kit-mac-pointer>
+          <kit-mac-pointer style="left: 560px; top: 488px"></kit-mac-pointer>
         </div>
       </kit-mac-window>
     </section>
-    <!-- Text is arriving, with a cursor at its end and under it a line that says what the model is doing, its glyph in the live colour. The person has scrolled up a little to read, so the thread stays where they left it: new lines will land under the composer, and the orb above it leads back to the newest one. Send has become Stop, the reply has no actions until it ends, and the chat's row in the sidebar carries the live dots. -->
+    <!-- Text is arriving, with a cursor at its end and under it a line that says what the model is doing, its glyph in the live colour. The person has scrolled up to read, so the thread stays where they left it: that line is under the composer already, and the orb above leads back to it. The orb is there only while something is hidden below; at its end the thread stands 14 above the composer. Send has become Stop, the reply has no actions until it ends, and the chat's row in the sidebar carries the live dots. -->
     <section class="screen screen-mac q qm" id="Mac · Conversation · streaming">
       <kit-mac-window>
         <kit-mac-sidebar selected="Kyoto in April" answering="Kyoto in April"></kit-mac-sidebar>
@@ -160,6 +161,8 @@
               <div id="List" style="gap: 3px">
                 <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Fushimi Inari at sunrise: the gates are empty until about 7am</span></div>
                 <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Nishiki Market for a late breakfast</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Tofuku-ji, whose moss garden is quiet all day</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The Kyoto National Museum, closed on Mondays</span></div>
               </div>
               <span>For the evening, book a table near Pontocho<span id="Cursor" style="display: inline-block; width: 2px; height: 16px; margin-left: 2px; border-radius: 1px; background: var(--q-label); vertical-align: -3px"></span></span>
               <div class="qm-meta" id="Searching"><div style="color: var(--q-live)"><i data-lucide="globe" data-size="13" data-stroke="2"></i></div><span>Searching the web for Pontocho restaurants…</span></div>
@@ -364,7 +367,7 @@
             </div>
           </div>
           <kit-mac-composer model="gemma4:12b"></kit-mac-composer>
-          <kit-mac-menu style="left: 786px; top: 140px; width: 164px">
+          <kit-mac-menu style="left: 786px; top: 140px; width: 136px">
             <kit-mac-menu-item label="Quick Look" column="none" state="on"></kit-mac-menu-item>
             <kit-mac-menu-item label="Copy Image" column="none"></kit-mac-menu-item>
             <kit-mac-menu-item label="Save Image As…" column="none"></kit-mac-menu-item>
