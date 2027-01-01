@@ -18,14 +18,12 @@ export function MacSidebarEmpty({ term }: { term: string }): React.ReactElement 
   const colors = useThemeColors();
   return (
     <Stack align="center" className="flex-1 justify-center" style={STYLE}>
-      {/* design: 40-sidebar.mac.html#Mac · Sidebar · no results */}
       {term.length > 0 ? (
         <>
           <Icon icon={Search} size={macSidebar.emptyGlyph} color={colors.labelTertiary} />
           <Text variant="headline" className="text-center">{`No Results for “${term}”`}</Text>
         </>
       ) : (
-        // design: 40-sidebar.mac.html#Mac · Sidebar · empty
         <Text tone="muted" className="text-center">
           Chats you start show up here.
         </Text>

@@ -286,6 +286,8 @@ export function MacSidebar({
               }
             />
           ) : isSuccess ? (
+            // design: 40-sidebar.mac.html#Mac · Sidebar · empty
+            // design: 40-sidebar.mac.html#Mac · Sidebar · no results
             <MacSidebarEmpty term={term} />
           ) : null}
         </MacControl>
