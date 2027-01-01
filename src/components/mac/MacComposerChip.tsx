@@ -55,7 +55,7 @@ export function MacComposerChip({ attachment, onRemove, onOpen }: MacComposerChi
       {isPicture ? (
         <MacPressable onPress={open} accessibilityLabel={`${filename}, ${detail}`} testID={`composer-chip-${attachment.id}`}>
           <View className="overflow-hidden bg-fill-tertiary" style={{ width: CHIP.height, height: CHIP.height, borderRadius: CHIP.radius }}>
-            <Image source={{ uri }} contentFit="cover" className="h-full w-full" style={FULL} />
+            <Image source={{ uri }} contentFit="cover" style={FULL} />
             {status === "preparing" ? (
               <View className="absolute inset-0 items-center justify-center">
                 <Spinner size={CHIP.glyph} />

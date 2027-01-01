@@ -33,7 +33,6 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 
 const CARD = macComposer;
-const FILL = { flex: 1 } as const;
 
 // Off, it says where the words go before they are sent there.
 function searchTooltip(isCloudOff: boolean, isOn: boolean): string {
@@ -145,7 +144,7 @@ export function MacComposerBar({
               testID="composer-think-toggle"
             />
           ) : null}
-          <View style={FILL} />
+          <View className="flex-1" />
           <MacComposerPill
             ref={modelRef}
             {...(modelName !== null ? { icon: modelIcon } : {})}

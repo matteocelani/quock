@@ -80,7 +80,7 @@ export function MacSuggestions({ rows, name, onChoose }: MacSuggestionsProps): R
       >
         Suggested by Ollama
       </Text>
-      <ScrollView className="bg-mac-group" style={{ maxHeight: S.listMax, borderRadius: S.groupRadius, flexGrow: 0 }}>
+      <ScrollView className="grow-0 bg-mac-group" style={{ maxHeight: S.listMax, borderRadius: S.groupRadius }}>
         {rows.map((row, index) => (
           <MacSuggestion
             key={row.model}

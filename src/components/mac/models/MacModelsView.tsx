@@ -84,7 +84,7 @@ function LocalSegment({ width, onUseInNewChat, ...ways }: SegmentProps): React.R
   const { data: models, isError, refetch } = useListOllamaModels();
   const pulls = useListOllamaPulls();
   const onAction = useBlankActions(ways, () => void refetch());
-  const isShown = useMacModelsStore((s) => s.setLocalListShown);
+  const setListShown = useMacModelsStore((s) => s.setLocalListShown);
   const view = localListView({
     status,
     canOpen,
@@ -95,9 +95,9 @@ function LocalSegment({ width, onUseInNewChat, ...ways }: SegmentProps): React.R
   });
   const isTable = view.kind === "table";
   React.useEffect(() => {
-    isShown(isTable);
-    return (): void => isShown(false);
-  }, [isShown, isTable]);
+    setListShown(isTable);
+    return (): void => setListShown(false);
+  }, [isTable, setListShown]);
   if (view.kind === "loading") return <Waiting />;
   if (view.kind === "table") {
     return (

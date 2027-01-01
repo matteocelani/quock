@@ -7,7 +7,6 @@ import { MacSidebarRow } from "@/components/mac/MacSidebarRow";
 import { macSidebar } from "@/lib/design/tokens/components/mac";
 import type { MacMenuItem } from "@/lib/mac/types";
 import type { ChatSummary } from "@/lib/db/types";
-import type { ChatId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import type { SearchHit } from "@/modules/chat/lib/chatTimestamp";
 
@@ -43,7 +42,7 @@ export const MacSidebarChatRow = React.memo(function MacSidebarChatRow({
   onOpen,
   onCommand,
 }: MacSidebarChatRowProps): React.ReactElement {
-  const isAnswering = useIsStreaming(chat.id as ChatId);
+  const isAnswering = useIsStreaming(chat.id);
   const isUnread = chat.isUnread && !isAnswering;
   const menu = useMemo(() => rowMenu(chat.isPinned), [chat.isPinned]);
   return (

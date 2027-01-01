@@ -17,7 +17,6 @@ import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { macWindow } from "@/lib/design/tokens/components/mac";
 
 const CELL = componentLayout.markdownTable;
-const STILL = { flexGrow: 0 } as const;
 
 function lengthOf(cell: InlineNode[] | undefined): number {
   return cell === undefined ? 0 : blockToPlainText({ type: "paragraph", children: cell }).length;
@@ -48,7 +47,7 @@ export function MacTable({ headers, rows }: Pick<TableBlockProps, "headers" | "r
     <View onLayout={(event): void => setAvailable(event.nativeEvent.layout.width)}>
       <View className="overflow-hidden" style={line}>
         {/* A scroll view grows by default, and inside a box that takes its height from it that never ends. */}
-        <ScrollView horizontal style={STILL} onScroll={onScroll}>
+        <ScrollView horizontal className="grow-0" onScroll={onScroll}>
           <View>
             {[headers, ...rows].map((row, index) => (
               <View
