@@ -14,7 +14,7 @@ import {
   MAC_PROMISES,
   type MacPromiseKey,
 } from "@/components/mac/onboarding/consentWords";
-import { useOpenLink } from "@/components/mac/onboarding/useOpenLink";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { CONSENT_TITLE_EMPHASIS, CONSENT_TITLE_LEAD } from "@/components/onboarding/consentCopy";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
 import { Heading } from "@/components/ui/Heading";

@@ -1,13 +1,14 @@
 // The card of the first page: one row for each place a reply can come from, saying what Quock found there.
 
 import React from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Cloud from "lucide-react-native/icons/cloud";
 import Laptop from "lucide-react-native/icons/laptop";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { MacButton } from "@/components/mac/MacButton";
 import type { Finding, FindingAction } from "@/components/mac/onboarding/findings";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { HStack } from "@/components/ui/HStack";
 import { Icon, type IconProps } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
@@ -24,20 +25,13 @@ const GLYPHS: Record<Finding["id"], IconProps["icon"]> = { mac: Laptop, cloud: C
 // The Apple Intelligence & Siri pane of System Settings.
 const APPLE_SETTINGS = "x-apple.systempreferences:com.apple.Siri-Settings.extension";
 
-function openAppleSettings(): void {
-  Linking.openURL(APPLE_SETTINGS).catch((err: unknown) => {
-    console.warn("[onboarding] could not open System Settings", err);
-  });
-}
-
-const ACTIONS: Record<Exclude<FindingAction, "signInDirectly">, () => void> = {
+const ACTIONS: Record<Exclude<FindingAction, "signInDirectly" | "openAppleSettings">, () => void> = {
   openOllama: openOllamaApp,
   checkAgain: recheckOllama,
   getOllama,
   explainOld: explainOldOllama,
   explainRefused: explainRefusedOllama,
   askAccount: () => useOllamaStore.getState().requestAccountCheck(),
-  openAppleSettings,
 };
 
 interface FindingRowProps {
@@ -48,6 +42,12 @@ interface FindingRowProps {
 function FindingRow({ finding, isFirst }: FindingRowProps): React.ReactElement {
   const colors = useThemeColors();
   const signInDirectly = useSignInDirectly();
+  const openLink = useOpenLink();
+  const actions: Record<FindingAction, () => void> = {
+    ...ACTIONS,
+    signInDirectly,
+    openAppleSettings: () => openLink(APPLE_SETTINGS),
+  };
   const { id, title, value, isReady = false, isBusy = false, action } = finding;
   return (
     <HStack style={{ height: macFinding.height, gap: macFinding.gap, marginHorizontal: macFinding.padX }}>
@@ -71,7 +71,7 @@ function FindingRow({ finding, isFirst }: FindingRowProps): React.ReactElement {
       {isReady ? <Icon icon={Check} size={macFinding.check} stroke="strong" color={colors.green} /> : null}
       {isBusy ? <Spinner size={macFinding.check} color={colors.labelSecondary} /> : null}
       {action !== undefined ? (
-        <MacButton label={action.label} onPress={action.id === "signInDirectly" ? signInDirectly : ACTIONS[action.id]} testID={`first-run-${id}-action`} />
+        <MacButton label={action.label} onPress={actions[action.id]} testID={`first-run-${id}-action`} />
       ) : null}
     </HStack>
   );

@@ -2,9 +2,9 @@
 
 import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { Linking } from "react-native";
 import { macModelMenu, readMacModelItem, type MacModelAction } from "@/components/mac/modelMenu";
 import { askAboutOtherAccount } from "@/components/mac/onboarding/MacAccountQuestions";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { macShell } from "@/lib/mac/macShell";
 import type { MacMenuItem } from "@/lib/mac/types";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
@@ -67,6 +67,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
       isManageShown,
     });
   }, [apple, canOpen, cloudHold, installed, isError, isManageShown, loaded, models, selectedName, status]);
+  const openLink = useOpenLink();
   const runAction = useCallback(
     (action: MacModelAction): void => {
       const run: Record<MacModelAction, () => void> = {
@@ -97,14 +98,11 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
           void askMacConsent();
         },
         manageModels: () => router.replace("/c/models"),
-        appleSettings: () =>
-          void Linking.openURL(APPLE_SETTINGS).catch((err: unknown) => {
-            console.warn("useMacModelMenu: could not open System Settings", err);
-          }),
+        appleSettings: () => openLink(APPLE_SETTINGS),
       };
       run[action]();
     },
-    [router, signIn, status],
+    [openLink, router, signIn, status],
   );
   const onItemPress = useCallback(
     (id: string): void => {

@@ -4,7 +4,7 @@ import { MacButton } from "@/components/mac/MacButton";
 import { MacField } from "@/components/mac/MacField";
 import { MacSheet } from "@/components/mac/MacSheet";
 import { MacSuggestions } from "@/components/mac/models/MacSuggestions";
-import { useOpenPage } from "@/components/mac/models/useOpenPage";
+import { useOpenLink } from "@/components/mac/useOpenLink";
 import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
@@ -38,7 +38,7 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
   const { data: suggestions } = useListOllamaSuggestions();
   const { data: installed } = useListOllamaModels();
   const { start, cancel } = useCreateOllamaModel();
-  const openPage = useOpenPage();
+  const openLink = useOpenLink();
   const field = React.useRef<TextFieldHandle>(null);
   const showDownloads = React.useCallback((): void => {
     useMacModelsStore.getState().setSegment("local");
@@ -104,7 +104,7 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
         <MacButton
           variant="link"
           label="Browse the Ollama Library"
-          onPress={(): void => openPage(OLLAMA_LIBRARY_URL)}
+          onPress={(): void => openLink(OLLAMA_LIBRARY_URL)}
         />
         <View className="flex-1" />
         <MacButton size="lg" label="Cancel" onPress={close} />
