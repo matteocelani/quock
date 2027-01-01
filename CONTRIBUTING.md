@@ -11,7 +11,7 @@ pnpm ios        # or: pnpm android
 
 You'll need [Node 22+](https://nodejs.org), [pnpm 11+](https://pnpm.io), [Xcode 16+](https://developer.apple.com/xcode/) (iOS) or [Android Studio](https://developer.android.com/studio) (Android), and a free [`ollama.com`](https://ollama.com) account. On first launch, follow the on-device prompt to pair the app.
 
-The Mac app is the same project built for Mac Catalyst, for macOS 15 or later. To work on it, also install [Ollama](https://ollama.com/download): the Mac app talks to it, and never installs, starts or changes it on its own. How it is built is in [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+The Mac app is the same project built for Mac Catalyst, for macOS 15 or later. To work on it, also install [Ollama](https://ollama.com/download): the Mac app talks to it, and never installs, starts or changes it on its own. Generate its project with `EXPO_PUBLIC_MAC=1 pnpm prebuild --platform ios --clean`, then build the `Quock` scheme in Xcode for My Mac (Mac Catalyst). [`ARCHITECTURE.md`](./ARCHITECTURE.md) says where its code lives.
 
 ## The flow
 

@@ -39,7 +39,7 @@ export const FAQ: readonly FaqItem[] = [
   {
     question: "Do I need Ollama on my Mac?",
     answer:
-      "Only for the models you run on the Mac. Quock lists, runs, downloads and deletes them through the Ollama installed there, so nothing is installed or run twice. Ollama is a separate app that you install yourself. Without it, Quock can connect to Ollama Cloud with its own sign-in, or use Apple Intelligence where your Mac has it.",
+      `Only for the models you run on the Mac. Quock lists, runs, downloads and deletes them through the Ollama installed there, so nothing is installed or run twice. Ollama is a separate app that you install yourself, version ${SITE.minimumOllama} or later. Without it, Quock can connect to Ollama Cloud with its own sign-in, or use Apple Intelligence where your Mac has it.`,
   },
   {
     question: "Is it the same account on the Mac?",
@@ -59,7 +59,7 @@ export const FAQ: readonly FaqItem[] = [
     question: "Can I use Quock offline, without an account?",
     isPrivacy: true,
     answer:
-      "Yes. Choose Use On-Device Only at the start (Use This Mac Only on a Mac), download a model once, and chat with no connection. The conversation is not sent anywhere while it stays on a local model. Web search and cloud models need a connection and an ollama.com account. On a Mac, a local model can search the web too: that is off until you turn it on, and then the words of the search go to Ollama's servers.",
+      "Yes. Choose Use On-Device Only at the start (Use This Mac Only on a Mac with Ollama or Apple Intelligence), download a model once, and chat with no connection. The conversation is not sent anywhere while it stays on a local model. Web search and cloud models need a connection and an ollama.com account. On a Mac, a local model can search the web too: that is off until you turn it on, and then the words of the search go to Ollama's servers.",
   },
   {
     question: "Where are my conversations stored?",

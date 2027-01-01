@@ -121,14 +121,14 @@ export const MAC_SECTION = {
   eyebrow: "On the Mac",
   title: "The models you already have.",
   lead: "Quock works with the Ollama installed on your Mac. Same models, same account, nothing installed twice.",
-  footnote: `macOS ${SITE.minimumMacos} or later. Ollama is a separate app.`,
+  footnote: `macOS ${SITE.minimumMacos} or later. Ollama is a separate app, version ${SITE.minimumOllama} or later.`,
 } as const;
 
 export const MAC_POINTS: readonly HomePoint[] = [
   {
     icon: TableIcon,
     lead: "Every model in one table.",
-    body: "Run, download and delete the ones on your Mac, and see how much memory each one takes.",
+    body: "Run, download and delete the ones on your Mac, and see how much memory the running ones use.",
   },
   {
     icon: LaptopIcon,
@@ -185,7 +185,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "dataFlow",
     lead: "See where it goes.",
-    body: "No AI service sees a local chat. Cloud chats go to Ollama Cloud, with no Quock server between.",
+    body: "A local chat is answered on your device. Cloud chats go to Ollama Cloud, with no Quock server between.",
   },
   { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, instead of starting over." },
   {

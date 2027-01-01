@@ -43,7 +43,7 @@ export const GUIDE_MAC_TITLE = "On your Mac.";
 export const GUIDE_MAC: readonly GuideItem[] = [
   {
     title: "Start with Ollama, or without it.",
-    body: "If Ollama is installed, open it and its models appear in Quock. It is a separate app that you install yourself. Without it, sign in to Ollama Cloud from Quock, or use Apple Intelligence where your Mac has it.",
+    body: `If Ollama ${SITE.minimumOllama} or later is installed, open it and its models appear in Quock. It is a separate app that you install yourself. Without it, sign in to Ollama Cloud from Quock, or use Apple Intelligence where your Mac has it.`,
   },
   {
     title: "Manage your models.",

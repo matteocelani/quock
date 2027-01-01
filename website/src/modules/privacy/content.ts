@@ -40,7 +40,7 @@ export const PRINCIPLES: readonly Principle[] = [
   {
     icon: KeyIcon,
     title: "No password, or no account.",
-    body: "Local models need no account. For the cloud, Quock creates a key pair on your device and signs every request with it. The secret stays in the Keychain and is never sent anywhere.",
+    body: "Local models need no account. For the cloud, Quock creates a key pair on your device and signs every request with it. The secret stays in the Keychain and is never sent anywhere. On a Mac with Ollama, the account signed in to Ollama is used instead.",
   },
   {
     icon: MemoryIcon,

@@ -25,7 +25,7 @@ A community-built client for [Ollama Cloud](https://ollama.com) on iPhone, iPhon
 
 It's deliberately small and focused: **open the app, tap a model, type — a streamed reply in under three taps from home.** Your chat history lives in a local database on the device; a chat stays on it for as long as it uses a local model. A cloud model receives the conversation you are actively sending, its earlier messages included, plus the few facts Quock remembers about you while memory is on.
 
-**On a Mac, Quock works with the [Ollama](https://ollama.com/download) you installed.** It lists, runs, downloads and deletes the models there, and cloud models use the account signed in to Ollama: nothing is installed or run twice. Without Ollama, Quock signs in to Ollama Cloud itself, or uses Apple Intelligence where the Mac has it.
+**On a Mac, Quock works with the [Ollama](https://ollama.com/download) you installed.** It lists, runs, downloads and deletes the models there, and cloud models use the account signed in to Ollama: nothing is installed or run twice. It needs Ollama 0.34.3 or later. Without Ollama, Quock signs in to Ollama Cloud itself, or uses Apple Intelligence where the Mac has it.
 
 ## What it does
 

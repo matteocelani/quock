@@ -1,5 +1,5 @@
 // Store facts come from the App Store lookup API, the minimum iOS from app.json, the minimum macOS from the Mac
-// target. The version and its date live in
+// target, the minimum Ollama from the app's src/lib/ollama/constants.ts. The version and its date live in
 // modules/changelog, whose newest entry is the current release.
 const PRODUCTION_URL = "https://www.quock.app";
 const GITHUB = "https://github.com/matteocelani/quock";
@@ -9,6 +9,7 @@ const DOCS = `${GITHUB}/blob/develop/docs`;
 const DEVICES = "iPhone, iPhone Duo, iPad and Mac";
 const MINIMUM_IOS = "17";
 const MINIMUM_MACOS = "15";
+const MINIMUM_OLLAMA = "0.34.3";
 
 export const SITE = {
   name: "Quock",
@@ -41,6 +42,7 @@ export const SITE = {
   category: "Productivity",
   minimumIos: MINIMUM_IOS,
   minimumMacos: MINIMUM_MACOS,
+  minimumOllama: MINIMUM_OLLAMA,
   ageRating: "12+",
   disclaimer: "Quock is not affiliated with, endorsed by, or sponsored by Ollama, Inc.",
 } as const;

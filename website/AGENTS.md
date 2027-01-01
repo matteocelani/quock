@@ -13,7 +13,7 @@ The marketing site for Quock: a small, static Next.js project beside the app. It
    - The Ollama logo and mascot never appear. Captures are design-file exports whose sample account shows initials; a real capture must hide the ollama.com avatar.
 3. **No tracking, no weight.** There are no analytics, cookies, third-party scripts or webfonts. Type is the system font.
 4. **Facts come from a source.**
-   - Version and price: the App Store lookup API. Minimum iOS: the root `app.json`. Minimum macOS: the app's Mac target.
+   - Version and price: the App Store lookup API. Minimum iOS: the root `app.json`. Minimum macOS: the app's Mac target. Minimum Ollama: `OLLAMA_MIN_VERSION` in the app's `src/lib/ollama/constants.ts`.
    - Features: the release branches.
    - Privacy claims: `docs/PRIVACY.md`.
 5. **Own atoms.** We follow shadcn conventions (`components.json`, `cn()`, `cva`, semantic CSS variables) but write every primitive ourselves. Icons are inline SVG. A new npm package needs the maintainer's approval.
@@ -65,7 +65,7 @@ Placement rules, the same as the app:
 
 | Task | Touch only |
 | --- | --- |
-| New app release | A new entry at the top of `RELEASES` in `src/modules/changelog/content.ts`: it becomes the version everywhere and the changelog's "Updated" date, and a new minor line appears on its own (add a sentence to `LINE_SUMMARIES` if you want one). Check `MINIMUM_IOS` and `MINIMUM_MACOS` in `src/lib/site.ts`. |
+| New app release | A new entry at the top of `RELEASES` in `src/modules/changelog/content.ts`: it becomes the version everywhere and the changelog's "Updated" date, and a new minor line appears on its own (add a sentence to `LINE_SUMMARIES` if you want one). Check `MINIMUM_IOS`, `MINIMUM_MACOS` and `MINIMUM_OLLAMA` in `src/lib/site.ts`. |
 | New or changed question | `src/modules/faq/content.ts`. The page, the FAQPage JSON-LD and llms.txt follow on their own. |
 | New screenshots | Replace `docs/screenshots/*.png` (1320 × 2868, one per `ScreenName`; the `stage_` ones leave out the model pill and the toggles, which `hero/phone-live.tsx` draws) and run `pnpm assets`; it needs Apple's bezel in `design/bezels/`. Then check that `MODELS`, the picked models and `SCREEN_ALT` in `src/modules/home/screens.ts` still describe what they show. |
 | New Mac picture | Replace `docs/store/mac/2.png` (2880 × 1800) and run `pnpm assets`, which cuts the window out of it. If the window moved in the slide, update `MAC_WINDOW_ORIGIN` in the script and `MAC_WINDOW` in `src/modules/home/screens.ts`. |
