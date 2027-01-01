@@ -1,6 +1,6 @@
 // Display strings for an attachment: a file row's title and meta line, and the one short reason shown under a bad item.
 
-import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_TOTAL_BYTES, BYTES_PER_MB } from "@/modules/chat/constants";
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_TOTAL_BYTES, BYTES_PER_MB, FOLDER_MIME } from "@/modules/chat/constants";
 import { formatBytes } from "@/lib/format/formatBytes";
 import type { UiAttachmentInvalidReason } from "@/modules/chat/types";
 
@@ -23,9 +23,11 @@ export function fileLabel(filename: string, sizeBytes: number): FileLabel {
   return { title, meta: parts.join(" · ") };
 }
 
-export function invalidReasonText(reason: UiAttachmentInvalidReason, filename: string): string {
+// `mimeType` tells a folder, whose name may well end as a file's does.
+export function invalidReasonText(reason: UiAttachmentInvalidReason, filename: string, mimeType?: string | null): string {
   if (reason === "too_large") return `Too large · ${Math.floor(ATTACHMENT_MAX_BYTES / BYTES_PER_MB)} MB max`;
   if (reason === "vision_required") return "Needs a vision model";
+  if (mimeType === FOLDER_MIME) return "Can’t read a folder";
   const ext = fileExtension(filename);
   return ext === "" ? "Can’t read this file" : `Can’t read .${ext.toLowerCase()}`;
 }

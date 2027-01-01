@@ -85,8 +85,8 @@ async function fitForUpload(att: UiAttachment, { mimeType, target }: ImageFormat
     const { uri } = await manipulateAsync(att.uri, ops, { compress: IMAGE_UPLOAD_COMPRESS, format: target });
     return { uri, mimeType: `image/${target}` };
   } catch (err) {
-    if (mimeType === null) throw err;
-    // iOS cannot redraw a CMYK JPEG, which the gateway may still read.
+    // iOS cannot redraw a CMYK JPEG, which the gateway may still read. Anything else it cannot draw is damaged.
+    if (mimeType !== "image/jpeg") throw err;
     console.warn("imageUpload: could not resize an image, sending it whole", err);
     return { uri: att.uri, mimeType };
   }

@@ -107,10 +107,11 @@ describe("materializeImageAttachment", () => {
     expect(manipulateAsync).toHaveBeenCalledWith(PICKED, [{ resize: { height: CAP } }], expect.anything());
   });
 
-  it("sends a JPEG this phone cannot draw as it is, and refuses a HEIC it cannot draw", async () => {
+  it("sends a JPEG this phone cannot draw as it is, and refuses a HEIC or a PNG it cannot draw", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     renderAsync.mockRejectedValue(new Error("no context"));
     await expect(materializeImageAttachment(pick("jpeg", "image/jpeg"))).resolves.toMatchObject({ uri: PICKED, mimeType: "image/jpeg" });
     await expect(materializeImageAttachment(pick("heic", "image/heic"))).rejects.toThrow("no context");
+    await expect(materializeImageAttachment(pick("png", "image/png"))).rejects.toThrow("no context");
   });
 });

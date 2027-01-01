@@ -37,11 +37,11 @@ export interface MacComposerChipProps {
 export function MacComposerChip({ attachment, onRemove, onOpen }: MacComposerChipProps): React.ReactElement {
   const colors = useThemeColors();
   const [isHovered, onHoverChange] = useMacHover();
-  const { filename, sizeBytes, status, invalidReason, uri } = attachment;
+  const { filename, mimeType, sizeBytes, status, invalidReason, uri } = attachment;
   const isImage = attachment.mimeType?.startsWith("image/") === true;
   const isInvalid = status === "invalid";
   const label = fileLabel(filename, sizeBytes);
-  const detail = isInvalid && invalidReason !== undefined ? invalidReasonText(invalidReason, filename) : label.meta;
+  const detail = isInvalid && invalidReason !== undefined ? invalidReasonText(invalidReason, filename, mimeType) : label.meta;
   const isPicture = isImage && !isInvalid;
   const remove = (): void => onRemove(attachment.id);
   const open = (): void => onOpen(attachment);

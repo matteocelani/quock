@@ -85,11 +85,11 @@ export function MacToasts({ toasts, isOverComposer = true }: MacToastsProps): Re
             }}
           >
             <Icon icon={GLYPHS[shown.tone]} size={macToast.glyph} tone="muted" />
-            <Text weight="medium" numberOfLines={1}>
+            <Text weight="medium" numberOfLines={1} className="shrink">
               {shown.title}
             </Text>
             {description !== undefined ? (
-              <Text tone="muted" numberOfLines={1} className="shrink">
+              <Text tone="muted" numberOfLines={1} style={{ flexShrink: macToast.yields }}>
                 {description}
               </Text>
             ) : null}

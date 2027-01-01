@@ -56,6 +56,8 @@ export const PDF_PAGE_RENDER_SCALE = 2.43;
 // Filenames a failure toast spells out before falling back to "and N more": its body is clamped to two lines, and a
 // third name pushes the count past what fits.
 export const TOAST_MAX_NAMED_FILES = 2;
+// The type a folder comes with, from the Finder.
+export const FOLDER_MIME = "inode/directory";
 // Pages of a SCAN that get rendered and read. A scan costs a render plus a recognition per page — around a second each
 // — so this bounds the wait, not the payload; a document that reads as text has no cap at all.
 export const PDF_OCR_MAX_PAGES = 30;

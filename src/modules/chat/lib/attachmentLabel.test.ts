@@ -15,6 +15,7 @@ describe("attachmentLabel", () => {
     expect(invalidReasonText("vision_required", "a.jpg")).toBe("Needs a vision model");
     expect(invalidReasonText("unsupported_type", "Plan.DWG")).toBe("Can’t read .dwg");
     expect(invalidReasonText("unsupported_type", "plan")).toBe("Can’t read this file");
+    expect(invalidReasonText("unsupported_type", "Plans v1.2", "inode/directory")).toBe("Can’t read a folder");
   });
   it("states the combined cap", () => {
     expect(TOTAL_TOO_LARGE_TEXT).toBe("Over 20 MB together. Remove one to send.");
