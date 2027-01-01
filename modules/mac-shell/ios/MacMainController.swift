@@ -129,7 +129,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
 
   // A sheet that was open comes back with the window, before the new toolbar is tied to the sidebar.
   func mendAfterReopening() {
-    DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in
+    DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.reopenSettle) { [weak self] in
       guard let self, !self.isTyingToolbar else { return }
       self.isTyingToolbar = true
       self.tieToolbarToSidebar()
