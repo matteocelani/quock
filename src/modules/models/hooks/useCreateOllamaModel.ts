@@ -24,10 +24,11 @@ export function useCreateOllamaModel(): OllamaPullActions {
       if (!isInstalled) return false;
       // Ollama's own spelling: it takes a name in any case and lists it as its library writes it.
       const model = withTag(name);
-      const listed = queryClient
-        .getQueryData<OllamaModel[]>(queryKeys.ollamaInstalled())
-        ?.find((m) => m.model.toLowerCase() === model.toLowerCase());
-      useOllamaPullsStore.getState().setReady({ model: listed?.model ?? model, canChat: listed !== undefined });
+      const list = queryClient.getQueryState<OllamaModel[]>(queryKeys.ollamaInstalled());
+      const listed = list?.data?.find((m) => m.model.toLowerCase() === model.toLowerCase());
+      // Only models that can chat are listed, but a list that could not be read again says nothing of this one.
+      const isListFresh = list?.status === "success" && !list.isInvalidated;
+      useOllamaPullsStore.getState().setReady({ model: listed?.model ?? model, canChat: listed !== undefined || !isListFresh });
       return true;
     },
     [queryClient],
