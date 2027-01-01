@@ -667,7 +667,7 @@
         <div class="screen q screen-ipad-13-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 6"></kit-frame></div>
       </div>
     </div>
-    <!-- Mac: the window is drawn with the Mac kit (README.md › Mac), at its own size. -->
+    <!-- Mac: the window is drawn with the Mac kit (README.md › Mac), at its own size. The slides about models show the Models window in front of the chat window. -->
     <div class="store store-light store-mac" id="Mac / 1">
       <div class="store-glow" id="Glow"></div>
       <div class="store-copy" id="Copy">
@@ -704,9 +704,23 @@
       </div>
       <div class="store-device store-device-window" id="Device · window">
         <div class="screen screen-mac q qm" id="Screen">
-          <kit-mac-window>
-            <kit-mac-sidebar chats="store" selected="Models"></kit-mac-sidebar>
+          <kit-mac-window controls="off" style="width: 1120px; height: 700px">
+            <kit-mac-sidebar chats="store" selected="Ask my boss for a raise"></kit-mac-sidebar>
             <div class="qm-content" id="Content">
+              <kit-mac-toolbar title="Ask my boss for a raise"></kit-mac-toolbar>
+              <div class="qm-column qm-thread" id="Thread">
+                <div class="qm-bubble" id="Your message"><span>Help me ask my boss for a raise. Keep it short and kind.</span></div>
+                <div class="qm-reply" id="Reply"><span>Here’s a message you can send today:</span><span>“Hi Sara, could we find 20 minutes this week to talk about my pay? I’ve led two client accounts since March, and I’d like my salary to reflect that.”</span><span>Before you meet:</span><div id="List" style="gap: 3px"><div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Bring <span class="font-semibold">two results</span> with numbers</span></div><div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Say your figure, <span class="font-semibold">then pause</span></span></div><div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">If it’s a no, ask what would make it a yes</span></div></div><kit-mac-actions for="reply"></kit-mac-actions></div>
+                <div class="qm-bubble" id="Your message"><span>What if she says there’s no budget?</span></div>
+                <div class="qm-reply" id="Reply"><span>Ask for <span class="font-semibold">a date, not a promise</span>: “Can we agree on when we look at this again, and what to reach by then?”</span><kit-mac-actions for="reply"></kit-mac-actions></div>
+                <div class="qm-bubble" id="Your message"><span>And if it’s still a no?</span></div>
+                <div class="qm-reply" id="Reply · last"><span>Thank her and ask <span class="font-semibold">what she’d need to see</span> by spring. Write it down the same day, so you both remember it.</span><kit-mac-actions for="reply"></kit-mac-actions></div>
+              </div>
+              <kit-mac-composer model="gemma4:12b" caret="off"></kit-mac-composer>
+            </div>
+          </kit-mac-window>
+          <kit-mac-window kind="models" style="left: 340px; top: 190px; width: 940px; height: 610px">
+            <div class="qm-content qm-content-full" id="Content">
               <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
               <kit-mac-filter></kit-mac-filter>
               <div class="qm-downloads" id="Downloads"><kit-mac-download name="qwen3:14b" mark="qwen-color" detail="6.1 of 9.3 GB · about 2 min" progress="66" state="running" actions="Pause"></kit-mac-download></div>
@@ -763,9 +777,21 @@
       </div>
       <div class="store-device store-device-window" id="Device · window">
         <div class="screen screen-mac q qm" id="Screen">
-          <kit-mac-window>
-            <kit-mac-sidebar chats="store" selected="Models"></kit-mac-sidebar>
+          <kit-mac-window controls="off" style="width: 1120px; height: 700px">
+            <kit-mac-sidebar chats="store" selected="Kyoto in April" newest="Kyoto in April"></kit-mac-sidebar>
             <div class="qm-content" id="Content">
+              <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
+              <div class="qm-column qm-thread" id="Thread">
+                <div class="qm-bubble" id="Your message"><span>Is early April a good time for Kyoto?</span></div>
+                <div class="qm-reply" id="Reply"><span>Yes. Days are mild, around 15°C, and it’s usually cherry blossom season. Book early: it’s also the busiest time of the year.</span><kit-mac-actions for="reply"></kit-mac-actions></div>
+                <div class="qm-bubble" id="Your message"><span>When do the cherry blossoms peak in Kyoto?</span></div>
+                <div class="qm-reply" id="Reply · last"><span>Usually <span class="font-semibold">late March to early April</span>. This year’s forecast says March 28 to April 6.</span><span>Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span><div id="Sources · actions"><div class="qm-meta" id="Sources"><span>5 sources</span></div><div style="position: absolute; left: 68px; top: 4px"><kit-mac-actions for="reply"></kit-mac-actions></div></div></div>
+              </div>
+              <kit-mac-composer model="glm-5.3" where="cloud" search="on" caret="off"></kit-mac-composer>
+            </div>
+          </kit-mac-window>
+          <kit-mac-window kind="models" style="left: 340px; top: 190px; width: 940px; height: 610px">
+            <div class="qm-content qm-content-full" id="Content">
               <kit-mac-toolbar title="Models" actions="models" tab="cloud"></kit-mac-toolbar>
               <kit-mac-filter></kit-mac-filter>
               <div class="qm-table-clip" id="Table area">
@@ -820,10 +846,10 @@
                 <div class="qm-bubble" id="Your message"><span>Is early April a good time for Kyoto?</span></div>
                 <div class="qm-reply" id="Reply"><span>Yes. Days are mild, around 15°C, and it’s usually cherry blossom season. Book early: it’s also the busiest time of the year.</span><kit-mac-actions for="reply"></kit-mac-actions></div>
                 <div class="qm-bubble" id="Your message"><span>When do the cherry blossoms peak in Kyoto?</span></div>
-                <div class="qm-reply" id="Reply · last"><span>Usually <span class="font-semibold">late March to early April</span>. This year’s forecast puts full bloom between March 28 and April 6.</span><span>Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span><div id="Sources · actions"><div class="qm-meta" id="Sources"><span>5 sources</span></div><div style="position: absolute; left: 68px; top: 4px"><kit-mac-actions for="reply"></kit-mac-actions></div></div></div>
+                <div class="qm-reply" id="Reply · last"><span>Usually <span class="font-semibold">late March to early April</span>. This year’s forecast says March 28 to April 6.</span><span>Shady spots like the Philosopher’s Path and Maruyama Park tend to peak a few days later than the city center, so they’re a good bet if you arrive late.</span><div id="Sources · actions"><div class="qm-meta" id="Sources"><span>5 sources</span></div><div style="position: absolute; left: 68px; top: 4px"><kit-mac-actions for="reply"></kit-mac-actions></div></div></div>
               </div>
               <kit-mac-composer model="glm-5.3" where="cloud" search="on"></kit-mac-composer>
-              <kit-mac-popover arrow="top" style="left: 50px; top: 400px; width: 340px"><div id="Sources" style="padding: 6px"><div class="qm-hover justify-center" id="Source · jma.go.jp" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Sakura flowering forecast 2027</span><span class="text-subhead text-label-secondary">jma.go.jp</span></div><div class="justify-center" id="Source · japan-guide.com" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Kyoto cherry blossom forecast</span><span class="text-subhead text-label-secondary">japan-guide.com</span></div><div class="justify-center" id="Source · kyoto.travel" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Hanami in Kyoto: where and when</span><span class="text-subhead text-label-secondary">kyoto.travel</span></div><div class="justify-center" id="Source · weathernews.jp" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Cherry blossom front, week 12</span><span class="text-subhead text-label-secondary">weathernews.jp</span></div><div class="justify-center" id="Source · timeout.com" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">The best hanami spots in Kyoto</span><span class="text-subhead text-label-secondary">timeout.com</span></div></div></kit-mac-popover>
+              <kit-mac-popover arrow="top" style="left: 50px; top: 386px; width: 340px"><div id="Sources" style="padding: 6px"><div class="qm-hover justify-center" id="Source · jma.go.jp" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Sakura flowering forecast 2027</span><span class="text-subhead text-label-secondary">jma.go.jp</span></div><div class="justify-center" id="Source · japan-guide.com" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Kyoto cherry blossom forecast</span><span class="text-subhead text-label-secondary">japan-guide.com</span></div><div class="justify-center" id="Source · kyoto.travel" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Hanami in Kyoto: where and when</span><span class="text-subhead text-label-secondary">kyoto.travel</span></div><div class="justify-center" id="Source · weathernews.jp" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">Cherry blossom front, week 12</span><span class="text-subhead text-label-secondary">weathernews.jp</span></div><div class="justify-center" id="Source · timeout.com" style="height: 44px; padding: 0 10px; gap: 1px; border-radius: 10px"><span style="white-space: nowrap">The best hanami spots in Kyoto</span><span class="text-subhead text-label-secondary">timeout.com</span></div></div></kit-mac-popover>
             </div>
           </kit-mac-window>
         </div>
