@@ -4,6 +4,8 @@ import { OLLAMA_ROUTES } from "@/lib/api/config";
 import { CloudAPIError, NetworkError } from "@/lib/api/errors";
 import { ollamaErrorFromText } from "@/lib/api/ollamaErrors";
 import type { ThinkLevel } from "@/lib/db/chatModesRepository";
+import { assertCloudAllowed } from "@/lib/ollama/cloudAccess";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
 import { parseJsonlFromResponse } from "@/modules/chat/api/jsonl";
 import type { ToolDefinition, WireToolCall } from "@/modules/chat/lib/tools";
 
@@ -53,6 +55,8 @@ export async function* sendChatMessage(
   client: ApiClient,
   opts: SendMessageOptions,
 ): AsyncGenerator<ChatEventUnion> {
+  // Asked for every request, not once a turn: on the Mac consent or the account can change between two tool rounds.
+  if (!isLocalModelName(opts.model)) assertCloudAllowed();
   // Images already ride the turns they belong to (see toWireHistory): pinning them to the last user message hid every
   // picture from an earlier turn, since /api/chat replays the whole conversation and keeps no state of its own.
   const messages: WireChatMessage[] = opts.messages;

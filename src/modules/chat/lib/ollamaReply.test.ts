@@ -175,6 +175,22 @@ describe("a reply from the Mac's Ollama", () => {
   });
 });
 
+describe("consent withdrawn while a reply is being written", () => {
+  it("stops the next cloud request and the title, but not a local model", async () => {
+    const restore = pretendMac();
+    calls = [];
+    loaded = [LOCAL];
+    replies = [lines(word("Ok"), DONE)];
+    serve();
+    useSettingsStore.getState().revokeAiConsent();
+    await expect(collect(CLOUD, [user("hi")])).rejects.toMatchObject({ reason: "noConsent" });
+    await expect(requestChatTitle(ollamaClient(), CLOUD, [user("x")])).rejects.toMatchObject({ reason: "noConsent" });
+    expect(calls).toEqual([]);
+    expect(await collect(LOCAL, [user("hi")])).toBe("Ok");
+    restore();
+  });
+});
+
 describe("dropOldestTurns", () => {
   it("keeps the tool results of the question being answered", () => {
     const last: WireChatMessage[] = [user("2"), assistant(""), { role: "tool", content: "r", tool_name: "web_search" }];

@@ -6,6 +6,7 @@ import { OLLAMA_ROUTES } from "@/lib/api/config";
 import type { WireChatMessage } from "@/modules/chat/api/chat";
 import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
 import { endTitle, startTitle } from "@/modules/chat/lib/runningTitles";
+import { assertCloudAllowed } from "@/lib/ollama/cloudAccess";
 import { isOllamaLocalModelName } from "@/lib/ollama/modelNames";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 
@@ -70,6 +71,7 @@ export async function requestChatTitle(
       endTitle(controller);
     }
   }
+  assertCloudAllowed();
   // No `think` flag and no tools: the server applies the model's default, and the reasoning stays out of `content`.
   const body = await client.json<ChatCompletionResponse>(OLLAMA_ROUTES.chat, {
     method: "POST",
