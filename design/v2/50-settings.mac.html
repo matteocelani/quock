@@ -4,6 +4,22 @@
     <title>Settings</title>
   </head>
   <body>
+    <!-- Everything that is not about a model's host, memory or privacy. Pop-ups where there is a list, a switch where there is a yes or no, and no Save: a change applies at once. Each footer belongs to its own group, so no one has to guess which row it explains. -->
+    <section class="screen q qm" id="Mac · Settings window · General" style="width: 680px; height: 470px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="General" style="left: 60px; top: 50px">
+        <kit-mac-group>
+          <kit-mac-setting label="Appearance" popup="System"></kit-mac-setting>
+          <kit-mac-setting label="Text size" popup="Default"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group footer="Used for new chats. Open chats keep their model.">
+          <kit-mac-setting label="Default model" popup="qwen3:4b"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group footer="Get notified when a reply finishes while Quock is in the background.">
+          <kit-mac-setting label="Answer notifications" switch="on"></kit-mac-setting>
+        </kit-mac-group>
+      </kit-mac-settings>
+    </section>
     <!-- Ollama running and signed in. The pane reports: what this Mac's Ollama is, where it answers, and which account it uses, which the Ollama app and its command share. Plan is text only, with no link. Cloud is read only, because only Ollama can change it. No button stands beside Running, since there is nothing to do. -->
     <section class="screen q qm" id="Mac · Settings window · Ollama" style="width: 680px; height: 690px">
       <div class="qm-desktop" id="Ground"></div>
@@ -22,6 +38,117 @@
           <kit-mac-setting label="" buttons="Sign Out…"></kit-mac-setting>
         </kit-mac-group>
         <span class="text-subhead text-label-secondary" id="Disclaimer" style="padding: 0 12px">Quock isn't affiliated with or endorsed by Ollama, Inc.</span>
+      </kit-mac-settings>
+    </section>
+    <!-- Ollama installed but closed. The rows stay where they are, so the pane does not jump when it answers: what only Ollama knows reads as a dash, the address can still be changed, and the one button that helps stands beside the status. The account is unknown too, because Ollama holds it; no second button repeats the first. -->
+    <section class="screen q qm" id="Mac · Settings window · Ollama, not running" style="width: 680px; height: 546px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="Ollama" style="left: 60px; top: 50px">
+        <kit-mac-group label="On this Mac">
+          <kit-mac-setting label="Status" value="Not running" dot="off" buttons="Open Ollama"></kit-mac-setting>
+          <kit-mac-setting label="Version" value="—"></kit-mac-setting>
+          <kit-mac-setting label="Address" value="127.0.0.1:11434" buttons="Change…"></kit-mac-setting>
+          <kit-mac-setting label="Models" value="—" buttons="Manage…"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group label="Account" footer="This is Ollama's account on this Mac. The Ollama app and the ollama command use it too.">
+          <kit-mac-setting label="Couldn't check your account"></kit-mac-setting>
+        </kit-mac-group>
+        <span class="text-subhead text-label-secondary" id="Disclaimer" style="padding: 0 12px">Quock isn't affiliated with or endorsed by Ollama, Inc.</span>
+      </kit-mac-settings>
+    </section>
+    <!-- The direct connection, chosen on a Mac without Ollama: one group, no status, version or address, because nothing runs here. Use Ollama on This Mac… shows only once Ollama is found; switching is never silent, since it changes the account. -->
+    <section class="screen q qm" id="Mac · Settings window · Ollama Cloud only" style="width: 680px; height: 444px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="Ollama" style="left: 60px; top: 50px">
+        <kit-mac-group label="Connected to Ollama Cloud directly">
+          <kit-mac-setting label="Name" value="Alex"></kit-mac-setting>
+          <kit-mac-setting label="Email" value="alex@example.com"></kit-mac-setting>
+          <kit-mac-setting label="Plan" value="Free"></kit-mac-setting>
+          <kit-mac-setting label="" buttons="Use Ollama on This Mac…|Sign Out…"></kit-mac-setting>
+        </kit-mac-group>
+        <span class="text-subhead text-label-secondary" id="Disclaimer" style="padding: 0 12px">Quock isn't affiliated with or endorsed by Ollama, Inc.</span>
+      </kit-mac-settings>
+    </section>
+    <!-- The facts are a list of this pane, edited in place as in any Mac list: double-click or Return opens the title as a field, here the third one. Plus and minus work on the list and sit under it on the left; the count and Forget All… are on the right. Turning Memory off leaves the list as it is. -->
+    <section class="screen q qm" id="Mac · Settings window · Memory" style="width: 680px; height: 600px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="Memory" style="left: 60px; top: 50px">
+        <kit-mac-group footer="Quock remembers a few lasting facts you share and adds them to each message, so replies fit you. With a cloud model they are sent to Ollama Cloud. Turning Memory off keeps the facts below.">
+          <kit-mac-setting label="Memory" switch="on"></kit-mac-setting>
+        </kit-mac-group>
+        <div id="Facts" style="gap: 8px">
+          <div class="qm-list" id="List" style="padding-right: 14px">
+            <div class="qm-list-row" id="Fact"><span>Prefers to be called Alex</span></div>
+            <div class="qm-list-row" id="Fact"><span>Works as a product designer</span></div>
+            <div class="qm-list-row" id="Fact · editing" style="padding: 0 3px">
+              <div class="qm-field" id="Field" style="height: 22px; padding: 0 4px; border-radius: 5px; background: var(--color-mac-composer)">
+                <div class="qm-focus" style="border-radius: 8px"></div>
+                <div><span style="white-space: nowrap">Prefers short answers, with bullets</span><div class="qm-caret" id="Caret" style="right: -2px; top: 0; height: 16px"></div></div>
+              </div>
+            </div>
+            <div class="qm-list-row" id="Fact"><span>Is learning Rust on weekends</span></div>
+            <div class="qm-list-row" id="Fact"><span>Uses Figma and VS Code every day</span></div>
+            <div class="qm-list-row" id="Fact"><span>Cooks for two, without peanuts</span></div>
+            <div class="qm-list-row" id="Fact"><span>Is planning a trip to Kyoto in April</span></div>
+            <div class="qm-list-row" id="Fact"><span>Rides a steel touring bike</span></div>
+            <div class="qm-list-thumb" id="Scroller" style="height: 136px"></div>
+          </div>
+          <div class="flex-row items-center" id="List bar" style="gap: 2px; height: 24px">
+            <div class="qm-action" id="Add a fact"><i data-lucide="plus" data-size="15" data-stroke="2"></i></div>
+            <div class="qm-action" id="Forget the selected fact"><i data-lucide="minus" data-size="15" data-stroke="2"></i></div>
+            <div class="flex-1"></div>
+            <span class="text-subhead text-label-secondary" style="margin-right: 10px; white-space: nowrap">12 of 50</span>
+            <kit-mac-button label="Forget All…"></kit-mac-button>
+          </div>
+        </div>
+      </kit-mac-settings>
+    </section>
+    <!-- The instruction sent in front of selected text, edited where it is read: no second page. Deep Dive has words of its own, so Restore Default is live; Search the Web still has the shipped ones, so it is dimmed. Saved when the field loses focus. -->
+    <section class="screen q qm" id="Mac · Settings window · Text Actions" style="width: 680px; height: 592px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="Text Actions" style="left: 60px; top: 50px">
+        <span class="text-callout text-label-secondary" id="Intro" style="padding: 0 12px">Select text in a reply, then right-click. Quock sends this instruction with the text you selected.</span>
+        <div id="Deep Dive">
+          <span class="qm-group-label">Deep Dive</span>
+          <div class="qm-textview" id="Text view"><span>Go deeper on this: walk me through the reasoning, give two examples, then list the caveats:</span></div>
+          <div class="flex-row" id="Buttons" style="justify-content: flex-end; margin-top: 8px"><kit-mac-button label="Restore Default"></kit-mac-button></div>
+        </div>
+        <div id="Search the Web">
+          <span class="qm-group-label">Search the Web</span>
+          <div class="qm-textview" id="Text view"><span>Search the web and summarize the current, sourced facts on this:</span></div>
+          <div class="flex-row" id="Buttons" style="justify-content: flex-end; margin-top: 8px"><kit-mac-button label="-Restore Default"></kit-mac-button></div>
+        </div>
+      </kit-mac-settings>
+    </section>
+    <!-- The whole answer to where the words go, on one page: the consent and its date, what leaves the Mac and when, what stays. Messages to a model on this Mac never leave it, so the second label says it holds only with a cloud model or web search. What erases is last, and both buttons ask first. -->
+    <section class="screen q qm" id="Mac · Settings window · Privacy" style="width: 680px; height: 846px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="Privacy" style="left: 60px; top: 50px">
+        <kit-mac-group footer="Cloud models stop; your chats stay. Models on this Mac keep working.">
+          <kit-mac-setting label="AI data sharing" value="On since March 14, 2026" buttons="Stop Sharing…"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group label="Sent to Ollama Cloud, only with a cloud model or web search">
+          <kit-mac-setting label="Your messages"></kit-mac-setting>
+          <kit-mac-setting label="Attachments"></kit-mac-setting>
+          <kit-mac-setting label="Remembered facts" value="When Memory is on"></kit-mac-setting>
+          <kit-mac-setting label="Web searches" value="When Search is on"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group label="Stored" footer="Chat history is also in your Time Machine backup, if you use one.">
+          <kit-mac-setting label="Chat history" value="On this Mac"></kit-mac-setting>
+          <kit-mac-setting label="Quock servers" value="None"></kit-mac-setting>
+          <kit-mac-setting label="Analytics" value="None"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group footer="How long Ollama Cloud keeps what you send, and whether it's used for training, is up to Ollama.">
+          <div class="qm-setting" id="Ollama's privacy policy">
+            <span>Ollama's privacy policy</span>
+            <div class="flex-1"></div>
+            <div style="color: var(--q-label-2); margin-right: -3px"><i data-lucide="arrow-up-right" data-size="15" data-stroke="2"></i></div>
+          </div>
+        </kit-mac-group>
+        <kit-mac-group>
+          <kit-mac-setting label="Clear chats" value="48 MB" buttons="Clear…"></kit-mac-setting>
+          <kit-mac-setting label="" buttons="!Delete All Data…"></kit-mac-setting>
+        </kit-mac-group>
       </kit-mac-settings>
     </section>
   </body>
