@@ -18,6 +18,28 @@
   --qm-glass: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12);
   /* The composer and the bear's tile: their rim is a border, so only the shadow is here. */
   --qm-card: 0 2px 10px rgba(0, 0, 0, 0.06);
+  /* What macOS paints itself, measured on the running app in sRGB. No token of the app holds these, so build.cjs swaps each
+     for its Dark twin (MAC_SYSTEM). The window controls are the same in both. */
+  --qm-panel: #fafafa;
+  --qm-panel-rim: #fefefe;
+  --qm-tool: #fdfdfd;
+  --qm-tool-rim: #fefeff;
+  --qm-tool-open: #e4e4e4;
+  --qm-tool-ink: #4d4d4d;
+  --qm-tool-quiet: #bdbdbd;
+  --qm-menu: #f9f9f9;
+  --qm-menu-rim: #fffeff;
+  --qm-menu-ink: #262626;
+  --qm-menu-quiet: #b9b9b9;
+  --qm-menu-rule: #e1e1e1;
+  --qm-panel-shadow: 0 6px 40px rgba(0, 0, 0, 0.09);
+  --qm-tool-shadow: 0 8px 40px rgba(0, 0, 0, 0.075);
+  --qm-close: #ff5c60;
+  --qm-close-rim: #fc1827;
+  --qm-minimize: #fac800;
+  --qm-minimize-rim: #e5a900;
+  --qm-zoom: #35c759;
+  --qm-zoom-rim: #1fa83c;
 }
 
 /* A line half a point high. The importer has no half points, so it is 1 here and build.cjs halves it, as it does the 1px
@@ -62,7 +84,7 @@
 }
 .qm-lights {
   position: absolute;
-  left: 20px;
+  left: 19px;
   top: 19px;
   flex-direction: row;
   gap: 9px;
@@ -94,10 +116,10 @@
   background: var(--color-gray5);
 }
 
-/* ── Toolbar: 52 high, native. The title sits 20 from the content's edge; the glass is concentric with the corner. */
+/* ── Toolbar: 52 high, native. The title sits 12 from the content's edge; the glass is concentric with the corner. */
 .qm-title {
   position: absolute;
-  left: 20px;
+  left: 12px;
   top: 16px;
   max-width: 560px;
   font-size: 15px;
@@ -105,11 +127,15 @@
   font-weight: 600;
   letter-spacing: -0.23px;
   white-space: nowrap;
-  color: var(--q-label);
+  color: var(--qm-tool-ink);
   z-index: 40;
 }
-.qm-content-full .qm-title {
-  left: 138px;
+.qm-content-full .qm-title-hidden {
+  left: 164px;
+}
+/* A sidebar over the page keeps the title beside it. */
+.qm-content-full .qm-title-over {
+  left: 268px;
 }
 /* No sidebar button here: the title follows the window controls. */
 .qm-window-models .qm-title {
@@ -129,35 +155,40 @@
   height: 36px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-tool);
+  border: 1px solid var(--qm-tool-rim);
   overflow: hidden;
-  box-shadow: var(--qm-glass);
-  color: var(--q-label);
+  box-shadow: var(--qm-tool-shadow);
+  color: var(--qm-tool-ink);
 }
 .qm-tool {
-  width: 36px;
-  height: 28px;
-  border-radius: 999px;
+  width: 34px;
+  height: 36px;
   align-items: center;
   justify-content: center;
-  color: var(--q-label);
+  color: var(--qm-tool-ink);
+}
+/* Share and New Chat: 81 wide, each glyph nearer its own end. */
+.qm-glass-pair {
+  width: 81px;
+  padding: 0;
+  justify-content: space-between;
 }
 .qm-glass-round {
   width: 36px;
   padding: 0;
   justify-content: center;
 }
-.qm-tool-off {
-  color: var(--q-label-3);
+/* The letter's disc takes two points more than a glyph. */
+.qm-glass-letter {
+  width: 38px;
 }
-/* Profile: the letter in its disc, in a round hit area that is filled while the menu is open. */
-.qm-profile-hit {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  align-items: center;
-  justify-content: center;
-  color: var(--q-label);
+/* While its menu shows, the whole glass is filled. */
+.qm-glass-open {
+  background: var(--qm-tool-open);
+}
+.qm-tool-off {
+  color: var(--qm-tool-quiet);
 }
 .qm-profile {
   width: 22px;
@@ -166,6 +197,7 @@
   align-items: center;
   justify-content: center;
   background: var(--q-fill-2);
+  color: var(--qm-menu-ink);
   font-size: 11px;
   line-height: 14px;
   font-weight: 600;
@@ -173,13 +205,21 @@
 }
 .qm-toggle-sidebar {
   position: absolute;
+  left: 202px;
+  top: 4px;
   width: 32px;
   height: 28px;
-  border-radius: 8px;
   align-items: center;
   justify-content: center;
-  color: var(--q-label-2);
+  color: var(--qm-tool-ink);
   z-index: 48;
+}
+.qm-toggle-sidebar.qm-glass {
+  left: 104px;
+  top: 8px;
+  width: 40px;
+  height: 36px;
+  padding: 0;
 }
 .qm-seg {
   flex-direction: row;
@@ -220,13 +260,20 @@
   bottom: 8px;
   width: 240px;
   border-radius: 18px;
-  background: var(--color-mac-sidebar);
+  background: var(--qm-panel);
   overflow: hidden;
-  box-shadow: 0 0 0 0.5px #ebebeb, 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--qm-panel-shadow);
   z-index: 45;
 }
+.qm-sidebar-rim {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--qm-panel-rim);
+  border-radius: 18px;
+}
+/* Over the page the app draws it, opaque. */
 .qm-sidebar-over {
-  overflow: hidden;
+  background: var(--color-mac-sidebar);
   box-shadow: var(--qm-float);
 }
 .qm-search {
@@ -796,12 +843,13 @@
 /* ── Native menus, popovers, alerts, sheets, tooltips and the toast. */
 .qm-menu {
   position: absolute;
-  padding: 5px;
+  padding: 4px;
   border-radius: 13px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-menu);
+  border: 1px solid var(--qm-menu-rim);
   overflow: hidden;
-  box-shadow: var(--qm-float);
-  color: var(--q-label);
+  box-shadow: 0 8px 48px rgba(0, 0, 0, 0.25);
+  color: var(--qm-menu-ink);
   z-index: 70;
 }
 .qm-menu-title {
@@ -816,26 +864,26 @@
   flex-direction: row;
   align-items: center;
   min-height: 24px;
-  padding: 0 10px 0 6px;
+  padding: 0 11px 0 6px;
   border-radius: 8px;
   white-space: nowrap;
-  color: var(--q-label);
+  color: var(--qm-menu-ink);
 }
 .qm-menu-item-tall {
-  height: 38px;
+  height: 36px;
+}
+.qm-menu-key {
+  width: 8px;
+  margin-left: 2px;
 }
 .qm-menu-check {
   width: 21px;
   align-items: flex-start;
 }
-.qm-menu-icon {
-  width: 22px;
-  align-items: flex-start;
-}
 .qm-menu-rule {
   height: 1px;
-  margin: 5px 10px;
-  background: var(--q-sep);
+  margin: 5px 11px;
+  background: var(--qm-menu-rule);
 }
 .qm-popover {
   position: absolute;
@@ -931,11 +979,12 @@
   gap: 7px;
   height: 32px;
   max-width: 480px;
-  padding: 0 14px 0 11px;
+  padding: 0 13px 0 10px;
   border-radius: 999px;
   background: var(--color-component-glass-orb-tint-thick);
+  border: 1px solid var(--qm-tool-rim);
   overflow: hidden;
-  box-shadow: var(--qm-glass);
+  box-shadow: var(--qm-tool-shadow);
   white-space: nowrap;
 }
 

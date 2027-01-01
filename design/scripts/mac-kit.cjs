@@ -9,6 +9,14 @@ const text = (content, className = "", style = "") =>
 const list = (value) => (value ? value.split("|") : []);
 // A line between rows: a layer of this name, 1 high here, that build.cjs makes half a point high.
 const hairline = (edge) => `<div class="qm-hairline" id="Hairline" style="${edge}: 0"></div>`;
+// The toolbar's glyphs as the system draws them (Share, New Chat, the sidebar, the account), which lucide draws otherwise.
+const SYSTEM_GLYPHS = {
+  share: `<path d="M9.1 8.6 H8 A2.4 2.4 0 0 0 5.6 11 V17.5 A2.4 2.4 0 0 0 8 19.9 H16.5 A2.4 2.4 0 0 0 18.9 17.5 V11 A2.4 2.4 0 0 0 16.5 8.6 H15.4 M12.25 14 V3.2 M9.3 6.1 L12.25 3.1 L15.2 6.1"/>`,
+  compose: `<path d="M14.6 5.6 H7.9 A2.8 2.8 0 0 0 5.1 8.4 V16.1 A2.8 2.8 0 0 0 7.9 18.9 H15.6 A2.8 2.8 0 0 0 18.4 16.1 V9.2 M10.6 13.4 L18.4 5.6 M20 4.1 L20.1 4"/>`,
+  sidebar: `<path d="M5.9 4.6 H18.6 A2.8 2.8 0 0 1 21.4 7.4 V16.1 A2.8 2.8 0 0 1 18.6 18.9 H5.9 A2.8 2.8 0 0 1 3.1 16.1 V7.4 A2.8 2.8 0 0 1 5.9 4.6 M9.6 4.6 V18.9"/><path d="M5.2 7.7 H7.6 M5.2 10 H7.6 M5.2 12.3 H7.6" stroke-width="1"/>`,
+  account: `<circle cx="11.75" cy="11.75" r="7.6"/><circle cx="11.75" cy="9.6" r="2.7" fill="currentColor" stroke="none"/><path d="M6.6 16.6 C7.4 14.6 9.4 13.5 11.75 13.5 C14.1 13.5 16.1 14.6 16.9 16.6 C15.6 18.1 13.8 18.9 11.75 18.9 C9.7 18.9 7.9 18.1 6.6 16.6 Z" fill="currentColor" stroke="none"/>`,
+};
+const systemGlyph = (name) => `<svg id="icon/${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${SYSTEM_GLYPHS[name]}</svg>`;
 const GROW = `<div class="flex-1"></div>`;
 // The importer has no colour-mix, so a 12% accent wash is a layer of its own.
 const WASH = `<div id="Accent wash" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div>`;
@@ -56,12 +64,13 @@ const buttons = (value, size) => list(value).map((label) => button(label, size))
 
 function lights(isCloseOnly, isBehind) {
   const light = (id, color, isOff) =>
-    tag(`qm-light${isOff ? " qm-light-off" : ""}`, id, "", isOff ? "" : `background: var(--color-${color})`);
+    tag(`qm-light${isOff ? " qm-light-off" : ""}`, id, "", isOff ? "" : `background: var(--qm-${color}); border-color: var(--qm-${color}-rim)`);
   return tag("qm-lights", "Window controls",
-    light("Close", "red", isBehind) + light("Minimize", "yellow", isCloseOnly) + light("Zoom", "green", isCloseOnly));
+    light("Close", "close", isBehind) + light("Minimize", "minimize", isCloseOnly) + light("Zoom", "zoom", isCloseOnly));
 }
 
-const sidebarToggle = (left, top) => tag("qm-toggle-sidebar", "Show or hide sidebar", icon("panel-left", 17, 1.9), `left: ${left}px; top: ${top}px`);
+// On the sidebar's panel the button is bare; with the sidebar hidden it stands in a glass of its own.
+const sidebarToggle = (isHidden) => tag(`qm-toggle-sidebar${isHidden ? " qm-glass" : ""}`, "Show or hide sidebar", systemGlyph("sidebar"));
 
 function row({ title, snippet, state = "" }) {
   const states = new Set(state.split(" ").filter(Boolean));
@@ -101,25 +110,27 @@ function sidebar(a, content) {
   const stateOf = (title) =>
     [["focused", "focus"], ["selected", "selected"], ["hover", "hover"], ["unread", "unread"], ["answering", "answering"], ["target", "target"], ["rename", "rename"]]
       .filter(([, key]) => named(key, title)).map(([state]) => state).join(" ");
-  // A chat that is not in the list joins it as the newest of today.
-  const withNewest = (label, titles) => (label === "Today" ? [...list(a.newest), ...titles] : titles);
+  // Today starts with a chat that is not in the list, then with the ones being answered.
+  const withNewest = (label, titles) =>
+    label === "Today" ? [...list(a.newest), ...titles.filter((title) => named("answering", title)), ...titles.filter((title) => !named("answering", title))] : titles;
   const chats = (a.chats === "store" ? STORE_CHATS : CHATS).map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
   const field = a.query === undefined
     ? text("Search", "flex-1")
     : `<span class="text-foreground" style="white-space: nowrap">${a.query}</span><div class="qm-caret" style="position: relative; top: 0; height: 15px; margin-left: -5px"></div>${GROW}<div>${icon("circle-x", 13)}</div><div class="qm-focus"></div>`;
   return tag(`qm-sidebar${a.over === "true" ? " qm-sidebar-over" : ""}`, "Sidebar",
-    sidebarToggle(198, 4) +
+    sidebarToggle(false) +
     tag("qm-search", "Search", `<div>${icon("search", 13, 2.2)}</div>${field}`) +
     tag("flex-1", "Chats", content.trim() || chats, `overflow: hidden; margin-bottom: ${a.over === "true" ? 0 : 8}px`) +
-    (a.status ? tag("qm-sidebar-foot", "Foot", hairline("top") + status({ text: a.status, action: a.action, spinner: a.spinner })) : ""));
+    (a.status ? tag("qm-sidebar-foot", "Foot", hairline("top") + status({ text: a.status, action: a.action, spinner: a.spinner })) : "") +
+    (a.over === "true" ? "" : `<div class="qm-sidebar-rim" id="Rim"></div>`));
 }
 
 // The account, in a glass circle of its own: the first letter of its name, or a person when nobody is signed in.
 function profile(value = "") {
   const states = new Set(value.split(" ").filter(Boolean));
-  const face = states.has("signed-out") ? icon("circle-user", 20, 1.7) : tag("qm-profile", "Letter", "<span>A</span>");
-  return tag("qm-glass qm-glass-round", `Profile${states.has("signed-out") ? " · signed out" : ""}${states.has("open") ? " · menu open" : ""}`,
-    tag(`qm-profile-hit${states.has("open") ? " qm-selected" : ""}`, "", face));
+  const face = states.has("signed-out") ? systemGlyph("account") : tag("qm-profile", "Letter", "<span>A</span>");
+  return tag(`qm-glass qm-glass-round${states.has("signed-out") ? "" : " qm-glass-letter"}${states.has("open") ? " qm-glass-open" : ""}`,
+    `Profile${states.has("signed-out") ? " · signed out" : ""}${states.has("open") ? " · menu open" : ""}`, face);
 }
 
 // The chat window's toolbar, the same in every state; `actions="models"` is the Models window's.
@@ -130,13 +141,13 @@ function toolbar(a) {
   const tools = isModels
     ? tag("qm-seg", "Models shown", segment("On This Mac", a.tab !== "cloud") + segment("Ollama Cloud", a.tab === "cloud")) +
       tag(`qm-glass qm-glass-round${a.add === "off" ? " qm-tool-off" : ""}`, `Add model${a.add === "off" ? " · disabled" : ""}`, icon("plus", 18, 1.9))
-    : tag("qm-glass", "Share · New chat",
-      tag(`qm-tool${a.share === "off" ? " qm-tool-off" : ""}`, `Share${a.share === "off" ? " · disabled" : ""}`, icon("share", 17, 1.9)) +
-      tag("qm-tool", "New chat", icon("square-pen", 17, 1.9))) +
+    : tag("qm-glass qm-glass-pair", "Share · New chat",
+      tag(`qm-tool${a.share === "off" ? " qm-tool-off" : ""}`, `Share${a.share === "off" ? " · disabled" : ""}`, systemGlyph("share")) +
+      tag("qm-tool", "New chat", systemGlyph("compose"))) +
       profile(a.profile);
   return (isModels ? "" : `<div class="qm-edge-top" id="Top edge"></div>`) +
-    (isHidden ? sidebarToggle(96, 12) : "") +
-    text(a.title, "qm-title") +
+    (isHidden ? sidebarToggle(true) : "") +
+    text(a.title, `qm-title${isHidden ? " qm-title-hidden" : a.sidebar === "over" ? " qm-title-over" : ""}`) +
     tag("qm-tools", "Toolbar", tools);
 }
 
@@ -173,7 +184,7 @@ function composer(a, content) {
   const where = WHERE[a.where ?? "mac"];
   const hasCaret = a.caret !== "off";
   const lines = list(a.text);
-  const caret = hasCaret ? `<div class="qm-caret" id="Caret" style="${lines.length ? "right: -2px" : "left: -2.5px"}"></div>` : "";
+  const caret = hasCaret ? `<div class="qm-caret" id="Caret" style="${lines.length ? "right: -2px" : "left: 0"}"></div>` : "";
   const words = a.drop === "true"
     ? tag("flex-row items-center", "Drop to attach", `<div>${icon("paperclip", 15, 2)}</div>${text("Drop to attach", "font-medium")}`, "gap: 6px; color: var(--q-accent)")
     : lines.length
@@ -233,20 +244,23 @@ function actions(a) {
     pager + names.map(([name, glyph]) => tag(`qm-action${a.hover === name ? " qm-hover" : ""}`, name, icon(glyph, 14, 1.9))).join(""));
 }
 
-// Inter draws Control as a small caret, so that sign is an icon.
-const keys = (value, style) => value.startsWith("⌃")
-  ? tag("flex-row items-center", "Keys", `<div>${icon("chevron-up", 11, 2.2)}</div>${text(value.slice(1))}`, style)
-  : text(value, "", style);
+// Keys stand in two columns, the modifiers and the key. Inter draws Control as a small caret, so that sign is an icon.
+const keys = (value, style) => {
+  const signs = [...value];
+  const key = signs.pop();
+  const isControl = signs[0] === "⌃";
+  return tag("flex-row items-center", "Keys",
+    (isControl ? `<div>${icon("chevron-up", 11, 2.2)}</div>` : "") + text(signs.slice(isControl ? 1 : 0).join("")) + tag("qm-menu-key", "", text(key)), style);
+};
 
 function menuItem(a) {
-  const [isOn, isOff, isDanger] = ["on", "off", "danger"].map((state) => a.state === state);
-  const quiet = isOn ? "inherit" : isOff ? "var(--q-label-3)" : "var(--q-label-2)";
-  const ink = isOn ? "var(--q-on-accent)" : isOff ? "var(--q-label-3)" : isDanger ? "var(--q-danger)" : "";
+  const [isOn, isOff] = ["on", "off"].map((state) => a.state === state);
+  const quiet = isOn ? "inherit" : isOff ? "var(--qm-menu-quiet)" : "var(--q-label-2)";
+  const ink = isOn ? "var(--q-on-accent)" : isOff ? "var(--qm-menu-quiet)" : "";
   return tag(`qm-menu-item${a.sub ? " qm-menu-item-tall" : ""}`, a.label,
-    (a.column === "none" ? `<div style="width: 4px"></div>` : tag("qm-menu-check", "", a.check === "true" ? icon("check", 13, 2.6) : "", "padding-left: 3px")) +
-    (a.icon ? tag("qm-menu-icon", "", icon(a.icon, 14)) : "") +
+    (a.column === "none" ? `<div style="width: 5px"></div>` : tag("qm-menu-check", "", a.check === "true" ? icon("check", 13, 2.6) : "", "padding-left: 3px")) +
     tag("flex-1", "", text(a.label) + (a.sub ? text(a.sub, "text-subhead", `color: ${quiet}`) : ""), "gap: 1px") +
-    (a.key ? keys(a.key, `margin-left: 24px; color: ${quiet}`) : "") +
+    (a.key ? keys(a.key, `margin-left: 24px; color: ${isOn ? quiet : "var(--qm-menu-quiet)"}`) : "") +
     (a.submenu === "true" ? `<div style="margin-left: 16px; color: ${quiet}">${icon("chevron-right", 12, 2.4)}</div>` : ""),
     [isOn && "background: var(--q-accent)", a.state === "open" && "background: var(--color-mac-selection)", ink && `color: ${ink}`].filter(Boolean).join("; "));
 }
@@ -408,8 +422,8 @@ const TAGS = {
   step: ["title time state last", step],
   menu: ["style", (a, content) => tag("qm-menu", "Menu", content, a.style)],
   "menu-title": ["label", (a) => text(a.label, "qm-menu-title")],
-  "menu-item": ["label sub key icon check submenu state column", menuItem],
-  "menu-rule": ["", () => `<div class="qm-menu-rule" id="Hairline"></div>`],
+  "menu-item": ["label sub key check submenu state column", menuItem],
+  "menu-rule": ["", () => `<div class="qm-menu-rule" id="Rule"></div>`],
   menubar: ["open app", menubar],
   alert: ["title message buttons stack style", alert],
   sheet: ["style", (a, content) => tag("qm-sheet", "Sheet", content, a.style)],
