@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { MacPopupButton } from "@/components/mac/MacPopupButton";
 import { MacSwitch } from "@/components/mac/MacSwitch";
 import { useMacModelMenu } from "@/components/mac/useMacModelMenu";
-import { useOpenLink } from "@/components/mac/useOpenLink";
+import { useOpenSystemSettings } from "@/components/mac/useOpenSystemSettings";
 import { SettingsGroup, SettingsRow } from "@/components/mac/settings/SettingsForm";
 import type { MacMenuItem } from "@/lib/mac/types";
 import { isAnswerNotificationSupported } from "@/lib/notifications/answerNotification";
@@ -29,7 +29,7 @@ export function GeneralPane(): React.ReactElement {
   const { model, setModel } = useSelectedModel();
   const selectedName = model?.name ?? null;
   const models = useMacModelMenu({ selectedName, onSelect: setModel, isManageShown: false });
-  const openLink = useOpenLink();
+  const openSystemSettings = useOpenSystemSettings();
   const notifications = useAnswerNotificationSetting();
   const appearances = useMemo<MacMenuItem[]>(
     () => APPEARANCE_ORDER.map((mode) => ({ id: mode, title: APPEARANCES[mode], isChecked: mode === themeMode })),
@@ -85,7 +85,7 @@ export function GeneralPane(): React.ReactElement {
           {...(notifications.isDenied
             ? {
                 footer: "Notifications are off for Quock in System Settings.",
-                footerAction: { label: "Open", onPress: () => openLink(NOTIFICATION_SETTINGS) },
+                footerAction: { label: "Open", onPress: () => openSystemSettings(NOTIFICATION_SETTINGS) },
               }
             : { footer: "Get notified when a reply finishes while Quock is in the background." })}
         >

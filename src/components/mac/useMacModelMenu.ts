@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { macModelMenu, readMacModelItem, type MacModelAction } from "@/components/mac/modelMenu";
 import { askAboutOtherAccount } from "@/components/mac/onboarding/MacAccountQuestions";
-import { useOpenLink } from "@/components/mac/useOpenLink";
+import { useOpenSystemSettings } from "@/components/mac/useOpenSystemSettings";
 import { macShell } from "@/lib/mac/macShell";
 import type { MacMenuItem } from "@/lib/mac/types";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
@@ -67,7 +67,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
       isManageShown,
     });
   }, [apple, canOpen, cloudHold, installed, isError, isManageShown, loaded, models, selectedName, status]);
-  const openLink = useOpenLink();
+  const openSystemSettings = useOpenSystemSettings();
   const runAction = useCallback(
     (action: MacModelAction): void => {
       const run: Record<MacModelAction, () => void> = {
@@ -98,11 +98,11 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
           void askMacConsent();
         },
         manageModels: () => router.replace("/c/models"),
-        appleSettings: () => openLink(APPLE_SETTINGS),
+        appleSettings: () => openSystemSettings(APPLE_SETTINGS),
       };
       run[action]();
     },
-    [openLink, router, signIn, status],
+    [openSystemSettings, router, signIn, status],
   );
   const onItemPress = useCallback(
     (id: string): void => {

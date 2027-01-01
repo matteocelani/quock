@@ -3,7 +3,7 @@ import { Linking } from "react-native";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 
-// A page in the person's own browser, or a pane of System Settings.
+// A page in the person's own browser.
 export function useOpenLink(): (url: string) => void {
   const toast = useToast();
   return React.useCallback(

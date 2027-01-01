@@ -82,6 +82,11 @@ export function notificationsDeniedToast(): ToastOptions {
   };
 }
 
+// The Mac's own settings, which have no link worth copying.
+export function systemSettingsFailedToast(): ToastOptions {
+  return { title: "Couldn't open System Settings.", description: "Open it from the Apple menu.", tone: "error" };
+}
+
 // A link that would not open: the way out is to copy it and use Safari.
 export function linkFailedToast(url: string): ToastOptions {
   return {
