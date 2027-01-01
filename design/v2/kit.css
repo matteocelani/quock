@@ -301,6 +301,9 @@ p span {
   letter-spacing: -0.5px;
 }
 /* A 14-inch MacBook Pro's desktop, with a wallpaper of our own. */
+.store-desktop .qm-menubar {
+  height: 32px;
+}
 .store-desktop {
   width: 1512px;
   height: 982px;

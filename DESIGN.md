@@ -10,7 +10,7 @@ file holds the decisions and the maps. Code rules stay in [AGENTS.md](./AGENTS.m
 | Implement screens | `/design-implement <area>` → [.agent/commands/design-implement.md](./.agent/commands/design-implement.md) |
 | Edit or build the design file | [design/README.md](./design/README.md) |
 
-**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. iPad and Duo follow on `feat/ipad-duo`. The model recommendations file and Mac are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
+**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. iPad and Duo follow on `feat/ipad-duo`. The model recommendations file and the Mac (its own design, `*.mac.html`) are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
 (AGENTS.md §When the docs and the code disagree).
 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
@@ -26,9 +26,8 @@ beats a custom one. Restraint over decoration.
   Dark (0.2 in Light).
 
 **Structure**
-- Header: Chats orb · model pill · [More | New chat]; on a new chat until its first message is sent (a draft or attachment included), a profile orb in place of the capsule, on every layout, tiled sidebar included. Settings opens from the profile row in the drawer or sidebar, or from that orb
-  (Mac: also Quock › Settings… ⌘,).
-- Messages: reading column 672 max, user bubble 300 max on iPhone (every frame draws it), 480 on regular width (Mac 370). Margins 16 compact, 20 regular.
+- Header: Chats orb · model pill · [More | New chat]; on a new chat until its first message is sent (a draft or attachment included), a profile orb in place of the capsule, on every layout, tiled sidebar included. Settings opens from the profile row in the drawer or sidebar, or from that orb.
+- Messages: reading column 672 max, user bubble 300 max on iPhone (every frame draws it), 480 on regular width. Margins 16 compact, 20 regular.
 - Actions under messages are **icons only**. Reply: Copy · Retry · Branch · Share, with a versions pager. User: Copy ·
   Edit. An icon means tap; information is plain text; a disabled icon is at 28% opacity.
 - Native text selection (no custom select mode): `modules/native-text/` draws replies in a UITextView so iOS owns
@@ -65,10 +64,10 @@ beats a custom one. Restraint over decoration.
 | iPad mini | 744 × 1133 (new mini 756 × 1158) | Portrait: sidebar over the content. Landscape: sidebar tiled. |
 | iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
 | iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
-| Mac | 1280 × 800 window | Sidebar tiled, menu bar, toolbar holds only New chat. Model sheet 480 × 560. |
+| Mac | 1280 × 800 drawn; opens at 1080 × 760, min 520 × 440 | A design of its own at Mac idiom: floating sidebar 240, column 640, 52 toolbar, system menus and alerts, body 13 and replies 14. |
 
 Safe areas, measured in the iOS 27.2 simulator: Duo bottom 34, fold 455.5 to 495.5 (its 20 margins included, only while
-half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac title bar 52.
+half open); iPad top 32, bottom 20. Still placeholders: keyboard heights.
 
 - iPad 13" landscape, Duo closed and Duo open landscape draw every iPhone screen, taken from the iPhone frame itself; a
   state not drawn elsewhere inherits it. No pose may hold a control that the others lack.
@@ -81,6 +80,10 @@ half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac ti
 - The sidebar tiles only in a window wider than tall that leaves the page at least 390; otherwise it lies over the page.
 - Duo folded like a book: the composer reaches 4 past its column each side, as on iPhone, so + and send fit beside both
   toggles; where they still do not fit, the row wraps.
+- Mac: nothing comes from the iPad frames. The kit in `v2/mac.css` holds every size; toolbar, menus, alerts and popovers are the system's.
+- Mac: choosing a model is a menu, managing models is a table in the window; the composer says where the reply comes from.
+- Mac: Settings is a window (Quock › Settings… ⌘,); Ollama is named only where it matters, and never shown with its logo.
+- Mac: toasts stand above the composer; undo beats an alert, and an alert is for what cannot be undone.
 - A page's bottom fade is 150; inside a card it is 60, about one row.
 - A toast raised over a card sits in it: centred, 8 under its title row, 420 wide at most, 16 kept each side.
 - Photo viewer: in a book the photo crosses the fold and its bar keeps to the trailing half; on a table photo and bar
@@ -105,20 +108,24 @@ Where each area of the design lives. A frame's comment can name another target o
 | `Conversation` | `app/c/[chatId].tsx` → `ChatHome` on `ChatScreen`: `MessageList`, `UserMessage`, `AssistantMessage`, `Composer` |
 | `Model` | `src/components/models/ModelPickerSheet.tsx` |
 | `Chats`, `Sidebar` | `src/components/chat/ChatHistoryPanel.tsx` (→ `ChatHistoryView`) as the sidebar of `AppShell` in `app/c/_layout.tsx` (a drawer on compact width, a tiled sidebar on regular width) |
-| `Settings`, `Settings window` | `app/settings/*`, one route per pushed page → `SettingsRoot`, `AccountPage`, `TextActionsView`, `TextActionEditPage`, `MemoryView`, `AiDataView`, `AboutView`, `OllamaView` in `src/components/settings/`, each drawn on `SettingsPage` (a form sheet on iPad, a window on Mac) |
+| `Settings` | `app/settings/*`, one route per pushed page → `SettingsRoot`, `AccountPage`, `TextActionsView`, `TextActionEditPage`, `MemoryView`, `AiDataView`, `AboutView`, `OllamaView` in `src/components/settings/`, each drawn on `SettingsPage` (a form sheet on iPad) |
 | `Overlays` | the screen that opens the menu, dialog or selection (`ConfirmDialog`, `ExcerptMenu`) |
 | `Toasts` | `src/components/patterns/Toast.tsx` · `src/components/layout/ToastViewport.tsx` |
 | `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
 | `Components` | `src/components/ui/` · `src/components/patterns/` · `src/components/layout/` |
-| `Menu bar` | iPad and Mac menu bar commands: no code yet, ask before building |
+| `Mac` | every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings window through `modules/mac-shell/` |
+| `Menu bar` | the Mac's menu bar, from `useChatCommands` through `modules/mac-shell`; iPad's has no code yet, ask before building |
 
 ## Design classes → code
 
-Every `q-*` class family in `design/v2/v2.css` and the code that draws it. Reuse these; never build a parallel version.
+Every `q-*` class family in `design/v2/v2.css`, every Mac kit tag, and the code that draws it. Reuse these; never build a parallel version.
 A family that is missing here stops `/design-implement` until the maintainer approves a row.
 
 | Design | Code |
 | --- | --- |
+| `kit-mac-window`, `kit-mac-toolbar`, `kit-mac-menubar`, `kit-mac-menu`, `kit-mac-alert`, `kit-mac-popover`, `kit-mac-tooltip` | drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React |
+| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-chip`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-step`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-download`, `kit-mac-fact`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-button`, `kit-mac-first-run`, `kit-mac-finding`, `kit-mac-promise`, `kit-mac-blank` | `src/components/mac/`, over the same hooks and stores as the other devices |
+| `kit-mac-pointer` | no code: the pointer, drawn for reference |
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
 | `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) |
 | `q-icon` | `q-icon-btn` → `IconButton`; `q-icon-actions` → the action row of `UserMessage` / `AssistantMessage`; `q-icon-box` → the leading icon of `ListRow` |

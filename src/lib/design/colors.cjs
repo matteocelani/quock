@@ -174,6 +174,15 @@ const light = {
   actionPin: appleLight.orange,
   actionNeutral: grayLight.gray,
   actionForeground: "#FFFFFF",
+  // The Mac window: a document page, not iOS's grouped gray. Rows and groups are washes, so they sit on any of these.
+  macContent: "#FFFFFF",
+  macSidebar: "#F5F5F7",
+  macComposer: "#FFFFFF",
+  macWindow: "#ECECEE",
+  macGroup: "rgba(0,0,0,0.035)",
+  macSelection: "rgba(0,0,0,0.09)",
+  macHover: "rgba(0,0,0,0.045)",
+  macRowAlt: "rgba(0,0,0,0.022)",
 };
 
 const dark = {
@@ -229,6 +238,15 @@ const dark = {
   actionPin: appleDark.orange,
   actionNeutral: grayDark.gray,
   actionForeground: "#FFFFFF",
+  // Dark takes macOS's document gray, never the iPhone's black.
+  macContent: "#1E1E1E",
+  macSidebar: "#2A2A2C",
+  macComposer: "#2A2A2C",
+  macWindow: "#262628",
+  macGroup: "rgba(255,255,255,0.055)",
+  macSelection: "rgba(255,255,255,0.13)",
+  macHover: "rgba(255,255,255,0.07)",
+  macRowAlt: "rgba(255,255,255,0.03)",
 };
 
 // Light palette is the static default; theme swap happens via `vars()` (see ThemeProvider).

@@ -20,8 +20,10 @@ const FULL_SETS = {
 const IPHONE_SCREENS = /^[0-7]\d-[\w-]+\.html$/;
 // Boards about the app, not screens of it.
 const NO_TWIN = new Set(["Toasts · catalog", "System · flow", "System · behaviour spec"]);
-// Frame ids start with a pose or window prefix on some devices; the area that picks the code target follows it.
-const POSE_PREFIXES = new Set(["Outer", "Inner", "Inner portrait", "Book", "Tabletop", "Mac"]);
+// Frame ids start with a pose prefix on some devices; the area that picks the code target follows it.
+const POSE_PREFIXES = new Set(["Outer", "Inner", "Inner portrait", "Book", "Tabletop"]);
+// Mac kit tags that only live inside another one.
+const INNER_TAGS = new Set(["section", "row", "status", "menu-title", "menu-item", "menu-rule", "model", "setting"].map((name) => `kit-mac-${name}`));
 // A marker is a comment of its own: `// design: <file>#<id>` or `{/* design: <file>#<id> */}`.
 const MARKER = /^\s*(?:\/\/|\{?\/\*)\s*design:\s*([\w.-]+\.html)#([^\n*]+?)\s*(?:\*\/\}?)?\s*$/gm;
 const COMMENT_OPEN = "<!--";
@@ -66,7 +68,8 @@ function frames() {
       const frame = readFrame(own);
       const body = frame ? own + sourceOf(frame.from) : own;
       const families = new Set([...body.matchAll(/class="([^"]*)"/g)].flatMap((m) =>
-        m[1].split(/\s+/).filter((c) => c.startsWith("q-")).map((c) => c.slice(2).split("-")[0])));
+        m[1].split(/\s+/).filter((c) => c.startsWith("q-")).map((c) => `q-${c.slice(2).split("-")[0]}`)));
+      for (const [, tag] of body.matchAll(/<(kit-mac-[a-z-]+)/g)) if (!INNER_TAGS.has(tag)) families.add(tag);
       out.push({ file, title, device, id, key: `${file}#${id}`, spec, families: [...families].sort(), from: frame?.from, pose: frame?.pose, classes: open[0].match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? [] });
     });
   }
@@ -106,7 +109,7 @@ function main() {
     if (!f.id) errors.push(`${f.file}: a <section> has no id`);
     const hasTarget = /^\s*Code:/m.test(f.spec) || targets.has(areaOf(f.id));
     if (!hasTarget) errors.push(`${f.key}: area "${areaOf(f.id)}" has no row in DESIGN.md › Code targets`);
-    for (const fam of f.families) if (!classMap.has(`q-${fam}`)) errors.push(`${f.key}: class family q-${fam} is not in DESIGN.md › Design classes → code`);
+    for (const fam of f.families) if (!classMap.has(fam)) errors.push(`${f.key}: ${fam} is not in DESIGN.md › Design classes → code`);
   }
   for (const [className, name] of Object.entries(FULL_SETS)) {
     const drawn = new Set(all.filter((f) => f.classes.includes(className) && !f.pose).map((f) => f.from));
@@ -137,7 +140,7 @@ function main() {
       lines.push(`## ${f.title} — \`${f.file}\` (${f.device})`, "");
     }
     const code = f.spec.match(/^\s*Code:\s*(.+)$/m)?.[1] ?? targets.get(areaOf(f.id)) ?? "—";
-    const uses = [...new Set(f.families.map((fam) => classMap.get(`q-${fam}`)).filter((c) => c && !/^no code/i.test(c)))];
+    const uses = [...new Set(f.families.map((fam) => classMap.get(fam)).filter((c) => c && !/^no code/i.test(c)))];
     lines.push(
       `### ${f.id}`,
       `- **Key**: \`${f.key}\``,

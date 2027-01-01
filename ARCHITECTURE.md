@@ -161,13 +161,20 @@ tool) except for the visible changes listed under Decisions. Status is updated h
 | P2 · Atoms | `Text`, `Heading`, `Label`, `Stack`, `HStack`, `Icon`; one vocabulary; `ui/` re-tiered; codemods over feature code (styled Text 124 → 0) | done |
 | P3 · Components | `patterns/`: `StateView`, `AsyncContent`, `Skeleton`, `ActionSheet`, `RowFrame` + `Row` presets, `Chip`, `InlineNote`, `Link`, `OrbButton` (done) · adoption at every site (in progress: the pattern ledger still holds the numeric `style` sites; hand-written `flex-row` + `gap` is hard at zero) | in progress |
 | P4 · Layouts and logic | `ChatScreen` + `useConversationActions`; `ui.store` split into per-window `shell` and `overlay` stores; the `ScrollPage` family (`SettingsPage`, `OnboardingPage`, `SheetPage`); `OverlayHost` + `Presenter`; `AppShell` | done |
-| P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands). `resolveLayout` already models every DESIGN.md device; iPad and the Duo's poses, fold and rail are built (`feat/ipad-duo`); Mac is not started | in progress |
+| P5 · Devices | iPad (`supportsTablet`, form-sheet Settings), then iPhone Duo (pose, fold, rail), then Mac (menu bar, hover, commands). `resolveLayout` already models every DESIGN.md device; iPad and the Duo's poses, fold and rail are built (`feat/ipad-duo`); Mac is in progress (`feat/mac`) | in progress |
 
 ## Decisions
 
 - **Size class, not orientation, except where the frames say otherwise:** the iPad frames tile the sidebar in landscape
   and lay it over the content in portrait; the frames win. A landscape window that would leave the page under 390 lays it over too.
-- **Mac** uses its drawn values (model modal 480 × 560, radius 12); Settings is a form sheet in v1, a window later.
+- **Mac** is a Mac Catalyst target of this app, Mac idiom at 100%, with an interface of its own: screens in
+  `src/components/mac/`, never the iPad's stretched, over the same hooks, stores and repositories. Each window is one React
+  surface; Settings is a second window without Expo Router. `modules/mac-shell/` holds what only UIKit reaches: toolbar,
+  menu bar, windows.
+- **Mac backend**: one resolver picks the installed Ollama or the signed cloud client per request (AGENTS.md rule 3); code
+  above `lib/api` never names a host.
+- **Mac and SDK upgrades**: before React Native 0.89.1 its prebuilt frameworks need a repair to be signed for Catalyst,
+  and packages rarely test it: an upgrade is not done until the Mac build is signed and runs.
 - **`inlineRem` stays 14** for now: moving to 16 would line Tailwind's scale up with iOS points (85% of today's spacing
   tokens would match a stock class, against 15%) but changes the spacing variables in `quock.fig`. Open for the maintainer.
 - **Previews** stay as a dev tool (`src/components/dev/`), loaded only in development builds, never by shipped code.
