@@ -130,6 +130,15 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     setSidebar(isVisible: !isSidebarVisible)
   }
 
+  // A sheet that was open comes back with the window, before the new toolbar is tied to the sidebar.
+  func mendAfterReopening() {
+    DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.reopenSettle) { [weak self] in
+      guard let self, !self.isTyingToolbar else { return }
+      self.isTyingToolbar = true
+      self.tieToolbarToSidebar()
+    }
+  }
+
   override func validate(_ command: UICommand) {
     super.validate(command)
     guard command.action == #selector(toggleSidebar(_:)) else { return }

@@ -146,6 +146,7 @@ public final class MacShell: NSObject {
     furnish(window, in: scene, with: main)
     window.makeKeyAndVisible()
     main.applyToolbarState()
+    main.mendAfterReopening()
     return true
   }
 
@@ -241,6 +242,8 @@ enum MacMetrics {
   static let sidebarBesideFrom: CGFloat = 736
   static let dividerReach: CGFloat = 4
   static let sheetRetry: TimeInterval = 0.05
+  // Long enough for React to bring back a sheet that was open.
+  static let reopenSettle: TimeInterval = 0.5
   static let modelsFirstSize = CGSize(width: 760, height: 560)
   static let modelsMinimumSize = CGSize(width: 560, height: 400)
   static let profileDisc: CGFloat = 22

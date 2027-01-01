@@ -2,11 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { MacButton } from "@/components/mac/MacButton";
+import { askAboutOtherAccount } from "@/components/mac/onboarding/MacAccountQuestions";
 import { AccountGroup } from "@/components/mac/settings/AccountGroup";
 import { AddressRow } from "@/components/mac/settings/AddressRow";
 import {
   OLLAMA_STATUS_ACTIONS,
   UNKNOWN_VALUE,
+  cloudValue,
   formatInstalled,
   ollamaStatusRow,
   type OllamaStatusAction,
@@ -17,9 +19,11 @@ import { Text } from "@/components/ui/Text";
 import { macSettings } from "@/lib/design/tokens/components/macSettings";
 import { macAlert } from "@/lib/mac/macAlert";
 import { macShell } from "@/lib/mac/macShell";
+import { useCloudBlock } from "@/lib/ollama/cloudAccess";
 import { checkOllama } from "@/lib/ollama/connection";
 import { getOllama, openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
+import { useOllamaAccount } from "@/modules/auth/hooks/useOllamaAccount";
 import { useSignInDirectly } from "@/modules/auth/hooks/useSignInDirectly";
 import { chooseOllama, refreshOllamaAccount } from "@/modules/auth/lib/ollamaAccount";
 import { useListOllamaModels } from "@/modules/models/hooks/useOllamaModels";
@@ -44,6 +48,8 @@ export function OllamaPane(): React.ReactElement {
   const { status, canOpen, version, isCloudOff } = useOllamaConnection();
   const { data: installed } = useListOllamaModels();
   const { view, isDirect, isSigningIn, signIn, askToSignOut } = useMacAccount();
+  const block = useCloudBlock();
+  const { status: accountStatus } = useOllamaAccount();
   const signInDirectly = useSignInDirectly();
   const [problem, setProblem] = useState<string | null>(null);
   // Another app may have started, updated or signed in Ollama since the last look.
@@ -82,8 +88,9 @@ export function OllamaPane(): React.ReactElement {
       <AccountGroup
         view={view}
         isDirect={isDirect}
-        isCloudOff={isOllamaAccount ? isCloudOff : null}
+        cloudValue={isOllamaAccount ? cloudValue(isCloudOff, block) : null}
         onUseOllama={isDirect && status === "running" ? askToUseOllama : null}
+        onSwitchAccount={accountStatus === "differs" && view.kind === "signedIn" ? askAboutOtherAccount : null}
         isSigningIn={isSigningIn}
         onSignIn={signIn}
         onSignOut={askToSignOut}

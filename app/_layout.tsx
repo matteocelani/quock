@@ -109,6 +109,8 @@ function AuthRouteGuard(): null {
     isOnboardingStarted,
     isSetupOpen,
     router,
+    // Asked again at each page: a deleted chat's own way out can land after the first run and take its place.
+    segments,
   ]);
   return null;
 }

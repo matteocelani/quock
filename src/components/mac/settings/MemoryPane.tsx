@@ -77,7 +77,11 @@ export function MemoryPane(): React.ReactElement {
             label="Add a fact"
             {...(isFull ? { tooltip: "Memory is full: forget a fact to add another." } : {})}
             isDisabled={isFull}
-            onPress={(): void => setEditing("new")}
+            onPress={(): void => {
+              // The minus would otherwise forget a fact that is out of sight.
+              setPicked(null);
+              setEditing("new");
+            }}
             testID="settings-fact-add"
           />
           <MacIconButton

@@ -283,6 +283,15 @@ describe("the account on the Mac", () => {
     jest.useRealTimers();
   });
 
+  it("is over at a cancel, whatever answer is still on its way", async () => {
+    jest.useFakeTimers();
+    const done = signInToCloud(SIGN_IN, () => new Promise<boolean>(() => undefined));
+    await jest.advanceTimersByTimeAsync(2000);
+    cancelOllamaSignIn();
+    await expect(done).resolves.toBe(false);
+    jest.useRealTimers();
+  });
+
   it("gives up when cancelled, and opens no link to another site", async () => {
     jest.useFakeTimers();
     account = null;

@@ -9,10 +9,12 @@ import { formatPlanLabel } from "@/modules/settings/lib/accountFacts";
 export interface AccountGroupProps {
   view: AccountView;
   isDirect: boolean;
-  // Null where no Ollama holds the account, which then has nothing to say about its cloud switch.
-  isCloudOff: boolean | null;
+  // Null where no Ollama holds the account, which then has nothing to say about the cloud.
+  cloudValue: string | null;
   // Offered over the direct connection once Ollama is found.
   onUseOllama: (() => void) | null;
+  // Offered while the account named here is not the one whose chats are on screen.
+  onSwitchAccount: (() => void) | null;
   isSigningIn: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -28,8 +30,9 @@ function orUnknown(value: string | null | undefined): string {
 export function AccountGroup({
   view,
   isDirect,
-  isCloudOff,
+  cloudValue,
   onUseOllama,
+  onSwitchAccount,
   isSigningIn,
   onSignIn,
   onSignOut,
@@ -38,7 +41,7 @@ export function AccountGroup({
 }: AccountGroupProps): React.ReactElement {
   const user = view.kind === "signedIn" ? view.user : null;
   const label = isDirect ? "Connected to Ollama Cloud directly" : "Account";
-  const footer = isCloudOff === null
+  const footer = cloudValue === null
     ? {}
     : { footer: "This is Ollama's account on this Mac. The Ollama app and the ollama command use it too." };
   if (view.kind === "unavailable") {
@@ -68,13 +71,14 @@ export function AccountGroup({
       {view.kind === "signedOut" ? null : <SettingsRow label="Name" value={orUnknown(user?.name)} />}
       {view.kind === "signedOut" ? null : <SettingsRow label="Email" value={orUnknown(user?.email)} />}
       {view.kind === "signedOut" ? null : <SettingsRow label="Plan" value={orUnknown(formatPlanLabel(user?.plan))} />}
-      {isCloudOff === null ? null : (
-        <SettingsRow label="Cloud models and web search" value={isCloudOff ? "Turned off in Ollama" : "On"} />
-      )}
+      {cloudValue === null ? null : <SettingsRow label="Cloud models and web search" value={cloudValue} />}
       {view.kind === "checking" ? null : (
         <SettingsRow>
           {onUseOllama !== null ? (
             <MacButton label="Use Ollama on This Mac…" onPress={onUseOllama} testID="settings-use-ollama" />
+          ) : null}
+          {onSwitchAccount !== null ? (
+            <MacButton label="Switch Account…" onPress={onSwitchAccount} testID="settings-switch-account" />
           ) : null}
           {view.kind === "signedIn" ? (
             <MacButton label="Sign Out…" onPress={onSignOut} testID="settings-sign-out" />
