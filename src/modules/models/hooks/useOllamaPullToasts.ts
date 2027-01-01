@@ -1,6 +1,7 @@
 import React from "react";
 import { useToast } from "@/lib/hooks/useToast";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { CloudModel } from "@/modules/models/api/models";
 import { ollamaModelReadyToast, ollamaPullFailedToast } from "@/modules/models/lib/macModelToasts";
 import { localModelLabel } from "@/modules/models/lib/macModelWords";
@@ -14,12 +15,13 @@ export interface OllamaPullToastActions {
   onShow: () => void;
 }
 
-// Says how a download ended, unless the list that shows it is on screen. Mounted once per window.
+// Says in the main window how a download ended, unless the person is in front of the list that shows it. Mounted once.
 export function useOllamaPullToasts({ onUse, onShow }: OllamaPullToastActions): void {
   const toast = useToast();
   const ready = useOllamaPullsStore((s) => s.ready);
   const failed = useOllamaPullsStore((s) => (s.failedModel === null ? undefined : s.pulls.get(s.failedModel)));
-  const isListShown = useMacModelsStore((s) => s.isLocalListShown);
+  const isModelsInFront = useMacWindowStore((s) => s.frontWindow === "models");
+  const isListShown = useMacModelsStore((s) => s.isLocalListShown) && isModelsInFront;
   const { status, canOpen, version } = useOllamaConnection();
   React.useEffect(() => {
     // No list will ever show a model that cannot chat, so that one is always said.
@@ -27,7 +29,7 @@ export function useOllamaPullToasts({ onUse, onShow }: OllamaPullToastActions): 
     useOllamaPullsStore.getState().clearReady();
     const { model, canChat } = ready;
     const use = canChat ? (): void => onUse({ name: model, isOnDevice: true }) : null;
-    toast(ollamaModelReadyToast(localModelLabel(model), use));
+    toast({ ...ollamaModelReadyToast(localModelLabel(model), use), ...(isListShown ? {} : { window: "main" }) });
   }, [ready, isListShown, onUse, toast]);
   React.useEffect(() => {
     if (failed === undefined) return;
@@ -37,6 +39,6 @@ export function useOllamaPullToasts({ onUse, onShow }: OllamaPullToastActions): 
     const label = localModelLabel(failed.model);
     const { detail } = describePull(failed, { isOllamaRunning: status === "running", canOpen, version }, Date.now());
     const editName = (): void => useMacModelsStore.getState().editDownloadName(label, failed.model, "main");
-    toast(ollamaPullFailedToast(label, failed.failure, detail, { onEditName: editName, onShow }));
+    toast({ ...ollamaPullFailedToast(label, failed.failure, detail, { onEditName: editName, onShow }), window: "main" });
   }, [failed, isListShown, status, canOpen, version, onShow, toast]);
 }

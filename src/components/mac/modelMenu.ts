@@ -1,5 +1,5 @@
 // The model menu: one list for the composer's button, the menu bar and the default model in Settings. Choosing here
-// never downloads, loads or asks; sizes and plans are compared in the Models view.
+// never downloads, loads or asks; sizes and plans are compared in the Models window.
 
 import type { MacMenuItem } from "@/lib/mac/types";
 import type { OllamaStatus } from "@/lib/ollama/describe";
@@ -50,6 +50,8 @@ export interface MacModelMenuInput {
   cloudHold: CloudHold | null;
   isOffline: boolean;
   isManageShown: boolean;
+  // What downloads now, said under Manage Models….
+  downloadLine: string | null;
 }
 
 export function macModelItemId(name: string): string {
@@ -153,12 +155,20 @@ function inTheCloud(input: MacModelMenuInput): MacMenuItem[] {
   ];
 }
 
+// design: 30-model.mac.html#Mac · Model · menu, downloading
+function managing({ ollama, local, downloadLine }: MacModelMenuInput): MacMenuItem[] {
+  const manage = action("manageModels", "Manage Models…");
+  return [
+    // With no model here it stands where they would.
+    ...(ollama === "running" && local.length > 0 ? [action("downloadModel", "Download a Model…")] : []),
+    downloadLine === null ? manage : { ...manage, subtitle: downloadLine },
+  ];
+}
+
 export function macModelMenu(input: MacModelMenuInput): MacMenuItem[] {
   return [
     { isSection: true, title: "On This Mac", children: onThisMac(input) },
     { isSection: true, title: "Ollama Cloud", children: inTheCloud(input) },
-    ...(input.isManageShown
-      ? [{ isSection: true, children: [action("manageModels", "Manage Models…")] }]
-      : []),
+    ...(input.isManageShown ? [{ isSection: true, children: managing(input) }] : []),
   ];
 }

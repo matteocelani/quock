@@ -3,15 +3,17 @@
 
 import { useCallback, useMemo } from "react";
 import { runMacCommand } from "@/components/mac/commandRegistry";
+import type { AccountCommandId } from "@/components/mac/mainToolbar";
 import { macMenuBar, type MacCommandId } from "@/components/mac/menuBar";
 import { useLocalModelActions } from "@/components/mac/models/useLocalModelActions";
 import { readThinkingItem, thinkingItems } from "@/components/mac/thinkingMenu";
+import type { MacAccount } from "@/components/mac/useMacAccount";
 import { CHANNELS, useHoldMacMenus, useMacAppCommands } from "@/components/mac/useMacAppCommands";
 import { useMacModelMenu } from "@/components/mac/useMacModelMenu";
 import { macShell } from "@/lib/mac/macShell";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { MAC_DEFAULT_TEXT_SIZE, macTextStep, useMacPrefsStore } from "@/lib/stores/macPrefs.store";
-import { useMacWindowStore, type AppWindow } from "@/lib/stores/macWindow.store";
+import { isMainHeld, isModelsHeld, useMacWindowStore, type AppWindow } from "@/lib/stores/macWindow.store";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
@@ -35,17 +37,15 @@ export interface UseMacMenuBarArgs {
   // The first run lies over the window, with the menus it needs.
   isCovered: boolean;
   chatId: ChatId | null;
-  view: "chat" | "models";
+  account: Pick<MacAccount, "signIn" | "askToSignOut">;
   newChat: () => void;
-  showChat: () => void;
-  showModels: () => void;
   stepChat: (step: 1 | -1) => void;
   searchChats: () => void;
   deleteChat: (chatId: ChatId) => void;
 }
 
 export function useMacMenuBar(args: UseMacMenuBarArgs): void {
-  const { isCovered, chatId, view, newChat, showChat, showModels, stepChat, searchChats, deleteChat } = args;
+  const { isCovered, chatId, account, newChat, stepChat, searchChats, deleteChat } = args;
   const known = chatId ?? NO_CHAT;
   const facts = useChatFacts(chatId);
   const isStreaming = useIsStreaming(known);
@@ -66,8 +66,9 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
   const canUndoDelete = usePendingDeleteStore((s) => s.hiddenIds.length > 0);
   const isTyping = useMacWindowStore((s) => s.sidebarFocus !== "list");
   const canCommandRow = useMacModelsStore((s) => s.canCommandRow);
-  const isInFront = useMacWindowStore((s) => s.frontWindow === "main");
-  const hasSheet = useMacWindowStore((s) => s.openSheets > 0);
+  const front = useMacWindowStore((s) => s.frontWindow);
+  const isMainBusy = useMacWindowStore(isMainHeld);
+  const isModelsBusy = useMacWindowStore(isModelsHeld);
   const textSize = useMacPrefsStore((s) => s.textSize);
   const actions = useChatActions();
   const runAppCommand = useMacAppCommands();
@@ -75,9 +76,10 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
   const groups = useMemo(
     () =>
       macMenuBar({
-        isReady: !hasSheet,
-        isInFront,
-        view,
+        isFirstRun: false,
+        front,
+        isMainHeld: isMainBusy,
+        isModelsHeld: isModelsBusy,
         canCommandRow,
         isOllamaRunning: status === "running",
         isTyping,
@@ -103,9 +105,10 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       canUndoDelete,
       chats?.length,
       facts,
-      hasSheet,
+      front,
       hasTools,
-      isInFront,
+      isMainBusy,
+      isModelsBusy,
       isPinned,
       isStreaming,
       isTyping,
@@ -116,7 +119,6 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       thinking.level,
       thinking.options,
       unloadable,
-      view,
       webSearchEnabled,
     ],
   );
@@ -136,19 +138,19 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
         macShell.openMain();
         show();
       };
-      const commands: Partial<Record<MacCommandId, () => void>> = {
+      // What both windows have goes to the one it was asked in.
+      const isInModels = (window ?? useMacWindowStore.getState().frontWindow) === "models";
+      const models = useMacModelsStore.getState();
+      const commands: Partial<Record<MacCommandId | AccountCommandId, () => void>> = {
+        signIn: account.signIn,
+        signOut: account.askToSignOut,
         newChat: inWindow(newChat),
-        searchChats: inWindow(searchChats),
-        showChat: inWindow(showChat),
-        showModels,
-        manageModels: showModels,
-        downloadModel: () => {
-          const target = (window ?? useMacWindowStore.getState().frontWindow) === "models" ? "models" : "main";
-          if (target === "main") macShell.openMain();
-          useMacModelsStore.getState().openDownload(target);
-        },
-        modelDetails: () => useMacModelsStore.getState().setRowCommand("details"),
-        deleteModel: () => useMacModelsStore.getState().setRowCommand("delete"),
+        searchChats: isInModels ? models.focusFilter : inWindow(searchChats),
+        showModels: macShell.openModels,
+        manageModels: macShell.openModels,
+        downloadModel: isInModels ? () => models.openDownload("models") : inWindow(() => models.openDownload("main")),
+        modelDetails: () => models.setRowCommand("details"),
+        deleteModel: () => models.setRowCommand("delete"),
         previousChat: inWindow(() => stepChat(-1)),
         nextChat: inWindow(() => stepChat(1)),
         undoDelete: () => {
@@ -173,11 +175,12 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
               deleteChat: () => deleteChat(chatId),
             }),
       };
-      const command = commands[id as MacCommandId];
+      const command = commands[id as MacCommandId | AccountCommandId];
       if (command !== undefined) command();
       else modelMenu.onItemPress(id);
     },
     [
+      account,
       actions,
       chatId,
       deleteChat,
@@ -186,8 +189,6 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       newChat,
       runAppCommand,
       searchChats,
-      showChat,
-      showModels,
       stepChat,
       textSize,
       thinking,

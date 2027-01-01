@@ -13,8 +13,9 @@ export interface WindowToastQueue {
 }
 
 // Without a window, the next one to open is the main one.
-function windowInUse(): AppWindow {
-  const { frontWindow } = useMacWindowStore.getState();
+function windowFor(toast: ToastItem | undefined): AppWindow {
+  const { frontWindow, openWindows } = useMacWindowStore.getState();
+  if (toast?.window !== undefined && openWindows.includes(toast.window)) return toast.window;
   return frontWindow === "none" ? "main" : frontWindow;
 }
 
@@ -23,6 +24,6 @@ export function useWindowToastQueue(name: AppWindow): WindowToastQueue {
   const onDismiss = useToastStore((s) => s.dismiss);
   const onHold = useToastStore((s) => s.hold);
   // Decided once per toast, so a click in the other window does not carry it over there.
-  const current = useMemo(() => (windowInUse() === name ? latest : undefined), [latest, name]);
+  const current = useMemo(() => (windowFor(latest) === name ? latest : undefined), [latest, name]);
   return useMemo(() => ({ current, onDismiss, onHold }), [current, onDismiss, onHold]);
 }

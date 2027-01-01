@@ -1,8 +1,7 @@
-// How far a download is: a bar in its own row, or a ring where there is only a glyph's room.
+// How far a download is, as a bar in its own row.
 
 import React from "react";
 import { View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
 import { macProgress } from "@/lib/design/tokens/components/mac";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -37,45 +36,6 @@ export function MacProgressBar({ fraction, accessibilityLabel, isPaused = false 
         className="h-full rounded-full"
         style={{ width: `${percent}%`, backgroundColor: isPaused ? colors.labelTertiary : colors.primary }}
       />
-    </View>
-  );
-}
-
-export function MacProgressRing({ fraction, accessibilityLabel, isPaused = false }: MacProgressProps): React.ReactElement {
-  const colors = useThemeColors();
-  const percent = toPercent(fraction);
-  const centre = macProgress.ring / 2;
-  const radius = centre - macProgress.ringStroke / 2;
-  const length = 2 * Math.PI * radius;
-  return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min: 0, max: 100, now: percent }}
-    >
-      <Svg width={macProgress.ring} height={macProgress.ring}>
-        <Circle
-          cx={centre}
-          cy={centre}
-          r={radius}
-          stroke={colors.fillSecondary}
-          strokeWidth={macProgress.ringStroke}
-          fill="none"
-        />
-        <Circle
-          cx={centre}
-          cy={centre}
-          r={radius}
-          stroke={isPaused ? colors.labelTertiary : colors.primary}
-          strokeWidth={macProgress.ringStroke}
-          strokeLinecap="round"
-          strokeDasharray={[length, length]}
-          strokeDashoffset={length * (1 - percent / 100)}
-          transform={`rotate(-90 ${centre} ${centre})`}
-          fill="none"
-        />
-      </Svg>
     </View>
   );
 }

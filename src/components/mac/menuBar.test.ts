@@ -2,9 +2,10 @@ import { macMenuBar, type MacMenuState } from "@/components/mac/menuBar";
 import type { MacMenuItem } from "@/lib/mac/types";
 
 const IDLE_CHAT: MacMenuState = {
-  isReady: true,
-  isInFront: true,
-  view: "chat",
+  isFirstRun: false,
+  front: "main",
+  isMainHeld: false,
+  isModelsHeld: false,
   canCommandRow: false,
   isOllamaRunning: true,
   isTyping: false,
@@ -49,12 +50,12 @@ describe("macMenuBar", () => {
 
   it("keeps the same commands whatever the state, only dimming them", () => {
     const ids = [...commandsOf({ modelItems: [], thinkingItems: [] }).keys()];
-    const firstRun = [...commandsOf({ isReady: false, modelItems: [], thinkingItems: [] }).keys()];
+    const firstRun = [...commandsOf({ isFirstRun: true, modelItems: [], thinkingItems: [] }).keys()];
     expect(firstRun).toEqual(ids);
   });
 
   it("leaves only Settings, Help and the window on first run", () => {
-    const enabled = [...commandsOf({ isReady: false }).values()].filter((item) => item.isDisabled !== true);
+    const enabled = [...commandsOf({ isFirstRun: true }).values()].filter((item) => item.isDisabled !== true);
     expect(enabled.map((item) => item.id)).toEqual([
       "settings",
       "openMain",
@@ -79,18 +80,45 @@ describe("macMenuBar", () => {
     expect(commandsOf().get("deleteChat")?.key).toBe("delete");
   });
 
-  it("stops the chat's own commands in the Models view", () => {
-    const commands = commandsOf({ view: "models" });
-    for (const id of ["stop", "retry", "togglePin", "deleteChat", "openModelMenu"])
-      expect(commands.get(id)?.isDisabled).toBe(true);
-    expect(commands.get("showModels")?.isChecked).toBe(true);
+  const isOn = (id: string, state: Partial<MacMenuState>): boolean => commandsOf(state).get(id)?.isDisabled !== true;
+  const CHAT_ONLY = ["attachFiles", "shareChat", "copyLastReply", "retry", "togglePin", "rename", "deleteChat", "openModelMenu"];
+
+  it("lists the two windows with their keys, and checks the one in front", () => {
+    const windows = (front: MacMenuState["front"]): unknown[] =>
+      ["openMain", "showModels"].map((id) => commandsOf({ front }).get(id)).map((item) => [item?.title, item?.key, item?.isChecked]);
+    expect(windows("main")).toEqual([["Quock", "1", true], ["Models", "2", false]]);
+    expect(windows("models")).toEqual([["Quock", "1", false], ["Models", "2", true]]);
+    expect(windows("settings")).toEqual([["Quock", "1", false], ["Models", "2", false]]);
+    const view = macMenuBar(IDLE_CHAT).find((group) => group.menu === "view");
+    expect(flat(view?.items ?? []).flatMap((item) => item.id ?? [])).toEqual(["actualSize", "bigger", "smaller"]);
   });
 
-  it("commands a model only while one is selected in the Models view", () => {
-    const isOn = (state: Parameters<typeof commandsOf>[0]): boolean[] =>
-      ["modelDetails", "deleteModel"].map((id) => commandsOf(state).get(id)?.isDisabled !== true);
-    expect(isOn({ view: "models", canCommandRow: true })).toEqual([true, true]);
-    expect(isOn({ view: "models" })).toEqual([false, false]);
-    expect(isOn({ view: "chat", canCommandRow: true })).toEqual([false, false]);
+  it("stops what needs a chat while Models is in front, and still starts one", () => {
+    const state = { front: "models" } as const;
+    for (const id of [...CHAT_ONLY, "previousChat", "nextChat"]) expect([id, isOn(id, state)]).toEqual([id, false]);
+    expect(commandsOf({ ...state, isStreaming: true }).get("stop")?.isDisabled).toBe(true);
+    for (const id of ["newChat", "downloadModel", "searchChats", "openMain"]) expect([id, isOn(id, state)]).toEqual([id, true]);
+    expect(commandsOf(state).get("searchChats")?.title).toBe("Filter Models");
+    expect(commandsOf().get("searchChats")?.title).toBe("Search Chats");
+  });
+
+  it("commands a model only while one is selected in the Models window", () => {
+    const rowCommands = (state: Partial<MacMenuState>): boolean[] => ["modelDetails", "deleteModel"].map((id) => isOn(id, state));
+    expect(rowCommands({ front: "models", canCommandRow: true })).toEqual([true, true]);
+    expect(rowCommands({ front: "models" })).toEqual([false, false]);
+    expect(rowCommands({ front: "main", canCommandRow: true })).toEqual([false, false]);
+    expect(rowCommands({ front: "settings", canCommandRow: true })).toEqual([false, false]);
+    expect(commandsOf({ front: "models" }).get("deleteModel")?.key).toBe("delete");
+    expect(commandsOf().get("deleteModel")?.key).toBeUndefined();
+  });
+
+  it("holds only the commands of the window a sheet is in", () => {
+    for (const id of [...CHAT_ONLY, "newChat", "searchChats", "downloadModel"])
+      expect([id, isOn(id, { isMainHeld: true })]).toEqual([id, false]);
+    const models = { front: "models", canCommandRow: true } as const;
+    expect(["searchChats", "downloadModel", "deleteModel"].map((id) => isOn(id, { ...models, isMainHeld: true }))).toEqual([true, true, true]);
+    expect(isOn("newChat", { ...models, isMainHeld: true })).toBe(false);
+    expect(["searchChats", "downloadModel", "deleteModel"].map((id) => isOn(id, { ...models, isModelsHeld: true }))).toEqual([false, false, false]);
+    expect(isOn("newChat", { ...models, isModelsHeld: true })).toBe(true);
   });
 });

@@ -38,7 +38,7 @@ export const macSidebar = {
   emptyPad: 20,
   emptyGap: space[8],
   // Optical centre: as high above the middle as the search field is tall with its margins.
-  emptyLift: 96,
+  emptyLift: 76,
   emptyGlyph: 22,
 } as const;
 
@@ -114,7 +114,7 @@ export const macPopup = { height: 24, padLeft: 10, padRight: space[8], gap: spac
 
 export const macTag = { height: 16, padX: 5, radius: 5 } as const;
 
-export const macProgress = { width: 200, narrowWidth: 100, wideFrom: 580, height: 4, ring: 14, ringStroke: 2 } as const;
+export const macProgress = { width: 200, narrowWidth: 100, wideFrom: 580, height: 4 } as const;
 
 export const macPopover = { radius: 16, gap: space[8], edge: space[8] } as const;
 

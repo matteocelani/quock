@@ -1,4 +1,4 @@
-// A row of the sidebar: a chat, a search result, or Models. It answers the pointer with a wash and nothing else; what
+// A row of the sidebar: a chat or a search result. It answers the pointer with a wash and nothing else; what
 // can be done to a chat is in its context menu.
 
 import clsx from "clsx";
@@ -6,7 +6,6 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { useMacHover } from "@/components/mac/useMacHover";
 import { HStack } from "@/components/ui/HStack";
-import { Icon, type IconProps } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
@@ -25,7 +24,6 @@ const CANCEL_KEYS: readonly MacKey[] = ["escape"];
 export interface MacSidebarRowProps {
   title: string;
   snippet?: TextParts | null;
-  icon?: IconProps["icon"];
   trailing?: React.ReactNode;
   isSelected: boolean;
   // The list has the keyboard: the selection wears the accent.
@@ -42,7 +40,6 @@ export interface MacSidebarRowProps {
 export const MacSidebarRow = React.memo(function MacSidebarRow({
   title,
   snippet,
-  icon,
   trailing,
   isSelected,
   isListFocused = false,
@@ -83,9 +80,6 @@ export const MacSidebarRow = React.memo(function MacSidebarRow({
             gap: ROW.gap,
           }}
         >
-          {icon !== undefined ? (
-            <Icon icon={icon} size={ROW.glyph} color={isAccent ? colors.primaryForeground : colors.labelSecondary} />
-          ) : null}
           <Stack className="flex-1">
             <Text numberOfLines={1} weight={isStrong ? "semibold" : "regular"} {...ink}>
               {title}

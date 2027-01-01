@@ -9,6 +9,8 @@ import { HStack } from "@/components/ui/HStack";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Text";
 import { macSignIn } from "@/lib/design/tokens/components/macOnboarding";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { cancelOllamaSignIn } from "@/modules/auth/lib/ollamaAccount";
 import { useMacConsentStore } from "@/modules/auth/stores/macConsent.store";
@@ -16,6 +18,12 @@ import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
 
 export function useIsSignInWaiting(): boolean {
   return useOllamaSignInStore((s) => s.phase === "waiting");
+}
+
+// Both windows have the sheets; only the one the question came from shows them.
+export function useIsAskedHere(): boolean {
+  const window = useMacWindowName();
+  return useMacWindowStore((s) => s.askedIn === window);
 }
 
 export function MacSignInWait(): React.ReactElement {
@@ -48,11 +56,12 @@ export function MacSignInWait(): React.ReactElement {
 // design: 05-onboarding.mac.html#Mac · Onboarding · signing in
 export function MacSignInSheet(): React.ReactElement {
   const isWaiting = useIsSignInWaiting();
+  const isHere = useIsAskedHere();
   // The consent sheet shows the wait itself: a window presents one sheet at a time.
   const isAskingConsent = useMacConsentStore((s) => s.isAsking);
   return (
     <MacSheet
-      isOpen={isWaiting && !isAskingConsent}
+      isOpen={isWaiting && isHere && !isAskingConsent}
       onClose={cancelOllamaSignIn}
       width={macSignIn.width}
       testID="mac-sign-in"

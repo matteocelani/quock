@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { TOAST_UNDO_DURATION_MS } from "@/lib/constants/magic-numbers";
+import type { AppWindow } from "@/lib/stores/macWindow.store";
 import type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone } from "@/lib/types/toast";
 
 // A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
@@ -19,6 +20,8 @@ export interface ToastOptions {
   icon?: ToastGlyph;
   // Defaults from the tone; a refused limit (an info toast) asks for Warning itself.
   haptic?: ToastHaptic;
+  // The Mac's window it is for, whichever is in front; while that one is closed it goes to the one in use.
+  window?: AppWindow;
 }
 
 export function hapticFor(tone: ToastTone, haptic?: ToastHaptic): ToastHaptic | null {
@@ -64,6 +67,9 @@ export const useToastStore = create<ToastState>((set, get) => ({
     }
     if (options.icon !== undefined) {
       item.icon = options.icon;
+    }
+    if (options.window !== undefined) {
+      item.window = options.window;
     }
     const haptic = hapticFor(tone, options.haptic);
     if (haptic !== null) {

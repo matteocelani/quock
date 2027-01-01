@@ -2,6 +2,7 @@ import { BYTES_PER_GB } from "@/lib/constants/magic-numbers";
 import type { LoadedModel, OllamaModel } from "@/modules/models/api/ollamaModels";
 import {
   capabilitiesLabel,
+  downloadsLabel,
   footLabels,
   localModelLabel,
   memoryLabel,
@@ -9,6 +10,8 @@ import {
   modelFacts,
   parametersLabel,
 } from "@/modules/models/lib/macModelWords";
+import { EMPTY_TALLY } from "@/modules/models/lib/pullTally";
+import type { OllamaPull } from "@/modules/models/stores/ollamaPulls.store";
 
 const NOW = 1_000_000;
 const LOADED: LoadedModel = {
@@ -92,4 +95,21 @@ it("lists what is known of a model and leaves out the rest", () => {
       { label: "License", value: "Apache 2.0" },
     ]),
   );
+});
+
+describe("downloadsLabel", () => {
+  const pull = (model: string, fraction: number | null, status: OllamaPull["status"] = "running"): OllamaPull =>
+    ({ model, status, tally: { ...EMPTY_TALLY, fraction } }) as OllamaPull;
+
+  it("names one download and counts more, with how far they are", () => {
+    expect(downloadsLabel([pull("qwen3:14b", 0.66)])).toBe("Downloading qwen3:14b · 66%");
+    expect(downloadsLabel([pull("qwen3:14b", 0.66), pull("gemma4:latest", 0.16)])).toBe("2 downloads · 41%");
+    expect(downloadsLabel([pull("gemma4:latest", null, "starting")])).toBe("Downloading gemma4");
+  });
+
+  it("says nothing of one that stands still", () => {
+    expect(downloadsLabel([])).toBeNull();
+    expect(downloadsLabel([pull("qwen3:14b", 0.66, "failed")])).toBeNull();
+    expect(downloadsLabel([pull("qwen3:14b", 0.66, "paused"), pull("a:1b", 0.2)])).toBe("Downloading a:1b · 20%");
+  });
 });

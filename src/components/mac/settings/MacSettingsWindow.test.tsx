@@ -13,6 +13,7 @@ const mockShell = {
   openSettings: jest.fn(),
   closeSettings: jest.fn(),
   openMain: jest.fn(),
+  alert: (): null => null,
   accentColors: (): Promise<null> => Promise.resolve(null),
 };
 let mockPickPane: (body: { id: string }) => void = () => undefined;

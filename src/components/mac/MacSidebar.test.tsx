@@ -31,7 +31,6 @@ jest.mock("@/lib/mac/MacKeys", () => ({
 }));
 jest.mock("@/lib/stores/shell.store", () => ({ useShellStore: (): number => 0 }));
 jest.mock("@/components/mac/MacOllamaStatus", () => ({ MacOllamaStatus: (): null => null }));
-jest.mock("@/components/mac/models/useDownloadMark", () => ({ useDownloadMark: (): object => ({}) }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
   useDevice: (): object => ({ sidebar: { mode: "beside", inset: 8, width: 240 } }),
 }));
@@ -64,9 +63,7 @@ describe("the Mac's sidebar", () => {
     void render(
       <MacSidebar
         currentChatId={currentChatId === null ? null : asChatId(currentChatId)}
-        isModelsOpen={false}
         onOpenChat={onOpenChat}
-        onOpenModels={jest.fn()}
         onNewChat={jest.fn()}
         onDeleteChat={onDeleteChat}
       />,

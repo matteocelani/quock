@@ -2,7 +2,7 @@
 
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import React, { useCallback } from "react";
-import { Alert, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import { MacButton } from "@/components/mac/MacButton";
 import { MacPressable } from "@/components/mac/MacPressable";
 import { SettingsGroup, SettingsRow } from "@/components/mac/settings/SettingsForm";
@@ -11,6 +11,7 @@ import { OLLAMA_LINKS } from "@/lib/api/config";
 import { macSettings } from "@/lib/design/tokens/components/macSettings";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
+import { macAlert } from "@/lib/mac/macAlert";
 import { macShell } from "@/lib/mac/macShell";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { askMacConsent } from "@/modules/auth/stores/macConsent.store";
@@ -43,14 +44,14 @@ export function PrivacyPane(): React.ReactElement {
     });
   }, [toast]);
   const askToClear = (): void => {
-    Alert.alert("Delete all chats on this Mac?", `They use ${formatChatSize(bytes)}. This can't be undone.`, [
+    macAlert("Delete all chats on this Mac?", `They use ${formatChatSize(bytes)}. This can't be undone.`, [
       { text: "Delete All Chats", style: "destructive", onPress: clearEveryone },
       ...(hasOthers ? [{ text: "Delete My Chats", style: "destructive" as const, onPress: clearMine }] : []),
       { text: "Cancel", style: "cancel" },
     ]);
   };
   const askToDeleteEverything = (): void => {
-    Alert.alert(
+    macAlert(
       "Delete all data?",
       "This erases every chat and remembered fact on this Mac and removes your consent. Ollama, its models and its account are not touched. It can't be undone.",
       [

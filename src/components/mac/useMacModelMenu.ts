@@ -20,7 +20,9 @@ import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligenc
 import { findAvailableModel, useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
 import { useListLoadedModels, useListOllamaModels } from "@/modules/models/hooks/useOllamaModels";
 import { modelPopularRank } from "@/modules/models/lib/catalog";
+import { downloadsLabel } from "@/modules/models/lib/macModelWords";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
+import { useOllamaPullsStore } from "@/modules/models/stores/ollamaPulls.store";
 
 const APPLE_SETTINGS = "x-apple.systempreferences:com.apple.Siri-Settings.extension";
 
@@ -49,6 +51,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
   const { status, canOpen } = useOllamaConnection();
   const cloudHold = useCloudHold();
   const signIn = useSignInFromMac();
+  const downloadLine = useOllamaPullsStore((s) => (isManageShown ? downloadsLabel([...s.pulls.values()]) : null));
   const items = useMemo(() => {
     const cloud = (models ?? []).filter((model) => model.isOnDevice !== true).sort(byPopularity);
     const inMemory = new Set((loaded ?? []).map((model) => model.model));
@@ -63,8 +66,9 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
       cloudHold,
       isOffline: isError,
       isManageShown,
+      downloadLine,
     });
-  }, [apple, canOpen, cloudHold, installed, isError, isManageShown, loaded, models, selectedName, status]);
+  }, [apple, canOpen, cloudHold, downloadLine, installed, isError, isManageShown, loaded, models, selectedName, status]);
   const openLink = useOpenLink();
   const runAction = useCallback(
     (action: MacModelAction): void => {

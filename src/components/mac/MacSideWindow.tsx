@@ -20,23 +20,35 @@ export interface MacSideWindowProps {
   children: React.ReactNode;
 }
 
-const retryStorage = (retry: () => void): React.ReactElement => <StorageErrorScreen onRetry={retry} />;
+const retryStorage = (retry: () => void): React.ReactElement => (
+  <StorageErrorScreen onRetry={retry} />
+);
 
-function SideOverlayHost({ name, children }: Pick<MacSideWindowProps, "name" | "children">): React.ReactElement {
+function SideOverlayHost({
+  name,
+  children,
+}: Pick<MacSideWindowProps, "name" | "children">): React.ReactElement {
   const toasts = useWindowToastQueue(name);
   return (
-    <OverlayHost toasts={toasts} viewport={<MacToasts toasts={toasts} isOverComposer={false} />}>
+    <OverlayHost
+      toasts={toasts}
+      viewport={<MacToasts toasts={toasts} isOverComposer={false} />}
+    >
       {children}
     </OverlayHost>
   );
 }
 
-export function MacSideWindow({ name, textScale = 1, children }: MacSideWindowProps): React.ReactElement {
+export function MacSideWindow({
+  name,
+  textScale = 1,
+  children,
+}: MacSideWindowProps): React.ReactElement {
   return (
     <GestureHandlerRootView className="flex-1">
       <SafeAreaProvider>
         <WindowStoresProvider>
-          <DeviceProvider textScale={textScale}>
+          <DeviceProvider isSidebarHidden textScale={textScale}>
             <AppProviders fallback={null} errorFallback={retryStorage}>
               <MacWindowNameProvider value={name}>
                 <SideOverlayHost name={name}>{children}</SideOverlayHost>

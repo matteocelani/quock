@@ -22,4 +22,16 @@ describe("useWindowToastQueue", () => {
     act(() => undefined);
     expect([main.current.current, settings.current.current?.title]).toEqual([undefined, "Forgotten"]);
   });
+
+  it("shows a toast made for the main window there, while it is open", () => {
+    const main = renderHook(() => useWindowToastQueue("main")).result;
+    const models = renderHook(() => useWindowToastQueue("models")).result;
+    act(() => useMacWindowStore.setState({ frontWindow: "models", openWindows: ["main", "models"] }));
+    act(() => useToastStore.getState().show({ title: "Ready", window: "main" }));
+    expect([main.current.current?.title, models.current.current]).toEqual(["Ready", undefined]);
+    act(() => useMacWindowStore.setState({ openWindows: ["models"] }));
+    act(() => useToastStore.getState().show({ title: "Failed", window: "main" }));
+    expect([main.current.current, models.current.current?.title]).toEqual([undefined, "Failed"]);
+    act(() => useMacWindowStore.setState({ openWindows: ["main"] }));
+  });
 });

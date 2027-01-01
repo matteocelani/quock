@@ -5,7 +5,7 @@ import { MacSheet } from "@/components/mac/MacSheet";
 import { MAC_ONLY } from "@/components/mac/onboarding/consentWords";
 import { canAnswerHere } from "@/components/mac/onboarding/findings";
 import { MacConsentPanel } from "@/components/mac/onboarding/MacConsentPanel";
-import { MacSignInWait, useIsSignInWaiting } from "@/components/mac/onboarding/MacSignInSheet";
+import { MacSignInWait, useIsAskedHere, useIsSignInWaiting } from "@/components/mac/onboarding/MacSignInSheet";
 import { useFoundFacts } from "@/components/mac/onboarding/useFoundFacts";
 import { macSignIn } from "@/lib/design/tokens/components/macOnboarding";
 import { useMacConsent } from "@/modules/auth/hooks/useMacConsent";
@@ -13,7 +13,8 @@ import { cancelOllamaSignIn } from "@/modules/auth/lib/ollamaAccount";
 import { answerMacConsent, useMacConsentStore } from "@/modules/auth/stores/macConsent.store";
 
 export function MacConsentSheet(): React.ReactElement {
-  const isAsking = useMacConsentStore((s) => s.isAsking);
+  const isHere = useIsAskedHere();
+  const isAsking = useMacConsentStore((s) => s.isAsking) && isHere;
   const isWaiting = useIsSignInWaiting();
   const facts = useFoundFacts();
   const consent = useMacConsent();

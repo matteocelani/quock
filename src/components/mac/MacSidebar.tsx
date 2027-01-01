@@ -1,18 +1,16 @@
-// The window's sidebar: search, Models, the chats, and a line about Ollama only when it needs attention. The system draws
-// the panel under it, so nothing here has a background.
+// The window's sidebar: search, the chats, and a line about Ollama only when it needs attention. The system draws the panel
+// under it, so nothing here has a background.
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import clsx from "clsx";
-import Cpu from "lucide-react-native/icons/cpu";
 import Search from "lucide-react-native/icons/search";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { useDownloadMark } from "@/components/mac/models/useDownloadMark";
 import { MacField } from "@/components/mac/MacField";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
 import { MacSidebarChatRow, type ChatRowCommand } from "@/components/mac/MacSidebarChatRow";
 import { MacSidebarEmpty } from "@/components/mac/MacSidebarEmpty";
-import { MacRenameRow, MacSidebarRow } from "@/components/mac/MacSidebarRow";
+import { MacRenameRow } from "@/components/mac/MacSidebarRow";
 import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
 import { useSidebarRename } from "@/components/mac/useSidebarRename";
 import { Text } from "@/components/ui/Text";
@@ -42,10 +40,8 @@ const FILL = { flex: 1 } as const;
 
 export interface MacSidebarProps {
   currentChatId: ChatId | null;
-  isModelsOpen: boolean;
   // `isQuiet` opens the chat and leaves the keyboard in the list.
   onOpenChat: (chatId: ChatId, options: { hit?: SearchHitTarget; isQuiet?: boolean }) => void;
-  onOpenModels: () => void;
   onNewChat: () => void;
   // `openNext` opens the row that takes the place of the open chat's; without it the window picks one.
   onDeleteChat: (chatId: ChatId, openNext?: () => void) => void;
@@ -58,9 +54,7 @@ function isBlank(chat: ChatSummary): boolean {
 // design: 10-window.mac.html#Mac · Home · empty
 export function MacSidebar({
   currentChatId,
-  isModelsOpen,
   onOpenChat,
-  onOpenModels,
   onNewChat,
   onDeleteChat,
 }: MacSidebarProps): React.ReactElement {
@@ -70,7 +64,6 @@ export function MacSidebar({
   const [query, setQuery] = useState<string>("");
   const term = query.trim();
   const { data: messageHits } = useListMessageHits(term);
-  const downloadMark = useDownloadMark();
   const items = useMemo<SidebarItem[]>(() => {
     const chats = (allChats ?? []).filter((chat) => !isBlank(chat));
     if (term.length === 0) return historyItems(groupChats(chats));
@@ -117,10 +110,10 @@ export function MacSidebar({
       clearTimeout(openTimer.current);
       setCursor(null);
       // A second click on the open chat's title renames it, as in the Finder.
-      if (hit === null && chat.id === currentChatId && !isModelsOpen) setRenaming(chat.id);
+      if (hit === null && chat.id === currentChatId) setRenaming(chat.id);
       else openItem(chat, hit, false);
     },
-    [currentChatId, isModelsOpen, openItem, setRenaming],
+    [currentChatId, openItem, setRenaming],
   );
   const handleCommand = useCallback(
     (chat: ChatSummary, command: ChatRowCommand): void => {
@@ -131,8 +124,8 @@ export function MacSidebar({
     },
     [actions, onDeleteChat, setRenaming],
   );
-  const currentKey = currentChatId === null || isModelsOpen ? null : `chat-${currentChatId}`;
-  const selectedKey = cursor ?? items.find((item) => item.kind === "chat" && item.chat.id === currentChatId && !isModelsOpen)?.key ?? currentKey;
+  const currentKey = currentChatId === null ? null : `chat-${currentChatId}`;
+  const selectedKey = cursor ?? items.find((item) => item.kind === "chat" && item.chat.id === currentChatId)?.key ?? currentKey;
   const moveTo = (item: SidebarItem | null): void => {
     if (item === null || item.kind !== "chat") return;
     setCursor(item.key);
@@ -160,7 +153,7 @@ export function MacSidebar({
     else if (key === "delete") {
       clearTimeout(openTimer.current);
       const next = rowAfterDelete(items, selected.key);
-      if (next === null || selected.chat.id !== currentChatId || isModelsOpen) {
+      if (next === null || selected.chat.id !== currentChatId) {
         onDeleteChat(selected.chat.id);
         moveTo(next);
         return;
@@ -223,14 +216,6 @@ export function MacSidebar({
           testID="sidebar-search"
         />
       </MacKeys>
-      <MacSidebarRow
-        title="Models"
-        icon={Cpu}
-        isSelected={isModelsOpen}
-        onPress={onOpenModels}
-        {...downloadMark}
-        testID="sidebar-models"
-      />
       <MacKeys
         ref={listRef}
         keys={renameKey === null ? LIST_KEYS : []}

@@ -18,8 +18,7 @@ export function modelToKeep({ modelName, isCloudComing, isOllamaHere }: ArrivalI
   return isCloudComing || isOllamaHere ? null : modelName;
 }
 
-// An Ollama with no models and nothing else to answer: the models come before the first chat.
-export function arrivesAtModels({ ollama, modelCount, account, apple }: FoundFacts, hasCloud: boolean): boolean {
-  const isCloudReady = hasCloud && account === "signedIn";
-  return ollama === "running" && modelCount === 0 && apple !== "available" && !isCloudReady;
+// An Ollama with no models: the first chat opens under the sheet that adds one.
+export function opensWithDownload({ ollama, modelCount }: Pick<FoundFacts, "ollama" | "modelCount">): boolean {
+  return ollama === "running" && modelCount === 0;
 }
