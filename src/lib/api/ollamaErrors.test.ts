@@ -26,6 +26,7 @@ describe("what Ollama's failures become", () => {
     [200, body("pull model manifest: file does not exist"), "modelMissing"],
     [200, body("this model requires MLX support, but the MLX runtime is not available"), "needsMlx"],
     [200, body("write /x/blobs/sha256-1: no space left on device"), "diskFull"],
+    [200, body("write /x/blobs/sha256-1: disk quota exceeded"), "diskFull"],
     [200, body("max retries exceeded: EOF"), "connectionLost"],
     [404, "404 page not found", "unknown"],
     [500, body("something nobody has seen"), "unknown"],

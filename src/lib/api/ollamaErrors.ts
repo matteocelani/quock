@@ -16,7 +16,7 @@ const HTTP_TOO_MANY = 429;
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_OK = 200;
 
-const USAGE_LIMIT = /usage limit|subscription|upgrade|quota|out of credits|insufficient (?:credits|balance)/i;
+const USAGE_LIMIT = /usage limit|subscription|upgrade|(?<!disk )quota|out of credits|insufficient (?:credits|balance)/i;
 const RATE_LIMIT = /rate limit|too many (?:concurrent )?requests/i;
 const TOO_LONG =
   /longer than the (?:model'?s? )?context|maximum context length|exceeds the (?:available )?context|context (?:length|window) exceeded|prompt (?:is )?too long|input (?:length )?exceeds/i;
