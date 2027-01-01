@@ -10,6 +10,8 @@ import { Text } from "@/components/ui/Text";
 import { engineWaitLine, toolStatusLine } from "@/components/chat/replyCopy";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, iconSize } from "@/lib/design/tokens";
+import { macThread } from "@/lib/design/tokens/components/macThread";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { ChatId } from "@/lib/types/ids";
 import { useChats } from "@/modules/chat/hooks/useChats";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
@@ -28,10 +30,10 @@ export function SearchingIndicator({
   const line = toolStatusLine(activity.name, activity.query);
   return (
     <HStack align="start" style={{ gap: componentLayout.replyStatus.gap }}>
-      <View className="pt-0.5">
-        <Icon icon={Globe} size="md" stroke="medium" color={colors.signatureInk} />
+      <View className={IS_MAC_BUILD ? undefined : "pt-0.5"}>
+        <Icon icon={Globe} size={IS_MAC_BUILD ? macThread.glyph : "md"} stroke={IS_MAC_BUILD ? "bold" : "medium"} color={colors.signatureInk} />
       </View>
-      <Text variant="subhead" tone="muted" className="flex-1">
+      <Text variant={IS_MAC_BUILD ? "callout" : "subhead"} tone="muted" className="flex-1">
         {line.label}{" "}
         <Text tone="default">{line.target}</Text>
       </Text>

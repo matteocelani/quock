@@ -1,7 +1,6 @@
 // The panel that opens above the composer: Camera, Photos and Files, and the Thinking switch (dimmed, with its reason,
 // for a model that cannot reason).
 
-import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import React, { useCallback, useRef } from "react";
 import { ScrollView, View } from "react-native";
@@ -13,11 +12,10 @@ import Info from "lucide-react-native/icons/info";
 import type { UiAttachment } from "@/modules/chat/types";
 import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDraft";
 import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
-import { isImageMime } from "@/modules/chat/lib/documentText";
-import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
+import { useAttachFiles } from "@/modules/chat/hooks/useAttachFiles";
 import { useToast } from "@/lib/hooks/useToast";
-import { attachLimitToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
-import { cameraDeniedToast, cameraFailedToast, filesFailedToast, photosFailedToast } from "@/lib/hooks/systemToasts";
+import { attachLimitToast } from "@/lib/hooks/toastCatalog";
+import { cameraDeniedToast, cameraFailedToast, photosFailedToast } from "@/lib/hooks/systemToasts";
 import { componentLayout } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
@@ -36,7 +34,7 @@ import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 export interface AttachPanelProps {
   isOpen: boolean;
   onClose: () => void;
-  onAttach: (file: UiAttachment) => void;
+  onAttach: (file: UiAttachment) => boolean;
   // Attachments already on the composer draft — handlers cap new picks against this so the running total never exceeds ATTACHMENT_SELECTION_LIMIT (selectionLimit only bounds a single pick session).
   currentCount: number;
   chatId: ChatId;
@@ -146,65 +144,7 @@ export function AttachPanel({
   }, [currentCount, onAttach, onClose, toast]);
   const handlePhotoRef = useRef(handlePhoto);
   handlePhotoRef.current = handlePhoto;
-  const handleFile = useCallback(async (): Promise<void> => {
-    // Same running-total guard the photo picker uses: the OS limit only bounds one trip, so reopening the sheet would
-    // otherwise stack past the cap.
-    const remaining = ATTACHMENT_SELECTION_LIMIT - currentCount;
-    if (remaining <= 0) {
-      toast(attachLimitToast("files", ATTACHMENT_SELECTION_LIMIT));
-      return;
-    }
-    onClose();
-    try {
-      // Accept any type; the tile itself flags unsupported mimes and Composer disables Send. Several at once, because
-      // a question is often about two documents — a bill and the one before it, a contract and its annex.
-      const result = await DocumentPicker.getDocumentAsync({
-        copyToCacheDirectory: true,
-        multiple: true,
-      });
-      if (result.canceled) return;
-      // The OS picker has no per-trip limit for documents, so the slots left are enforced here.
-      const attempted = Math.min(result.assets.length, remaining);
-      let unread = 0;
-      for (const asset of result.assets.slice(0, attempted)) {
-        // Per file, not per trip: one unreadable pick used to abort the loop and drop every file chosen after it.
-        try {
-          // An image goes the way of a picked photo: attached unread, then resized and re-encoded behind its ring.
-          const bytes = isImageMime(asset.mimeType) ? undefined : await readUriAsBytes(asset.uri);
-          onAttach(
-            buildAttachment(
-              {
-                filename: asset.name,
-                uri: asset.uri,
-                ...(bytes !== undefined ? { data: bytes } : {}),
-                ...(asset.mimeType !== undefined
-                  ? { mimeType: asset.mimeType }
-                  : {}),
-              },
-              bytes?.byteLength ?? asset.size ?? 0,
-            ),
-          );
-        } catch (err) {
-          console.warn("AttachSheet: could not read a picked file", err);
-          unread += 1;
-        }
-      }
-      // One toast, because the store keeps only the last: two calls here meant the dropped file was announced and then
-      // instantly overwritten by the softer cap warning, which is the silence this branch exists to remove.
-      // Counted, not assumed: a pick can lose files two ways at once — unreadable, and past the slots left — and the
-      // description has to hold for both, since the store shows one toast and this is the only account of the pick.
-      const attached = attempted - unread;
-      const overCap = result.assets.length - attempted;
-      if (unread > 0 || overCap > 0) {
-        toast(partialAttachToast(attached, result.assets.length, overCap > 0, ATTACHMENT_SELECTION_LIMIT));
-      }
-    } catch (err) {
-      console.warn("AttachSheet: document picker failed", err);
-      toast(filesFailedToast((): void => void handleFileRef.current()));
-    }
-  }, [currentCount, onAttach, onClose, toast]);
-  const handleFileRef = useRef(handleFile);
-  handleFileRef.current = handleFile;
+  const { pickFiles } = useAttachFiles({ onAttach, currentCount, onPicking: onClose });
   if (!isOpen) return null;
   const run = (handler: () => Promise<void>, name: string): void => {
     keepFilesWhile(handler()).catch((err: unknown) => {
@@ -219,7 +159,7 @@ export function AttachPanel({
       thinkingSubtitle={hasThinking ? "Reason step by step before replying" : `Not available with ${model ? formatModelName(model.name) : "this model"}`}
       onCamera={(): void => run(handleCamera, "camera")}
       onPhotos={(): void => run(handlePhoto, "photo")}
-      onFiles={(): void => run(handleFile, "file")}
+      onFiles={(): void => run(pickFiles, "file")}
       onToggleThinking={setThinkEnabled}
       isDisabled={isDisabled}
     />

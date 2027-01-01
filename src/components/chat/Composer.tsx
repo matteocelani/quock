@@ -4,6 +4,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { View } from "react-native";
 import { ComposerView } from "@/components/chat/ComposerView";
+import type { ComposerViewProps } from "@/components/chat/composerViewProps";
+import { MacComposerView } from "@/components/mac/MacComposerView";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { useFieldReturnAfterOverlay } from "@/components/chat/useFieldReturnAfterOverlay";
 import {
@@ -17,8 +19,11 @@ import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.s
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
+import { useSendBlock } from "@/modules/chat/hooks/useSendBlock";
+import { useKeptDraft } from "@/modules/chat/hooks/useKeptDraft";
 import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
@@ -33,7 +38,7 @@ export interface ComposerProps {
   // Remove by STABLE id (not index): idempotent against RN Pressable double-fire and immune to stale-index
   // wrong-item removal during re-renders. UiAttachment.id already exists as the React list key below.
   onRemoveAttachment: (id: string) => void;
-  onAttach: (file: UiAttachment) => void;
+  onAttach: (file: UiAttachment) => boolean;
   // Sends an edited user message: the thread is rewritten from that turn. The owner stops the edit once it is sent.
   onEditSend: (messageId: MessageId, content: string) => void;
   // The one-line disclaimer sits under the composer on Home only.
@@ -50,6 +55,8 @@ export interface ComposerProps {
   onJumpToLatest?: () => void;
   // Text already in the field when it mounts.
   initialText?: string;
+  // Where the unsent message is kept while another chat is open (Mac).
+  draftKey?: string;
   // A chat that failed to load: the card dims and its glass controls go disabled.
   isDisabled?: boolean;
 }
@@ -69,6 +76,7 @@ export const Composer = React.memo(function Composer({
   isJumpToLatestVisible,
   onJumpToLatest,
   initialText = "",
+  draftKey,
   isDisabled = false,
 }: ComposerProps): React.ReactElement {
   const [text, setText] = useState<string>(initialText);
@@ -104,6 +112,7 @@ export const Composer = React.memo(function Composer({
     setText((current) => (current.trim().length > 0 ? `${restored.text}\n${current}` : restored.text));
     restored.attachments?.forEach(onAttach);
   }, [chatId, onAttach, restoreText, takeRestore]);
+  useKeptDraft({ draftKey, text, setText, attachments, onAttach, onClearAttachments, isEditing });
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
   const { model } = useChatModel(chatId);
@@ -133,16 +142,19 @@ export const Composer = React.memo(function Composer({
     onClearAttachments();
     closeAttach();
   }, [closeAttach, onClearAttachments]);
+  // Always null off the Mac.
+  const sendBlock = useSendBlock(chatId);
   const composerSend = useComposerSend({
     chatId,
     text,
     setText,
     editingId,
-    hasModel: model !== null,
+    hasModel: model !== null && sendBlock === null,
     attachments: validatedAttachments,
     isWebSearchOn: effectiveWebSearch,
     onEditSend,
     onClearAttachments: handleSent,
+    draftKey,
   });
   const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach, currentCount: attachments.length });
   const noteFieldFocus = useFieldReturnAfterOverlay(useCallback((): void => setFocusSignal((n) => n + 1), []));
@@ -163,47 +175,44 @@ export const Composer = React.memo(function Composer({
     const timer = setTimeout(() => measureCard(cardRef.current), COMPOSER_KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [isKeyboardVisible, cardHeight, measureCard, pane.x, pane.width, window.height]);
-  return (
-    <ComposerView
-      text={text}
-      onChangeText={setText}
-      focusSignal={focusSignal}
-      isEditing={isEditing}
-      onStopEdit={stopEdit}
-      attachments={validatedAttachments}
-      isTotalTooLarge={composerSend.isOverTotal}
-      onRemoveAttachment={onRemoveAttachment}
-      isAttachOpen={isAttachOpen}
-      onToggleAttach={isAttachOpen ? closeAttach : openAttach}
-      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />}
-      hasWebSearch={hasWebSearch}
-      isSearchOn={webSearchEnabled}
-      onToggleSearch={(): void => {
-        setWebSearchEnabled(!webSearchEnabled);
-      }}
-      hasThinking={hasThinking}
-      isThinkingOn={thinkEnabled}
-      onToggleThinking={(): void => {
-        setThinkEnabled(!thinkEnabled);
-      }}
-      isStopMode={composerSend.isStopMode}
-      isSendEnabled={composerSend.isSendEnabled}
-      onSend={composerSend.send}
-      onSubmit={composerSend.submit}
-      cardRef={cardRef}
-      onFieldFocusChange={handleFieldFocusChange}
-      isModelMissing={!model}
-      onPickModel={openModelPicker}
-      shouldShowDisclaimer={shouldShowDisclaimer}
-      isDropTarget={isDropTarget}
-      {...(onHeightChange !== undefined ? { onHeightChange } : {})}
-      {...(onFieldGrowthChange !== undefined ? { onFieldGrowthChange } : {})}
-      {...(onDisclaimerHeightChange !== undefined ? { onDisclaimerHeightChange } : {})}
-      {...(isJumpToLatestVisible !== undefined ? { isJumpToLatestVisible } : {})}
-      {...(onJumpToLatest !== undefined ? { onJumpToLatest } : {})}
-      onCardHeightChange={setCardHeight}
-      cardHeight={cardHeight}
-      isDisabled={isDisabled}
-    />
-  );
+  const view: ComposerViewProps = {
+    text,
+    onChangeText: setText,
+    focusSignal,
+    isEditing,
+    onStopEdit: stopEdit,
+    attachments: validatedAttachments,
+    isTotalTooLarge: composerSend.isOverTotal,
+    onRemoveAttachment,
+    isAttachOpen,
+    onToggleAttach: isAttachOpen ? closeAttach : openAttach,
+    panel: IS_MAC_BUILD ? null : (
+      <AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />
+    ),
+    hasWebSearch,
+    isSearchOn: webSearchEnabled,
+    onToggleSearch: (): void => setWebSearchEnabled(!webSearchEnabled),
+    hasThinking,
+    isThinkingOn: thinkEnabled,
+    onToggleThinking: (): void => setThinkEnabled(!thinkEnabled),
+    isStopMode: composerSend.isStopMode,
+    isSendEnabled: composerSend.isSendEnabled,
+    onSend: composerSend.send,
+    onSubmit: composerSend.submit,
+    cardRef,
+    onFieldFocusChange: handleFieldFocusChange,
+    isModelMissing: !model,
+    onPickModel: openModelPicker,
+    shouldShowDisclaimer,
+    isDropTarget,
+    ...(onHeightChange !== undefined ? { onHeightChange } : {}),
+    ...(onFieldGrowthChange !== undefined ? { onFieldGrowthChange } : {}),
+    ...(onDisclaimerHeightChange !== undefined ? { onDisclaimerHeightChange } : {}),
+    ...(isJumpToLatestVisible !== undefined ? { isJumpToLatestVisible } : {}),
+    ...(onJumpToLatest !== undefined ? { onJumpToLatest } : {}),
+    onCardHeightChange: setCardHeight,
+    cardHeight,
+    isDisabled,
+  };
+  return IS_MAC_BUILD ? <MacComposerView {...view} chatId={chatId} onAttach={onAttach} /> : <ComposerView {...view} />;
 });
