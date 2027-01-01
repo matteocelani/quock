@@ -5,7 +5,7 @@
 **Document language**: English (controlling).
 
 > [!IMPORTANT]
-> **Quock is an unofficial third-party mobile client for [Ollama Cloud](https://ollama.com).** It is not affiliated with, endorsed by, or sponsored by Ollama, Inc. This policy describes how **Quock the app** handles Your data on Your device. The Ollama Cloud service that Quock talks to is governed separately by [Ollama's own Privacy Policy](https://ollama.com/privacy).
+> **Quock is an unofficial third-party client for [Ollama Cloud](https://ollama.com).** It is not affiliated with, endorsed by, or sponsored by Ollama, Inc. This policy describes how **Quock the app** handles Your data on Your device. The Ollama Cloud service that Quock talks to is governed separately by [Ollama's own Privacy Policy](https://ollama.com/privacy).
 
 > [!NOTE]
 > This document is the maintainer's good-faith disclosure based on the technical reality of the app. It has not been reviewed by counsel. Before any commercial release or scaled distribution, qualified legal review is recommended.
@@ -15,7 +15,7 @@
 ## TL;DR
 
 - **There is no Quock server.** The Author does not operate any backend infrastructure that receives, stores, or processes Your personal data.
-- **All Your conversations stay on Your device** (an SQLite database in Your iOS or Android app sandbox). Your own iPhone or iPad backups, such as iCloud Backup if it is on, also include Your chats, remembered facts, preferences and account details.
+- **All Your conversations stay on Your device** (an SQLite database in Quock's own folder on Your iPhone, iPad, Android device or Mac). Your own backups, such as iCloud Backup or, on a Mac, Time Machine, if they are on, also include Your chats, remembered facts, preferences and account details.
 - **The only data that leaves Your device is what You actively send, with the context it needs, plus the on-device model registry requests described below.** Each message travels with the earlier turns of that chat and, while memory is on, the facts Quock remembers about You. It goes directly to Ollama Cloud over an HTTPS connection, signed with a per-device cryptographic key.
 - **Memory (Your choice).** You choose on the consent screen, where the memory switch starts off unless an earlier agreement of Yours is still in place. If You agreed in an earlier version, memory keeps its current setting, which is on if You never changed it, until You change it there or in **Settings → Memory**. With memory on, Quock can remember a short list of lasting facts You share (such as Your name, Your job or how You like answers) so later chats don't start from zero. The facts are stored on Your device and travel to Ollama Cloud with every message You send to a cloud model while memory is on; on-device models read them on the device (all but Qwen 3.5 0.8b and LFM3 1.7b, which are never given them). Turning memory off in **Settings → Memory** stops using them but keeps them; You can see, edit and forget each one there, and **Delete All Data deletes them**.
 - **On-device models stay on Your device.** Where You choose a small model that runs on the device itself, the conversation with it is not sent anywhere while the chat stays on that model (switching the chat to a cloud model sends its earlier turns to Ollama Cloud, like any cloud chat). Quock downloads the model file from Ollama's registry (`registry.ollama.ai`) and the download host it redirects to, with requests that carry no message, and from then on the model runs offline. On Apple devices the list of downloadable models is built into Quock, and that registry is asked about one model when You tap it to download; on Android, opening the list asks that registry which curated models exist. An unfinished download may carry on without another tap: when Quock next opens, unless You paused it, or when space frees up after the storage was full. Each time, the registry is asked about that model again.
@@ -141,8 +141,8 @@ If a future release of Quock introduces any of the above, the addition will be:
 
 The Author follows reasonable security practices for the limited surface Quock owns:
 
-- The Ed25519 secret key never leaves the device's hardware-backed secure element (`expo-secure-store` → iOS Keychain / Android Keystore).
-- All requests to Ollama Cloud are signed and transmitted over TLS 1.2+ (HTTPS).
+- The Ed25519 secret key never leaves the device's hardware-backed secure element (`expo-secure-store` → the Keychain on iOS and macOS / Android Keystore).
+- All requests to Ollama Cloud are signed, by Quock or by the Ollama on Your Mac (Section 2.1), and transmitted over TLS 1.2+ (HTTPS).
 - No password is ever stored or transmitted by Quock.
 - The source code is open and publicly auditable at [`github.com/matteocelani/quock`](https://github.com/matteocelani/quock); security issues can be reported by opening an issue tagged `security`.
 

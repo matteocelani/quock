@@ -9,7 +9,7 @@
 
 **Local AI and Ollama Cloud, in one app.**
 
-A community-built client for [Ollama Cloud](https://ollama.com) on iPhone, iPhone Duo and iPad. Chat with small models that run on the device itself, offline and with no account, or sign in with [`ollama.com`](https://ollama.com) for the bigger ones in the cloud. Your chat history stays on your device.
+A community-built client for [Ollama Cloud](https://ollama.com) on iPhone, iPhone Duo, iPad and Mac. Chat with small models that run on the device itself, offline and with no account, or sign in with [`ollama.com`](https://ollama.com) for the bigger ones in the cloud. On a Mac, it uses the models of the Ollama installed there. Your chat history stays on your device.
 
 <a href="https://apps.apple.com/app/quock/id6785608333?utm_source=github&utm_medium=readme&utm_campaign=quock_free_2026">
   <img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/en-us?size=250x83" alt="Download on the App Store" width="120" height="40" />
@@ -21,18 +21,21 @@ A community-built client for [Ollama Cloud](https://ollama.com) on iPhone, iPhon
 
 ## What is Quock?
 
-**Quock is an iPhone and iPad client for [Ollama Cloud](https://ollama.com).** Download a small model — Qwen, Gemma, LFM3, and more — and it answers on your device, offline, with no account. Or sign in once with your `ollama.com` account and pick any cloud-hosted model. Answers stream back word by word.
+**Quock is an iPhone, iPad and Mac client for [Ollama Cloud](https://ollama.com).** Download a small model — Qwen, Gemma, LFM3, and more — and it answers on your device, offline, with no account. Or sign in once with your `ollama.com` account and pick any cloud-hosted model. Answers stream back word by word.
 
 It's deliberately small and focused: **open the app, tap a model, type — a streamed reply in under three taps from home.** Your chat history lives in a local database on the device; a chat stays on it for as long as it uses a local model. A cloud model receives the conversation you are actively sending, its earlier messages included, plus the few facts Quock remembers about you while memory is on.
+
+**On a Mac, Quock works with the [Ollama](https://ollama.com/download) you installed.** It lists, runs, downloads and deletes the models there, and cloud models use the account signed in to Ollama: nothing is installed or run twice. Without Ollama, Quock signs in to Ollama Cloud itself, or uses Apple Intelligence where the Mac has it.
 
 ## What it does
 
 - 💬 **Chat anywhere** — pick a model and start typing. Responses stream back word-by-word.
 - 📱 **Models on your device** — download a small model and chat with it offline, with no account.
 - 📐 **Made for iPad and iPhone Duo** — a sidebar beside the chat, keyboard shortcuts and a resizable window on iPad; on the Duo, a layout for each screen and for both half-open poses.
+- 💻 **Made for the Mac** — its own design, with a sidebar, a full menu bar, keyboard shortcuts, a Settings window, a table of your models, and files you drop into the chat.
 - 🧠 **Thinking & web search** — turn on reasoning for models that support it, or let the model search the web mid-answer. Both are per-chat toggles you set once.
 - ✨ **Act on part of an answer** — long-press any paragraph of a reply to send just that piece to a deeper question or a web search, without retyping it.
-- 🔒 **Conversations stay on your device** — chat history lives in a local database. Only cloud models receive anything: the conversation you are actively sending, and the remembered facts while memory is on.
+- 🔒 **Conversations stay on your device** — chat history lives in a local database. Only cloud models receive anything: the conversation you are actively sending, and the remembered facts while memory is on. On a Mac, a local model can also search the web; that is off until you turn it on, and it sends the search to Ollama's servers.
 - 🖼️ **Add images and screenshots** — drop a photo into the conversation when you're using a vision-capable model.
 - 📄 **Ask about a document** — attach a PDF and question it. Quock reads its text layer, or runs OCR on your device when there is none, and keeps the pages in view as the conversation continues.
 - 🎨 **Quietly beautiful** — light, dark, and system themes with frosted-glass surfaces, smooth animations, and instant scrolling even on long chats.
@@ -69,7 +72,8 @@ Bug reports and PRs welcome. Found a security issue? See [`SECURITY.md`](./SECUR
 
 ## Download
 
-- **iPhone, iPhone Duo and iPad** — [Quock on the App Store](https://apps.apple.com/app/quock/id6785608333)
+- **iPhone, iPhone Duo and iPad** — [Quock on the App Store](https://apps.apple.com/app/quock/id6785608333), iOS or iPadOS 17 or later
+- **Mac** — [Quock on the Mac App Store](https://apps.apple.com/app/quock/id6785608333), macOS 15 or later
 - **Android** — coming soon on Google Play
 
 ## Resources
@@ -86,7 +90,7 @@ Bug reports and PRs welcome. Found a security issue? See [`SECURITY.md`](./SECUR
 
 ## Acknowledgments
 
-Thank you to the [**Ollama**](https://github.com/ollama/ollama) team. Quock is an unofficial client for [Ollama Cloud](https://ollama.com), not affiliated with Ollama, Inc. Cloud models need an [`ollama.com`](https://ollama.com) account and run on Ollama's servers; local models run on your device.
+Thank you to the [**Ollama**](https://github.com/ollama/ollama) team. Quock is an unofficial client for [Ollama Cloud](https://ollama.com), not affiliated with Ollama, Inc. Cloud models need an [`ollama.com`](https://ollama.com) account and run on Ollama's servers; local models run on your device, and on a Mac they run in the Ollama installed there.
 
 If you're new to Ollama Cloud, start at [**ollama.com**](https://ollama.com) for models and the cloud subscription.
 
