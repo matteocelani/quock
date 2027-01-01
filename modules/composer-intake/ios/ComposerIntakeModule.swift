@@ -416,14 +416,40 @@ final class DropReceiver: NSObject, UIDropInteractionDelegate {
   private var isOver = false
 
   func installIfNeeded() {
-    guard host == nil else { return }
-    guard
-      let window = UIApplication.shared.connectedScenes
-        .compactMap({ ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }).first
-    else { return }
+    #if targetEnvironment(macCatalyst)
+      followMainWindow()
+      // A closed window can outlive its scene, and no file is ever dropped on it.
+      guard host?.windowScene == nil, let window = Self.mainWindow else { return }
+    #else
+      guard host == nil else { return }
+      guard
+        let window = UIApplication.shared.connectedScenes
+          .compactMap({ ($0 as? UIWindowScene)?.windows.first(where: \.isKeyWindow) }).first
+      else { return }
+    #endif
     host = window
     window.addInteraction(UIDropInteraction(delegate: self))
   }
+
+  #if targetEnvironment(macCatalyst)
+    // `settingsMark` in modules/mac-shell: only the Settings window's session carries it, and its scene has no name.
+    private static let settingsMark = "surface"
+    private var isFollowing = false
+
+    private static var mainWindow: UIWindow? {
+      let scene = UIApplication.shared.connectedScenes.first { $0.session.userInfo?[settingsMark] == nil }
+      return (scene?.delegate as? UIWindowSceneDelegate)?.window ?? nil
+    }
+
+    // The page of a closed window moves into the next one as it was, so nothing in it asks for a drop target again.
+    private func followMainWindow() {
+      guard !isFollowing else { return }
+      isFollowing = true
+      NotificationCenter.default.addObserver(forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main) {
+        [weak self] _ in self?.installIfNeeded()
+      }
+    }
+  #endif
 
   private func inside(_ session: UIDropSession, in view: UIView?) -> Bool {
     guard let view = view else { return false }

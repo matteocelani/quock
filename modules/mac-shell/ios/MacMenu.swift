@@ -51,6 +51,11 @@ struct MacMenuNode: Decodable {
     }
   }
 
+  func enabledId(key: String, modifiers: [String]) -> String? {
+    if let children { return children.lazy.compactMap { $0.enabledId(key: key, modifiers: modifiers) }.first }
+    return self.key == key && self.modifiers == modifiers && isDisabled != true ? id : nil
+  }
+
   private func submenu(_ build: (Int, MacMenuNode) -> UIMenuElement) -> UIMenu? {
     guard let children else { return nil }
     let options: UIMenu.Options = isSection == true ? .displayInline : []
