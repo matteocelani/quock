@@ -24,5 +24,6 @@ export interface ToastItem {
   action?: ToastAction;
   icon?: ToastGlyph;
   haptic?: ToastHaptic;
-  window?: AppWindow;
+  // The one window that shows it.
+  window: AppWindow;
 }

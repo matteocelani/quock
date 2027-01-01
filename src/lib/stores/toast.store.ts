@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { TOAST_UNDO_DURATION_MS } from "@/lib/constants/magic-numbers";
-import type { AppWindow } from "@/lib/stores/macWindow.store";
+import { type AppWindow, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone } from "@/lib/types/toast";
 
 // A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
@@ -37,6 +37,14 @@ export function defaultDurationFor(tone: ToastTone, hasAction = false): number {
   return tone === "info" ? TOAST_INFO_DURATION_MS : TOAST_DEFAULT_DURATION_MS;
 }
 
+// Decided once, as the toast comes: a click in another window does not carry it over there, and one that opens while it
+// is up does not show it again. Without a window, the next one to open is the main one.
+function windowFor(wanted: AppWindow | undefined): AppWindow {
+  const { frontWindow, openWindows } = useMacWindowStore.getState();
+  if (wanted !== undefined && openWindows.includes(wanted)) return wanted;
+  return frontWindow === "none" ? "main" : frontWindow;
+}
+
 interface ToastState {
   items: readonly ToastItem[];
   show: (options: ToastOptions) => void;
@@ -57,6 +65,7 @@ export const useToastStore = create<ToastState>((set, get) => ({
       id,
       title: options.title,
       tone,
+      window: windowFor(options.window),
       duration: options.duration ?? defaultDurationFor(tone, options.action !== undefined),
     };
     if (options.description !== undefined) {
@@ -67,9 +76,6 @@ export const useToastStore = create<ToastState>((set, get) => ({
     }
     if (options.icon !== undefined) {
       item.icon = options.icon;
-    }
-    if (options.window !== undefined) {
-      item.window = options.window;
     }
     const haptic = hapticFor(tone, options.haptic);
     if (haptic !== null) {
