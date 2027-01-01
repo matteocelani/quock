@@ -24,12 +24,18 @@ export function placeTabStop(stop: TabStop, focus: () => void): () => void {
   };
 }
 
-export function moveTab(from: TabStop, isBack: boolean): void {
+// Null when there is nowhere else to go.
+export function nextTabStop(from: TabStop, isBack: boolean): TabStop | null {
   // Read at each press: the person can change it in System Settings while Quock runs.
   const allowed = macShell.isKeyboardNavigationOn() ? TAB_ORDER : WITHOUT_NAVIGATION;
   const stops = allowed.filter((stop) => stop === from || placed.some((other) => other.stop === stop));
   const next = stops[(stops.indexOf(from) + (isBack ? stops.length - 1 : 1)) % stops.length];
-  if (next === undefined || next === from) return;
+  return next === undefined || next === from ? null : next;
+}
+
+export function moveTab(from: TabStop, isBack: boolean): void {
+  const next = nextTabStop(from, isBack);
+  if (next === null) return;
   // The newest part on screen is asked first, as for the menu bar.
   [...placed].reverse().find((other) => other.stop === next)?.focus();
 }

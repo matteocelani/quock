@@ -131,14 +131,20 @@ describe("the Mac's sidebar", () => {
     expect(onOpenChat.mock.calls[0]).toEqual(["Rome", { isQuiet: true }]);
   });
 
-  it("moves the keyboard from the list to the message with Tab, and opens the row it rested on first", () => {
+  it("moves the keyboard from the list with Tab, and opens the row it rested on first", () => {
     const composer = jest.fn();
     const removeComposer = placeTabStop("composer", composer);
     show("Rome");
     act(() => mockList.onFocusChange?.(true));
+    // A quiet row leaves the keyboard where it is, and here the composer of the new chat has to take it.
     act(() => mockList.onKey("down"));
     act(() => mockList.onKey("tab"));
-    expect(onOpenChat).toHaveBeenCalledWith("Oslo", { isQuiet: true });
+    expect(onOpenChat.mock.calls).toEqual([["Oslo", { isQuiet: false }]]);
+    expect(composer).toHaveBeenCalledTimes(1);
+    act(() => mockList.onFocusChange?.(false));
+    act(() => mockList.onKey("down"));
+    act(() => mockList.onKey("shiftTab"));
+    expect(onOpenChat).toHaveBeenLastCalledWith("Oslo", { isQuiet: true });
     expect(composer).toHaveBeenCalledTimes(1);
     removeComposer();
   });
