@@ -26,6 +26,7 @@ import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { AttachTile, ThinkingRow } from "@/components/chat/AttachSheetRows";
+import { useAttachPanelRoom } from "@/components/chat/attachPanelRoom";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasThinkingCapability } from "@/modules/models/hooks/useModelCapabilities";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
@@ -258,11 +259,13 @@ export function AttachPanelView({
   const { isLarge } = useTextScale();
   // Sized against the sheet region: on a tabletop the composer and this panel rest on the base.
   const roomHeight = useDevice().regions.sheet.height;
+  const room = useAttachPanelRoom();
+  const maxHeight = isLarge ? Math.min(room, roomHeight * panel.ax.maxHeightRatio) : room;
   return (
     <GlassOrb variant="regular" borderRadius={panel.radius} isDisabled={isDisabled}>
-      {/* At accessibility sizes the panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
+      {/* The panel may outgrow the room above the composer: it scrolls instead of running under the header. */}
       {/* The composer's keyboard may still be up: a tile or the toggle answers the first tap, not the keyboard. */}
-      <ScrollView scrollEnabled={isLarge} bounces={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: isLarge ? roomHeight * panel.ax.maxHeightRatio : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
+      <ScrollView bounces={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: Number.isFinite(maxHeight) ? maxHeight : undefined }} contentContainerStyle={{ padding: panel.pad, gap: panel.gap }}>
         {isFull ? (
           <HStack gap={panel.notice.gap} style={{ paddingHorizontal: panel.notice.padX, paddingTop: panel.notice.padTop }}>
             <Icon icon={Info} size={panel.notice.glyph} tone="muted" />

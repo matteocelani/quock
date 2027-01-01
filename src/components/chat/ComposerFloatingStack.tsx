@@ -5,12 +5,15 @@ import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
 import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
+import { AttachPanelRoomProvider, attachPanelRoom } from "@/components/chat/attachPanelRoom";
+import { headerCapsuleAnchor } from "@/components/layout/FloatingHeader";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { Unfold } from "@/components/layout/Unfold";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { useIconCircleSize } from "@/components/ui/IconButton";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
-import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
+import { useDevice, useLayoutMetrics } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
@@ -51,6 +54,15 @@ export function ComposerFloatingStack({
   const { attachPanelMax } = useLayoutMetrics();
   // Between the stack and the card: the strip and its gap, when there is one.
   const stripRise = attachments.length > 0 ? stripHeight + CARD.floatGap : 0;
+  const { window, insets } = useDevice();
+  const keyboardHeight = useSettledKeyboard((k) => k.height);
+  const underCard = keyboardHeight > 0 ? keyboardHeight + componentLayout.composer.minBottomPad : card.bottomPad;
+  const panelRoom = attachPanelRoom({
+    windowHeight: window.height,
+    headerBottom: headerCapsuleAnchor(insets.top).bottom,
+    below: underCard + card.height + stripRise + PANEL.gap,
+    gap: PANEL.gap,
+  });
   // Measured from the panel's own foot, which its bottom margin keeps a gap above the strip or card.
   const plusAnchor = useMemo(
     () => ({
@@ -68,7 +80,7 @@ export function ComposerFloatingStack({
           anchor={plusAnchor}
           style={{ marginBottom: PANEL.gap, maxWidth: attachPanelMax }}
         >
-          {panel}
+          <AttachPanelRoomProvider value={panelRoom}>{panel}</AttachPanelRoomProvider>
         </Unfold>
       </ReadingColumn>
       {attachments.length > 0 ? (
