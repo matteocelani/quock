@@ -8,6 +8,7 @@ import { sendFailedToast } from "@/lib/hooks/toastCatalog";
 import { dismissNewest } from "@/lib/hooks/useDismissable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
@@ -185,6 +186,8 @@ export function useComposerSend({
   useEffect(
     () =>
       onKeyCommand((command) => {
+        // Every window of the Mac sends its Esc here; off the Mac the one in front is always the main one.
+        if (useMacWindowStore.getState().frontWindow !== "main") return;
         if (command === "stopReply" && isOnScreen && !dismissNewest() && isStopMode) abort();
       }),
     [abort, isOnScreen, isStopMode],

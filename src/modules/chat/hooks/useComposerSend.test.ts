@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
@@ -320,6 +321,17 @@ describe("useComposerSend", () => {
       act(() => mockKeyListener?.("stopReply"));
       mockIsOnScreen = true;
       expect(mockAbort).not.toHaveBeenCalled();
+    });
+
+    it("lets the reply go on when Esc is pressed in another window of the Mac", () => {
+      mockIsStreaming = true;
+      render();
+      act(() => useMacWindowStore.getState().setFrontWindow("models"));
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).not.toHaveBeenCalled();
+      act(() => useMacWindowStore.getState().setFrontWindow("main"));
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).toHaveBeenCalledTimes(1);
     });
 
     it("lets an edit replace the running reply instead of stopping it", () => {
