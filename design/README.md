@@ -32,7 +32,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
 | App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″, then the header and search results art. |
-| Social                | Three campaigns to share, landscape and portrait (`91-social.html`).                                  |
+| Posters               | One image per announcement, landscape, portrait and banner (`91-posters.html`).                       |
 
 ## Reading the file
 
@@ -162,15 +162,15 @@ node design/scripts/build.cjs --bezels --out /tmp/store.fig
 `--bezels` puts Apple's iPhone 18 Pro Max around the screens. It refuses to write `quock.fig`, which is public and draws
 a plain frame instead. The exported PNGs may carry the bezel.
 
-Export each slide of that file at 1× to `docs/store/ios/iphone-6.9-<n>.png`, numbered in publishing order, and the same six at
-1284 × 2778 px as `iphone-6.5-<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
+Export each slide of that file at 1× to `docs/store/iphone-6.9/<n>.png`, numbered in publishing order, and the same six at
+1284 × 2778 px as `docs/store/iphone-6.5/<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
 
 ## Header and search results
 
 The `Store art / …` frames at the end of `90-app-store.html` are App Store Connect's creative assets (iOS 27). The App
 Store crops them, so `.store-art-copy` is Apple's [art safe area](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
 and holds everything that must be read; phones and glow are background. The copy never names a price, a web address or another
-platform. Export each at 1× from a `--bezels` file to `docs/store/ios/`, without an alpha channel:
+platform. Export each at 1× from a `--bezels` file to `docs/store/header-and-search/`, without an alpha channel:
 
 | File                 | Pixels      | Use                                                          |
 | -------------------- | ----------- | ------------------------------------------------------------ |
@@ -178,12 +178,19 @@ platform. Export each at 1× from a `--bezels` file to `docs/store/ios/`, withou
 | `search-results.png` | 3840 × 2560 | Search results                                               |
 | `universal.png`      | 5244 × 2950 | One image for both placements, and for Apple's featured spots |
 
-## Social images
+## Posters
 
-`v2/91-social.html` holds three campaigns, each at 1920 × 1080 px (X, LinkedIn, the README) and 1080 × 1350 px (feeds).
-Their phones are copies of the store slides', named by the box they fill (`Phone · iPhone 6.9 / 1`), so a changed slide
-changes them too; a preview needs both files: `--only 90-app-store.html,91-social.html`. Export each frame at 2× to
-`docs/screenshots/social-<n>-<landscape|portrait>.png`, from a file built with `--bezels`.
+`v2/91-posters.html` holds the images to share, named `Poster <release> · <name> · <shape>`: landscape 1920 × 1080 px (X,
+LinkedIn, the README), portrait 1080 × 1350 px (feeds) and banner 1500 × 500 px (profile headers). Each release has its
+folder, published only when that release is live:
+
+| Folder  | Posters                                       |
+| ------- | --------------------------------------------- |
+| `0.3.0` | `private-ai`, `your-chats`, `local-or-cloud`  |
+
+Their phones are copies of the store slides', named by the box they fill (`Copy of iPhone 6.9 / 1`), so a changed slide
+changes them too; a preview needs both files: `--only 90-app-store.html,91-posters.html`. Export each frame at 2× to
+`docs/posters/<release>/<name>-<shape>.png`, from a file built with `--bezels`.
 
 ## Bezels (local only)
 
