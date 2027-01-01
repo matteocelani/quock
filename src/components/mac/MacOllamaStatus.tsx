@@ -16,6 +16,7 @@ import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
 import { openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
+import { ollamaHold } from "@/modules/auth/lib/cloudHold";
 
 const FOOT = macSidebar.foot;
 
@@ -29,7 +30,7 @@ export function MacOllamaStatus({ isFloating = false }: MacOllamaStatusProps): R
   const [width, setWidth] = useState<number>(0);
   const [wordsWidth, setWordsWidth] = useState<number>(0);
   const [actionWidth, setActionWidth] = useState<number>(0);
-  useAnnounced("ollama", copy?.text ?? null);
+  useAnnounced("ollama", copy?.text ?? null, ollamaHold(status));
   if (copy === null) return null;
   const run: Record<OllamaRowAction, () => void> = {
     open: openOllamaApp,

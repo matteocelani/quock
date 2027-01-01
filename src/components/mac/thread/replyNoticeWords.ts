@@ -7,6 +7,7 @@ import type { DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { isOllamaLocalModelName, withTag } from "@/lib/ollama/modelNames";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
+import type { SendBlockReason } from "@/modules/chat/hooks/useSendBlock";
 import { useOllamaRunsStore, type OllamaRun } from "@/modules/chat/stores/ollamaRuns.store";
 import type { LoadedModel } from "@/modules/models/api/ollamaModels";
 
@@ -23,6 +24,25 @@ export function modelInTheWay(
     (most, entry) => (most === null || entry.memoryBytes > most.memoryBytes ? entry : most),
     null,
   );
+}
+
+// What the lines around the composer would say for the same failure, or null when they say nothing of it.
+export function replyBlockReason({ model, errorCode }: Pick<DbMessage, "model" | "errorCode">): SendBlockReason | null {
+  switch (errorCode) {
+    case "ollamaStopped":
+      return "ollamaNotRunning";
+    case "network":
+      return isOllamaLocalModelName(model ?? "") ? "ollamaNotRunning" : null;
+    case "ollamaRefused":
+    case "cloudOff":
+    case "signedOut":
+    case "noConsent":
+    case "accountChanged":
+    case "modelMissing":
+      return errorCode;
+    default:
+      return null;
+  }
 }
 
 export function readReplyNoticeWords(

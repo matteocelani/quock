@@ -42,7 +42,7 @@ export function MacComposerNotice({ block, onUseModel, onOpenModelMenu }: MacCom
           isAppleReady: apple === "available",
           hasOtherModels: models !== undefined && models.length > 0,
         });
-  useAnnounced("composer", notice?.text ?? null);
+  useAnnounced("composer", notice?.text ?? null, block?.reason ?? null);
   if (block === null || notice === null) return null;
   const run: Record<ComposerNoticeAction, () => void> = {
     openOllama: openOllamaApp,

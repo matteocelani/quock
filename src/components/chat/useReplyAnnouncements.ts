@@ -5,7 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 import { getReplyNotice, toolStatusLine } from "@/components/chat/replyCopy";
-import { readReplyNoticeWords } from "@/components/mac/thread/replyNoticeWords";
+import { readReplyNoticeWords, replyBlockReason } from "@/components/mac/thread/replyNoticeWords";
+import { noteReplyFailure } from "@/components/mac/useAnnounced";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
@@ -63,6 +64,7 @@ export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefine
     else haptics.error();
     // The Mac's card has its own words, some from what Ollama said of the failure, which lands just after the reply ends.
     if (IS_MAC_BUILD) {
+      noteReplyFailure(replyBlockReason(last));
       const timer = setTimeout(
         () => AccessibilityInfo.announceForAccessibility(readReplyNoticeWords(queryClient, last, extrasRef.current)),
         REPLY_EXTRAS_SETTLE_MS,
