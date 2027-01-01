@@ -63,6 +63,25 @@ it("waits for the chat to load, and forgets what was sent", () => {
   expect(useChatDraftsStore.getState().texts).toEqual({});
 });
 
+it("adds what is typed before the chat has loaded to the draft left there", () => {
+  useChatDraftsStore.getState().keep("one", "hello", [NOTE]);
+  const initialProps: FakeComposerProps = { draftKey: undefined };
+  const { result, rerender } = renderHook(useFakeComposer, { initialProps });
+  act(() => result.current.setText("h"));
+  rerender({ draftKey: "one" });
+  expect(result.current.text).toBe("hello\nh");
+  expect(result.current.attachments).toEqual([NOTE]);
+  expect(useChatDraftsStore.getState()).toMatchObject({ texts: { one: "hello\nh" }, files: { one: [NOTE] } });
+});
+
+it("keeps what is typed before the chat has loaded when nothing was left there", () => {
+  const initialProps: FakeComposerProps = { draftKey: undefined };
+  const { result, rerender } = renderHook(useFakeComposer, { initialProps });
+  act(() => result.current.setText("h"));
+  rerender({ draftKey: "one" });
+  expect(useChatDraftsStore.getState().texts).toEqual({ one: "h" });
+});
+
 it("leaves the next new chat empty once the first message made this one a chat", () => {
   const key = newChatDraftKey("me");
   const { result, rerender } = renderHook(useFakeComposer, { initialProps: { draftKey: key } });
