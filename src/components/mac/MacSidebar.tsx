@@ -15,6 +15,7 @@ import { MacSidebarEmpty } from "@/components/mac/MacSidebarEmpty";
 import { MacRenameRow, MacSidebarRow } from "@/components/mac/MacSidebarRow";
 import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
 import { useSidebarRename } from "@/components/mac/useSidebarRename";
+import { useRestingRow } from "@/components/mac/useRestingRow";
 import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
 import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
@@ -85,8 +86,7 @@ export function MacSidebar({
   const [isListFocused, setListFocused] = useState<boolean>(false);
   // The row the keyboard rests on; the open chat's own while nobody moves.
   const [cursor, setCursor] = useState<string | null>(null);
-  const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => (): void => clearTimeout(openTimer.current), []);
+  const resting = useRestingRow();
   const scrollToRow = useCallback((index: number): void => {
     flashRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false })?.catch((err: unknown) => {
       console.warn("MacSidebar: the list did not scroll to a row", err);
@@ -114,13 +114,13 @@ export function MacSidebar({
   );
   const handlePress = useCallback(
     (chat: ChatSummary, hit: SearchHit | null): void => {
-      clearTimeout(openTimer.current);
+      resting.stop();
       setCursor(null);
       // A second click on the open chat's title renames it, as in the Finder.
       if (hit === null && chat.id === currentChatId && !isModelsOpen) setRenaming(chat.id);
       else openItem(chat, hit, false);
     },
-    [currentChatId, isModelsOpen, openItem, setRenaming],
+    [currentChatId, isModelsOpen, openItem, resting, setRenaming],
   );
   const handleCommand = useCallback(
     (chat: ChatSummary, command: ChatRowCommand): void => {
@@ -137,9 +137,7 @@ export function MacSidebar({
     if (item === null || item.kind !== "chat") return;
     setCursor(item.key);
     scrollToRow(items.indexOf(item));
-    clearTimeout(openTimer.current);
-    // Only once the key rests: running down the list must not open every chat on the way.
-    openTimer.current = setTimeout(() => openItem(item.chat, item.hit, true), macWindow.selectRestMs);
+    resting.wait(item, () => openItem(item.chat, item.hit, true));
   };
   const handleListKey = (key: MacKey): void => {
     if (key === "up" || key === "down") {
@@ -147,18 +145,21 @@ export function MacSidebar({
       return;
     }
     if (key === "right" || key === "escape") {
+      // The composer that takes the keyboard is the one of the row just chosen.
+      const chosen = resting.stop();
+      if (chosen !== null) openItem(chosen.chat, chosen.hit, false);
       focusComposer();
       return;
     }
     const selected = items.find((item) => item.key === selectedKey);
     if (selected === undefined || selected.kind !== "chat") return;
     if (key === "return" && term.length > 0) {
-      clearTimeout(openTimer.current);
+      resting.stop();
       openItem(selected.chat, selected.hit, false);
       focusComposer();
     } else if (key === "return") setRenaming(selected.chat.id);
     else if (key === "delete") {
-      clearTimeout(openTimer.current);
+      resting.stop();
       const next = rowAfterDelete(items, selected.key);
       if (next === null || selected.chat.id !== currentChatId || isModelsOpen) {
         onDeleteChat(selected.chat.id);
@@ -186,7 +187,7 @@ export function MacSidebar({
     setListFocused(isFocused);
     setSidebarFocus(isFocused ? "list" : null);
     if (isFocused) return;
-    clearTimeout(openTimer.current);
+    resting.stop();
     setCursor(null);
   };
   const hasRows = items.length > 0;
