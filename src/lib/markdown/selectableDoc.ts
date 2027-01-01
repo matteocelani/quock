@@ -64,6 +64,18 @@ export function inlineToRuns(nodes: InlineNode[]): SelectableRun[] {
   return runs;
 }
 
+// A kept line break starts a block of its own, with no gap above it: inside a block the text view would add one.
+function splitLines(runs: readonly SelectableRun[]): SelectableRun[][] {
+  const lines: SelectableRun[][] = [[]];
+  for (const run of runs) {
+    run.text.split("\n").forEach((text, index) => {
+      if (index > 0) lines.push([]);
+      if (text !== "") lines[lines.length - 1].push({ ...run, text });
+    });
+  }
+  return lines;
+}
+
 const HEADING_STYLES = [
   "heading1",
   "heading2",
@@ -81,9 +93,11 @@ export function blockToSelectable(
 ): SelectableBlock[] | null {
   switch (node.type) {
     case "paragraph":
-      return [
-        { style: isQuoted ? "quote" : "body", runs: inlineToRuns(node.children) },
-      ];
+      return splitLines(inlineToRuns(node.children)).map((runs, index, lines) => ({
+        style: isQuoted ? "quote" : "body",
+        runs,
+        ...(index < lines.length - 1 ? { spacingAfter: 0 } : {}),
+      }));
     case "heading":
       return [
         { style: HEADING_STYLES[node.level - 1], runs: inlineToRuns(node.children) },

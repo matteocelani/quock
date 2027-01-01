@@ -26,10 +26,11 @@ function WaitText({ wait }: { wait: OllamaWait }): React.ReactElement {
   const chats = useChats().data;
   const title = wait.kind === "queued" ? chats?.find((chat) => chat.id === wait.chatId)?.title : undefined;
   const text = macWaitText(wait, title);
+  const colors = useThemeColors();
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(text);
   }, [text]);
-  return <MacMeta leading={<Spinner size={macThread.thinking.brain} />} text={text} isWrapping testID="reply-waiting" />;
+  return <MacMeta leading={<Spinner size={macThread.thinking.brain} color={colors.labelSecondary} />} text={text} isWrapping testID="reply-waiting" />;
 }
 
 // design: 20-conversation.mac.html#Mac · Conversation · loading model

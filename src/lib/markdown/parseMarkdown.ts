@@ -9,6 +9,7 @@ import {
   textBetween,
   type DisplayDelimiter,
 } from "@/lib/markdown/displayMath";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
 
 export type InlineNode =
@@ -90,6 +91,17 @@ function paragraphLineEnd(lines: string[], start: number): number {
 }
 
 /** Public entry point — accepts a markdown string and returns block nodes. */
+// What may not hold a line break of its own: code, a link's words, an equation.
+function flat(text: string): string {
+  return text.replaceAll("\n", " ");
+}
+
+// A model breaks a line where it wants one (a poem, an address), so the Mac keeps the break; elsewhere it is a space.
+function joinLines(lines: readonly string[]): string {
+  if (!IS_MAC_BUILD) return lines.join(" ");
+  return lines.map((line, index) => (index < lines.length - 1 ? line.replace(/\\$/, "") : line).trim()).join("\n");
+}
+
 export function parseMarkdown(source: string): BlockNode[] {
   const lines = source.split("\n");
   const blocks: BlockNode[] = [];
@@ -210,20 +222,18 @@ export function parseMarkdown(source: string): BlockNode[] {
       i = paragraphLineEnd(lines, i);
     }
     // Strip 2+ backtick runs (LLM noise that would render as empty chips) and collapse whitespace before inline parse.
-    const sanitised = lines
-      .slice(paraStart, i)
-      .join(" ")
+    const sanitised = joinLines(lines.slice(paraStart, i))
       .replace(/`{2,}/g, "")
-      .replace(/\s{2,}/g, " ");
+      .replace(/[^\S\n]{2,}/g, " ");
     for (const part of splitDisplayMath(sanitised)) {
       if (part.isMath) {
-        blocks.push({ type: "math", value: part.value });
+        blocks.push({ type: "math", value: flat(part.value) });
         continue;
       }
       if (part.value.trim().length === 0) continue;
       blocks.push({
         type: "paragraph",
-        children: parseInline(part.value),
+        children: parseInline(part.value.replace(/^\n+|\n+$/g, "")),
       });
     }
   }
@@ -299,7 +309,7 @@ export function parseInline(input: string): InlineNode[] {
     if (ch === "`") {
       const close = input.indexOf("`", i + 1);
       if (close !== -1) {
-        const trimmed = input.slice(i + 1, close).trim();
+        const trimmed = flat(input.slice(i + 1, close)).trim();
         if (trimmed.length === 0) {
           i = close + 1;
           continue;
@@ -324,7 +334,7 @@ export function parseInline(input: string): InlineNode[] {
       if (next === "(") {
         const close = input.indexOf("\\)", i + 2);
         if (close !== -1) {
-          const value = input.slice(i + 2, close);
+          const value = flat(input.slice(i + 2, close));
           if (value.trim().length > 0) {
             flushText(i);
             out.push({ type: "math", value });
@@ -343,7 +353,7 @@ export function parseInline(input: string): InlineNode[] {
         ? input.indexOf("$$", open)
         : indexOfUnescapedDollar(input, open);
       if (close !== -1) {
-        const value = input.slice(open, close);
+        const value = flat(input.slice(open, close));
         const closer = isDouble ? 2 : 1;
         if (
           isDouble
@@ -364,7 +374,7 @@ export function parseInline(input: string): InlineNode[] {
       if (closeBracket !== -1 && input[closeBracket + 1] === "(") {
         const closeParen = input.indexOf(")", closeBracket + 2);
         if (closeParen !== -1) {
-          const label = input.slice(i + 1, closeBracket);
+          const label = flat(input.slice(i + 1, closeBracket));
           const href = input.slice(closeBracket + 2, closeParen).trim();
           if (label.length > 0 && href.length > 0) {
             flushText(i);
