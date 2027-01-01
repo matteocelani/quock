@@ -1,6 +1,7 @@
 // Measures of the parts only the Mac window has (design/v2/mac.css). Imported directly, never through the index: no
 // other build carries them.
 
+import { glassOrb } from "@/lib/design/tokens/components/controls";
 import { iconSize, space } from "@/lib/design/tokens/foundation";
 
 export const macWindow = {
@@ -125,6 +126,8 @@ export const macPopover = {
   edge: space[8],
   // Points at the middle of what it was opened from.
   tip: { width: 24, height: 10 },
+  // The glass orb's regular tint without its blur, over the page's own color.
+  tint: { light: glassOrb.tint.light.regular, dark: glassOrb.tint.dark.regular },
 } as const;
 
 export const macSheet = { radius: 20, pad: 20, shadow: "0 0 0 0.5px rgba(0,0,0,0.12), 0 16px 48px rgba(0,0,0,0.24)" } as const;

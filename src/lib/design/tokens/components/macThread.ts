@@ -46,7 +46,7 @@ export const macThread = {
     hidden: 0.011,
   },
   interrupted: { gap: space[8], buttonBefore: 4 },
-  sources: { width: 340, maxHeight: 400, pad: 6, rowHeight: 44, rowPad: 10, rowRadius: 10, textGap: 1 },
+  sources: { gap: 13, width: 340, maxHeight: 400, pad: 6, rowHeight: 44, rowPad: 10, rowRadius: 10, textGap: 1 },
   thinking: { chevron: 10, brain: iconSize.sm, dot: 4, dotGap: 2 },
   steps: {
     gap: 7,

@@ -1,6 +1,6 @@
 // A popover hung from the control that opened it, under it when there is room and over it when there is not.
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { MacPressable } from "@/components/mac/MacPressable";
@@ -9,7 +9,7 @@ import { MacKeys, type MacKey, type MacKeysHandle } from "@/lib/mac/MacKeys";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import type { Rect } from "@/lib/device/types";
 import { macPopover, macSheet } from "@/lib/design/tokens/components/mac";
-import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
 export interface MacPopoverAnchor {
   ref: React.RefObject<View | null>;
@@ -34,6 +34,7 @@ export interface MacPopoverProps {
   onClose: () => void;
   width: number;
   maxHeight: number;
+  gap?: number;
   // Keys its content answers, besides Escape, which closes it.
   keys?: readonly MacKey[];
   onKey?: (key: MacKey) => void;
@@ -52,6 +53,7 @@ export function MacPopover({
   onClose,
   width,
   maxHeight,
+  gap = macPopover.gap,
   keys: contentKeys,
   onKey,
   children,
@@ -59,11 +61,12 @@ export function MacPopover({
 }: MacPopoverProps): React.ReactElement {
   const { window } = useDevice();
   const colors = useThemeColors();
+  const tint = macPopover.tint[useTheme().resolved];
   const keys = useRef<MacKeysHandle>(null);
   const [height, setHeight] = useState<number>(0);
   const taken = useMemo(() => (contentKeys === undefined ? KEYS : [...KEYS, ...contentKeys]), [contentKeys]);
   const place = anchor ?? { x: 0, y: 0, width: 0, height: 0 };
-  const below = place.y + place.height + macPopover.gap;
+  const below = place.y + place.height + gap;
   const isBelow = below + Math.min(height, maxHeight) + macPopover.edge <= window.height;
   const left = Math.min(
     Math.max(macPopover.edge, place.x + (place.width - width) / 2),
@@ -73,9 +76,18 @@ export function MacPopover({
     Math.max(left + macPopover.radius, place.x + (place.width - tip.width) / 2),
     left + width - macPopover.radius - tip.width,
   );
+  // It was placed for the window as it was: one that changes size moves what it points at.
+  const isOpen = anchor !== null;
+  const size = `${window.width}x${window.height}`;
+  const openSize = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) openSize.current = null;
+    else if (openSize.current === null) openSize.current = size;
+    else if (openSize.current !== size) onClose();
+  }, [isOpen, size, onClose]);
   return (
     <Presenter
-      isOpen={anchor !== null}
+      isOpen={isOpen}
       onRequestClose={onClose}
       onShow={(): void => keys.current?.focus()}
       animation="fade"
@@ -87,25 +99,27 @@ export function MacPopover({
         </MacPressable>
         <View
           onLayout={(event): void => setHeight(event.nativeEvent.layout.height)}
-          className="absolute overflow-hidden bg-mac-window"
+          className="absolute overflow-hidden bg-mac-content"
           style={{
             left,
             width,
             maxHeight,
             borderRadius: macPopover.radius,
             boxShadow: macSheet.shadow,
-            ...(isBelow ? { top: below } : { bottom: window.height - place.y + macPopover.gap }),
+            ...(isBelow ? { top: below } : { bottom: window.height - place.y + gap }),
           }}
         >
+          <View pointerEvents="none" className="absolute inset-0" style={{ backgroundColor: tint }} />
           {children}
         </View>
         <View
           pointerEvents="none"
           className="absolute"
-          style={{ left: tipLeft, ...(isBelow ? { top: below - tip.height } : { bottom: window.height - place.y + macPopover.gap - tip.height }) }}
+          style={{ left: tipLeft, ...(isBelow ? { top: below - tip.height } : { bottom: window.height - place.y + gap - tip.height }) }}
         >
           <Svg width={tip.width} height={tip.height}>
-            <Path d={isBelow ? TIP_UP : TIP_DOWN} fill={colors.macWindow} />
+            <Path d={isBelow ? TIP_UP : TIP_DOWN} fill={colors.macContent} />
+            <Path d={isBelow ? TIP_UP : TIP_DOWN} fill={tint} />
           </Svg>
         </View>
       </MacKeys>
