@@ -77,6 +77,7 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
   ) -> UIContextMenuConfiguration? {
     MacShell.shared.lastPress = convert(location, to: nil)
     clearSelection(at: location)
+    postContextMenu(isOpen: true)
     let items = contextItems
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       UIMenu(children: items.map { $0.action { self?.onItemPress(["id": $0]) } })
@@ -95,6 +96,13 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
     animator: UIContextMenuInteractionAnimating?
   ) {
     onContextMenu(["isOpen": false])
+    postContextMenu(isOpen: false)
+  }
+
+  // While a field that takes pictures has the focus, macOS adds a nearby iPad's camera to every context menu. The
+  // composer listens, in a module this one does not import, and takes none until this menu has closed.
+  private func postContextMenu(isOpen: Bool) {
+    NotificationCenter.default.post(name: Notification.Name("quock.contextMenu"), object: nil, userInfo: ["isOpen": isOpen])
   }
 
   // A right click marks the word under it, though this menu acts on the whole reply. The mark lands after this call.
