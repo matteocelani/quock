@@ -80,8 +80,10 @@ half open); iPad top 32, bottom 20. Still placeholders: keyboard heights.
 - The sidebar tiles only in a window wider than tall that leaves the page at least 390; otherwise it lies over the page.
 - Duo folded like a book: the composer reaches 4 past its column each side, as on iPhone, so + and send fit beside both
   toggles; where they still do not fit, the row wraps.
-- Mac: nothing comes from the iPad frames. The kit in `v2/mac.css` holds every size; toolbar, menus, alerts and popovers are the system's.
-- Mac: choosing a model is a menu, managing models is a table in the window; the composer says where the reply comes from.
+- Mac: nothing comes from the iPad frames. The kit in `v2/mac.css` holds every size; toolbar, menus and alerts are the system's.
+- Mac: choosing a model is a menu, managing models is a window of its own (⌘2); the composer says where the reply comes from.
+- Mac: the main window is only chats. Its sidebar holds search and chats; its toolbar always ends with Share and New Chat, then Profile apart, dimmed when they cannot act, never removed.
+- Mac: Profile is a menu (the account, Manage Models…, Settings…, Sign In… or Sign Out…), never a direct way to Settings.
 - Mac: Settings is a window (Quock › Settings… ⌘,); Ollama is named only where it matters, and never shown with its logo.
 - Mac: toasts stand above the composer; undo beats an alert, and an alert is for what cannot be undone.
 - A page's bottom fade is 150; inside a card it is 60, about one row.
@@ -113,7 +115,7 @@ Where each area of the design lives. A frame's comment can name another target o
 | `Toasts` | `src/components/patterns/Toast.tsx` · `src/components/layout/ToastViewport.tsx` |
 | `System` | flow and behaviour boards: `app/_layout.tsx` and the screens they describe |
 | `Components` | `src/components/ui/` · `src/components/patterns/` · `src/components/layout/` |
-| `Mac` | every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings window through `modules/mac-shell/` |
+| `Mac` | every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/` |
 | `Menu bar` | the Mac's menu bar, from `useChatCommands` through `modules/mac-shell`; iPad's has no code yet, ask before building |
 
 ## Design classes → code
@@ -123,8 +125,8 @@ A family that is missing here stops `/design-implement` until the maintainer app
 
 | Design | Code |
 | --- | --- |
-| `kit-mac-window`, `kit-mac-toolbar`, `kit-mac-menubar`, `kit-mac-menu`, `kit-mac-alert`, `kit-mac-popover`, `kit-mac-tooltip` | drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React |
-| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-chip`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-step`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-download`, `kit-mac-fact`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-button`, `kit-mac-first-run`, `kit-mac-finding`, `kit-mac-promise`, `kit-mac-blank` | `src/components/mac/`, over the same hooks and stores as the other devices |
+| `kit-mac-window`, `kit-mac-toolbar`, `kit-mac-menubar`, `kit-mac-menu`, `kit-mac-alert`, `kit-mac-tooltip` | drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React |
+| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-chip`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-step`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-download`, `kit-mac-fact`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-popover`, `kit-mac-button`, `kit-mac-first-run`, `kit-mac-finding`, `kit-mac-promise`, `kit-mac-blank` | `src/components/mac/`, over the same hooks and stores as the other devices |
 | `kit-mac-pointer` | no code: the pointer, drawn for reference |
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
 | `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) |
