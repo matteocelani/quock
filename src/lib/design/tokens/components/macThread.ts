@@ -40,7 +40,8 @@ export const macThread = {
     user: { marginTop: 2, marginBottom: -26, marginRight: -6 },
     sourcesAfter: 4,
     infoAfter: 6,
-    pager: { glyph: iconSize.xs, side: 6 },
+    // Each arrow's box reaches 7 past its glyph: these bring the glyphs where the frame has them.
+    pager: { glyph: iconSize.xs, side: -1, labelSide: -2 },
     // UIKit skips a view under 0.01 when it looks for what VoiceOver and Full Keyboard Access can reach.
     hidden: 0.011,
   },
