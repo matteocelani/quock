@@ -17,12 +17,17 @@ import {
 
 // Enough of a file to tell its format.
 const HEAD_BYTES = 16;
+// A PNG's first chunk is named right after the signature and a length; its last one is this long in all.
+const PNG_HEADER_AT = 12;
+const PNG_END_BYTES = 12;
 
 interface ImageFormat {
   // Null for what the gateway may not read (HEIC, TIFF, AVIF, GIF, WebP): it goes out re-encoded.
   mimeType: string | null;
   // What it is re-encoded to: JPEG, which turns a transparent background black, unless a GIF or WebP may have one.
   target: SaveFormat.JPEG | SaveFormat.PNG;
+  // The gateway may read it even when this device cannot redraw it (a CMYK JPEG, a 16-bit grayscale PNG).
+  canGoWhole: boolean;
 }
 
 // A temp file that has served its purpose. Failing to delete it costs cache space, never the send.
@@ -53,11 +58,16 @@ export function resizeOpsFor(width: number, height: number): ActionResize[] {
 // Read from the bytes, as the gateway does: a name or a MIME type can be wrong.
 function formatOf(data: Uint8Array): ImageFormat {
   const text = String.fromCharCode(...data.subarray(0, HEAD_BYTES));
-  if (text.startsWith("\xff\xd8\xff")) return { mimeType: "image/jpeg", target: SaveFormat.JPEG };
+  if (text.startsWith("\xff\xd8\xff")) return { mimeType: "image/jpeg", target: SaveFormat.JPEG, canGoWhole: true };
   // An iPhone screenshot is always over the limit and has an alpha channel: as a PNG it would be several times bigger, every turn.
-  if (text.startsWith("\x89PNG")) return { mimeType: "image/png", target: SaveFormat.JPEG };
+  if (text.startsWith("\x89PNG")) {
+    // The redraw's error does not tell a damaged file from one it has no room or no context for. A sound one has both its ends.
+    const end = String.fromCharCode(...data.subarray(-PNG_END_BYTES));
+    const isSound = text.slice(PNG_HEADER_AT) === "IHDR" && end.includes("IEND");
+    return { mimeType: "image/png", target: SaveFormat.JPEG, canGoWhole: isSound };
+  }
   const canBeTransparent = text.startsWith("GIF8") || /^RIFF[^]{4}WEBPVP8[LX]/.test(text);
-  return { mimeType: null, target: canBeTransparent ? SaveFormat.PNG : SaveFormat.JPEG };
+  return { mimeType: null, target: canBeTransparent ? SaveFormat.PNG : SaveFormat.JPEG, canGoWhole: false };
 }
 
 // The document picker gives no size, so the image is decoded for it. Nothing is written.
@@ -75,7 +85,7 @@ async function measureImage(uri: string): Promise<{ width: number; height: numbe
 
 // Shrink an oversized image to IMAGE_MAX_UPLOAD_DIMENSION on its long edge before upload (full-resolution images stall the
 // cloud vision model) and re-encode what is neither JPEG nor PNG. A small JPEG or PNG keeps its own bytes.
-async function fitForUpload(att: UiAttachment, { mimeType, target }: ImageFormat): Promise<{ uri: string; mimeType: string }> {
+async function fitForUpload(att: UiAttachment, { mimeType, target, canGoWhole }: ImageFormat): Promise<{ uri: string; mimeType: string }> {
   try {
     const { originalWidth, originalHeight } = att;
     const { width, height } =
@@ -85,8 +95,7 @@ async function fitForUpload(att: UiAttachment, { mimeType, target }: ImageFormat
     const { uri } = await manipulateAsync(att.uri, ops, { compress: IMAGE_UPLOAD_COMPRESS, format: target });
     return { uri, mimeType: `image/${target}` };
   } catch (err) {
-    // iOS cannot redraw a CMYK JPEG, which the gateway may still read. Anything else it cannot draw is damaged.
-    if (mimeType !== "image/jpeg") throw err;
+    if (mimeType === null || !canGoWhole) throw err;
     console.warn("imageUpload: could not resize an image, sending it whole", err);
     return { uri: att.uri, mimeType };
   }
