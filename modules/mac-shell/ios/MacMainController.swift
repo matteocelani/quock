@@ -58,6 +58,12 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     applyToolbarState()
   }
 
+  // Expo keeps one splash and a side window's surface takes its place, so the one still over this page at launch would
+  // never be told to go.
+  func dropSplash() {
+    react.view.subviews.filter { type(of: $0) == UIView.self }.forEach { $0.removeFromSuperview() }
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     followWidth()
