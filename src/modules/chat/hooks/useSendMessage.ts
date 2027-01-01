@@ -5,7 +5,6 @@ import React from "react";
 import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
 import { useDb } from "@/lib/contexts/DbContext";
 import { isMac } from "@/lib/device/idiom";
-import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
@@ -30,11 +29,10 @@ import { useTurn, type Turn } from "@/modules/chat/hooks/useTurn";
 import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
 import { useRunReply } from "@/modules/chat/hooks/useRunReply";
 import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
-import { isTextDocument, textDocFailure } from "@/modules/chat/lib/documentText";
 import { describePickFailures, topNotice, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
 import { replayHistory, type ReplayedHistory } from "@/modules/chat/lib/chatOpening";
 import { extractPdfText, isPdf, type PdfTextResult } from "@/modules/chat/lib/pdfDocument";
-import { serializePdfText } from "@/modules/chat/lib/attachmentText";
+import { readFailure, serializePdfText } from "@/modules/chat/lib/attachmentText";
 import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
 import { readScans } from "@/modules/chat/lib/readScans";
 import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
@@ -172,20 +170,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
             textContent:
               pdfResult === null ? null : serializePdfText(pdfResult),
           });
-          if (pdfResult !== null) {
-            pdfResults.set(row.id, pdfResult);
-            // A PDF that could not be read is empty at every layer, so say so: sending nothing in silence looks exactly
-            // like a model that ignored the attachment, and only the prompt would carry the reason.
-            if (pdfResult.failure !== undefined) {
-              pickFailures.push({
-                filename: ready.filename,
-                reason: pdfResult.failure,
-              });
-            }
-          }
-          const textFailure =
-            IS_MAC_BUILD && isTextDocument(ready.mimeType, ready.filename) ? textDocFailure(ready.data) : null;
-          if (textFailure !== null) pickFailures.push({ filename: ready.filename, reason: textFailure });
+          if (pdfResult !== null) pdfResults.set(row.id, pdfResult);
+          // A file that could not be read is empty at every layer, so say so: sending nothing in silence looks exactly
+          // like a model that ignored the attachment, and only the prompt would carry the reason.
+          const reason = readFailure(ready.filename, ready.mimeType, ready.data, pdfResult);
+          if (reason !== null) pickFailures.push({ filename: ready.filename, reason });
           insertedAttachments.push(row);
         } catch (err) {
           // Best-effort so one bad blob cannot block the rest of the turn, but never silent: the file would otherwise

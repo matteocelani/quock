@@ -21,6 +21,17 @@ const TEXT_FAILURE_NOTE = {
   binary: "[this file is not plain text and could not be read]",
 } as const;
 
+// Why the model gets no words from a file being sent, or null when it gets some. Only the Mac judges a text file.
+export function readFailure(
+  filename: string,
+  mimeType: string | undefined,
+  data: Uint8Array,
+  pdf: PdfTextResult | null,
+): "password" | "unreadable" | "empty" | "binary" | null {
+  if (pdf !== null) return pdf.failure ?? null;
+  return IS_MAC_BUILD && isTextDocument(mimeType, filename) ? textDocFailure(data) : null;
+}
+
 // The whole result is stored, not just the text: the page numbers and the reason a document read as empty are both part
 // of what the model was told, so a replay can say the same thing.
 export function serializePdfText(result: PdfTextResult): string {
