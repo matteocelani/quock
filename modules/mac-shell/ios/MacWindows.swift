@@ -107,6 +107,7 @@ extension MacShell {
     view.rootViewController = controller
     whenSurfacesAreNamed { [weak self, weak controller] in
       guard let controller, let surface = self?.makeSurface?(window.surface) else { return }
+      self?.mainWindow?.dropSplash()
       surface.frame = controller.view.bounds
       surface.autoresizingMask = [.flexibleWidth, .flexibleHeight]
       controller.view.addSubview(surface)

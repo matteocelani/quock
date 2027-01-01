@@ -12,7 +12,7 @@ import { MacSidebarChatRow, type ChatRowCommand } from "@/components/mac/MacSide
 import { MacSidebarEmpty } from "@/components/mac/MacSidebarEmpty";
 import { MacRenameRow } from "@/components/mac/MacSidebarRow";
 import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
-import { moveTab } from "@/components/mac/tabOrder";
+import { moveTab, nextTabStop } from "@/components/mac/tabOrder";
 import { useSidebarRename } from "@/components/mac/useSidebarRename";
 import { useRestingRow } from "@/components/mac/useRestingRow";
 import { useTabStop } from "@/components/mac/useTabStop";
@@ -139,9 +139,11 @@ export function MacSidebar({
   };
   const handleListKey = (key: MacKey): void => {
     if (key === "tab" || key === "shiftTab") {
+      const isBack = key === "shiftTab";
       const rested = resting.stop();
-      if (rested !== null) openItem(rested.chat, rested.hit, true);
-      moveTab("chatList", key === "shiftTab");
+      // Opened quietly, the new chat's composer would leave the keyboard to the list, which has just given it up.
+      if (rested !== null) openItem(rested.chat, rested.hit, nextTabStop("chatList", isBack) !== "composer");
+      moveTab("chatList", isBack);
       return;
     }
     if (key === "up" || key === "down") {

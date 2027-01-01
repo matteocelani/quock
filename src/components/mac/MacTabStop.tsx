@@ -1,7 +1,7 @@
 // A button of the composer for the keyboard: Tab reaches it, Space presses it, Escape goes back to the text. The accent
 // ring stands outside it while it has the keyboard.
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { moveTab, type TabStop } from "@/components/mac/tabOrder";
 import { useTabStop } from "@/components/mac/useTabStop";
@@ -31,13 +31,25 @@ export function MacTabStop({ stop, onPress, radius, isDisabled = false, style, c
   useEffect(() => {
     if (isDisabled && isFocused) focusComposer();
   }, [focusComposer, isDisabled, isFocused]);
+  // Gone with the keyboard, as Search is for a model that cannot use it, it would leave the keyboard to nobody.
+  const hasKeyboardRef = useRef<boolean>(false);
+  useLayoutEffect(
+    () => () => {
+      if (hasKeyboardRef.current) focusComposer();
+    },
+    [focusComposer],
+  );
+  const noteFocus = useCallback((isNowFocused: boolean): void => {
+    hasKeyboardRef.current = isNowFocused;
+    setFocused(isNowFocused);
+  }, []);
   const handleKey = (key: MacKey): void => {
     if (key === "space") onPress();
     else if (key === "escape") focusComposer();
     else moveTab(stop, key === "shiftTab");
   };
   return (
-    <MacKeys ref={keysRef} keys={KEYS} onKey={handleKey} isFocusable={!isDisabled} onFocusChange={setFocused} style={style}>
+    <MacKeys ref={keysRef} keys={KEYS} onKey={handleKey} isFocusable={!isDisabled} onFocusChange={noteFocus} style={style}>
       {isFocused ? (
         <View
           pointerEvents="none"
