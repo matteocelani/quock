@@ -1,6 +1,6 @@
 import { ApiClient } from "@/lib/api/client";
 import { mmkvStorage } from "@/lib/stores/mmkv-storage";
-import { fetchCloudModelList } from "@/modules/models/lib/cloudModelList";
+import { fetchCloudModelList, fetchOllamaCloudModelList } from "@/modules/models/lib/cloudModelList";
 import { readKnownCloudModels } from "@/modules/models/lib/knownCloudModels";
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
@@ -105,5 +105,24 @@ describe("fetchCloudModelList", () => {
     );
 
     await expect(fetchCloudModelList(makeClient())).rejects.toThrow();
+  });
+});
+
+describe("fetchOllamaCloudModelList", () => {
+  it("signs what it asks ollama.com, and nothing it asks the Mac's Ollama", async () => {
+    void mmkvStorage.removeItem("quock.cloudModels.v1");
+    const fetchMock = installFetchMock();
+    fetchMock.mockImplementation(async (url: string) =>
+      jsonResponse(200, url.includes("/api/tags") ? CATALOGUE : RECOMMENDED),
+    );
+    expect((await fetchOllamaCloudModelList()).map((m) => m.name)).toEqual(["glm-5.2", "kimi-k3"]);
+    const isSigned = fetchMock.mock.calls.map(([url, init]) => [
+      new URL(url).hostname,
+      new Headers(init?.headers).has("Authorization"),
+    ]);
+    expect(isSigned.sort()).toEqual([
+      ["127.0.0.1", false],
+      ["ollama.com", true],
+    ]);
   });
 });

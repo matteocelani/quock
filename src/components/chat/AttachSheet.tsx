@@ -55,7 +55,7 @@ export function AttachPanel({
   const toast = useToast();
   const { model } = useChatModel(chatId);
   const hasThinking = useHasThinkingCapability(model?.name);
-  const { thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
+  const { thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId, model?.name);
   const isFull = currentCount >= ATTACHMENT_SELECTION_LIMIT;
   // The panel closes first so the picker opens over a clean composer; a cancelled pick just leaves it closed.
   const handleCamera = useCallback(async (): Promise<void> => {

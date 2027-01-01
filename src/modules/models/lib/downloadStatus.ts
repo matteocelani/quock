@@ -22,7 +22,11 @@ export function estimateTimeLeft(download: OnDeviceDownload, now: number): strin
   const seconds = (now - download.startedAt) / MS_PER_SECOND;
   const received = download.completed - download.startCompleted;
   if (seconds < ESTIMATE_MIN_SECONDS || received < ESTIMATE_MIN_BYTES || download.total <= download.completed) return null;
-  const secondsLeft = (download.total - download.completed) / (received / seconds);
+  return timeLeftLabel((download.total - download.completed) / (received / seconds));
+}
+
+// Null under a minute, when a label would be wrong before it was read.
+export function timeLeftLabel(secondsLeft: number): string | null {
   const minutes = Math.ceil(secondsLeft / SECONDS_PER_MINUTE);
   if (minutes < 1) return null;
   if (minutes < MINUTES_PER_HOUR) return `about ${minutes} min`;

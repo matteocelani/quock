@@ -9,12 +9,20 @@ import {
   NetworkError,
 } from "@/lib/api/errors";
 
+// Which server answers: Ollama's cloud, or the Ollama installed on this Mac.
+export type ApiBackend = "cloud" | "ollama";
+
 export interface ApiClientOptions {
   baseUrl: string;
   // Resolves the device's Ed25519 keypair before every request so SecureStore can be lazy-loaded and a future "rotate keypair" path can plug in here.
   getKeypair: () => Keypair | null | Promise<Keypair | null>;
   // Lets the auth slice react to 401s (clear cached user, navigate to login).
   onAuthExpired?: (signinUrl?: string) => void;
+  backend?: ApiBackend;
+  // Replaces the cloud's error mapping for a server that words its refusals differently. A null status: no answer.
+  describeFailure?: (status: number | null, text: string, retryAfter?: number) => Error;
+  // Hears of every request that failed, except one its caller cancelled.
+  onFailure?: (err: Error, path: string) => void;
 }
 // Server is inconsistent about which fields it sets, so all are optional.
 interface CloudErrorBody {
@@ -39,15 +47,21 @@ const HTTP_STATUS_FORBIDDEN = 403;
 const SUBSCRIPTION_KEYWORD = "subscription";
 // Single fetch surface for the app: signs every request with the device key, adds JSON content-type for write methods, translates non-2xx into the centralized error catalog.
 export class ApiClient {
+  readonly backend: ApiBackend;
   private readonly baseUrl: string;
   private readonly getKeypair: ApiClientOptions["getKeypair"];
   private readonly onAuthExpired?: ApiClientOptions["onAuthExpired"];
+  private readonly describeFailure?: ApiClientOptions["describeFailure"];
+  private readonly onFailure?: ApiClientOptions["onFailure"];
   private isSignedOut = false;
   constructor(opts: ApiClientOptions) {
     // Strip any trailing slash so concatenation with `/api/...` is clean.
     this.baseUrl = opts.baseUrl.replace(/\/$/, "");
     this.getKeypair = opts.getKeypair;
     this.onAuthExpired = opts.onAuthExpired;
+    this.backend = opts.backend ?? "cloud";
+    this.describeFailure = opts.describeFailure;
+    this.onFailure = opts.onFailure;
   }
   // The server's 401 comes after the request body has left the phone, so once signed out nothing else is sent at all,
   // not even by a reply, a title or a web search that began before.
@@ -78,6 +92,9 @@ export class ApiClient {
         credentials: "omit",
       })) as unknown as Response;
     } catch (cause) {
+      if (this.describeFailure && init.signal?.aborted !== true) {
+        throw this.failed(this.describeFailure(null, String(cause)), path);
+      }
       // RN fetch rejects with TypeError on transport failure; funnel into NetworkError.
       if (cause instanceof TypeError) {
         throw new NetworkError(cause);
@@ -88,6 +105,13 @@ export class ApiClient {
       return response;
     }
 
+    if (this.describeFailure) {
+      const text = await response.text().catch(() => "");
+      throw this.failed(
+        this.describeFailure(response.status, text, parseRetryAfter(response)),
+        path,
+      );
+    }
     const body = await readErrorBody(response);
     throw this.translateError(response, body);
   }
@@ -105,6 +129,10 @@ export class ApiClient {
       ? { ...init, signal: init.signal ?? signal }
       : init;
     return this.fetch(path, merged);
+  }
+  private failed(err: Error, path: string): Error {
+    this.onFailure?.(err, path);
+    return err;
   }
   // Path-only paths (`/api/...`) are signed; absolute URLs pass through unsigned so external callbacks (avatar URLs, etc.) aren't broken.
   private async signOrFallback(

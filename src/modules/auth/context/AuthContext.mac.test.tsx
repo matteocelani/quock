@@ -1,0 +1,211 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+import React from "react";
+import { AppState, Linking } from "react-native";
+import { ApiClient } from "@/lib/api/client";
+import { pretendMac } from "@/lib/device/testMac";
+import { useOllamaStore } from "@/lib/stores/ollama.store";
+import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
+import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
+import { writeKnownAccount } from "@/modules/auth/lib/knownAccount";
+import {
+  acceptOllamaAccount,
+  cancelOllamaSignIn,
+  chooseOllama,
+  signInToOllama,
+  signOutOfOllama,
+} from "@/modules/auth/lib/ollamaAccount";
+import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
+
+let mockClient: ApiClient;
+jest.mock("@/lib/contexts/ApiContext", () => ({
+  useApi: (): object => ({ client: mockClient, setOnAuthExpired, resetKeypairCache: jest.fn() }),
+}));
+const setOnAuthExpired = (): (() => void) => () => undefined;
+jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): jest.Mock => jest.fn() }));
+
+const LOCAL = "http://127.0.0.1:11434";
+const SIGN_IN = "https://ollama.com/connect?name=mac&key=k";
+
+describe("the account on the Mac", () => {
+  let restore: () => void;
+  let account: string | null | "broken";
+  let isRunning: boolean;
+  let asked: string[];
+
+  beforeEach(() => {
+    restore = pretendMac();
+    account = "u1";
+    isRunning = true;
+    asked = [];
+    writeKnownAccount(null);
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    jest.spyOn(console, "info").mockImplementation(() => undefined);
+    jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    useOllamaStore.getState().reset();
+    useOllamaPrefsStore.setState({ cloudBackend: null, lastAccountId: null, hasSeenOllama: false, hasOfferedOllama: false });
+    mockClient = new ApiClient({ baseUrl: "https://ollama.com", getKeypair: () => null });
+    globalThis.fetch = jest.fn(async (url: string): Promise<Response> => {
+      asked.push(url);
+      if (url.startsWith(LOCAL) && !isRunning) throw new TypeError("refused");
+      if (url.endsWith("/api/version")) return Response.json({ version: "0.40.25" });
+      if (url.endsWith("/api/status")) return Response.json({ cloud: { disabled: false } });
+      if (!url.endsWith("/api/me")) return Response.json({});
+      if (account === "broken") return Response.json({ error: "account unavailable" }, { status: 503 });
+      if (account === null) return Response.json({ error: "unauthorized", signin_url: SIGN_IN }, { status: 401 });
+      return Response.json({ id: account, name: "Ada", email: "" });
+    }) as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    cancelOllamaSignIn();
+    restore();
+    jest.restoreAllMocks();
+  });
+
+  function launch(): { current: ReturnType<typeof useAuthContext> } {
+    const queryClient = new QueryClient();
+    return renderHook(() => useAuthContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>{children}</AuthProvider>
+        </QueryClientProvider>
+      ),
+    }).result;
+  }
+
+  async function ask(): Promise<void> {
+    await act(async () => useOllamaStore.getState().requestAccountCheck());
+  }
+
+  it("is Ollama's, and nothing goes out through Quock's own sign-in", async () => {
+    const auth = launch();
+    await waitFor(() => expect(auth.current).toMatchObject({ status: "authenticated", accountId: "u1" }));
+    expect(asked.every((url) => url.startsWith(LOCAL))).toBe(true);
+    await expect(mockClient.fetch("/api/chat", { method: "POST" })).rejects.toThrow("Authentication required");
+  });
+
+  it("is Quock's own where Ollama is absent, and stays so when Ollama appears", async () => {
+    isRunning = false;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    expect(useOllamaPrefsStore.getState().cloudBackend).toBe("direct");
+    expect(asked).toContain("https://ollama.com/api/me");
+  });
+
+  it("keeps the chats on screen when Ollama is signed out, stopped or cannot say", async () => {
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    account = "broken";
+    await ask();
+    await waitFor(() => expect(useOllamaStore.getState().accountStatus).toBe("unavailable"));
+    expect(auth.current).toMatchObject({ status: "authenticated", accountId: "u1" });
+    account = null;
+    await ask();
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
+    expect(auth.current.accountId).toBe("u1");
+  });
+
+  it("never waits for an Ollama that is not running", async () => {
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama", lastAccountId: "u1" });
+    isRunning = false;
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("unauthenticated"));
+    expect(auth.current.accountId).toBe("u1");
+    expect(asked.some((url) => url.startsWith("https://ollama.com"))).toBe(false);
+  });
+
+  it("asks before another account's chats take the place of these", async () => {
+    const auth = launch();
+    await waitFor(() => expect(auth.current.accountId).toBe("u1"));
+    account = "u2";
+    await ask();
+    await waitFor(() => expect(useOllamaStore.getState().accountStatus).toBe("differs"));
+    expect(auth.current).toMatchObject({ user: null, accountId: "u1" });
+    await act(async () => acceptOllamaAccount());
+    expect(auth.current).toMatchObject({ status: "authenticated", accountId: "u2" });
+  });
+
+  it("sees an account changed in another app when the person comes back", async () => {
+    const listen = jest.spyOn(AppState, "addEventListener");
+    const auth = launch();
+    await waitFor(() => expect(auth.current.accountId).toBe("u1"));
+    account = "u2";
+    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange("active")));
+    await waitFor(() => expect(useOllamaStore.getState().accountStatus).toBe("differs"));
+    // Offline says nothing about who is signed in, so the question stays open and the cloud closed.
+    account = "broken";
+    await ask();
+    await waitFor(() => expect(useOllamaStore.getState().needsAccountCheck).toBe(false));
+    expect(useOllamaStore.getState()).toMatchObject({ accountStatus: "differs", otherUser: { id: "u2" } });
+  });
+
+  it("is not signed back in by an answer the sign-out overtook", async () => {
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    const answer = globalThis.fetch;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    globalThis.fetch = (async (url: string): Promise<Response> => {
+      if (url.endsWith("/api/me")) await gate;
+      return answer(url);
+    }) as typeof fetch;
+    await ask();
+    await act(async () => signOutOfOllama());
+    await act(async () => release());
+    expect(auth.current.status).toBe("unauthenticated");
+  });
+
+  it("keeps the choice of Ollama over a check of Quock's own account still on its way", async () => {
+    useOllamaPrefsStore.setState({ cloudBackend: "direct" });
+    const answer = globalThis.fetch;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let isOnItsWay = false;
+    globalThis.fetch = (async (url: string): Promise<Response> => {
+      if (url.startsWith("https://ollama.com")) {
+        isOnItsWay = true;
+        await gate;
+      }
+      return answer(url);
+    }) as typeof fetch;
+    const auth = launch();
+    await waitFor(() => expect(isOnItsWay).toBe(true));
+    await act(async () => chooseOllama());
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    await act(async () => release());
+    expect(useOllamaPrefsStore.getState().cloudBackend).toBe("ollama");
+  });
+
+  it("waits for the browser, and takes the account the person signed in with", async () => {
+    jest.useFakeTimers();
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama", lastAccountId: "u1" });
+    account = null;
+    const done = signInToOllama();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(Linking.openURL).toHaveBeenCalledWith(SIGN_IN);
+    expect(useOllamaSignInStore.getState()).toMatchObject({ phase: "waiting", signinUrl: SIGN_IN });
+    account = "u2";
+    await jest.advanceTimersByTimeAsync(2000);
+    await expect(done).resolves.toBe(true);
+    expect(useOllamaStore.getState()).toMatchObject({ accountStatus: "signedIn", user: { id: "u2" } });
+    jest.useRealTimers();
+  });
+
+  it("gives up when cancelled, and opens no link to another site", async () => {
+    jest.useFakeTimers();
+    account = null;
+    const done = signInToOllama();
+    await jest.advanceTimersByTimeAsync(0);
+    cancelOllamaSignIn();
+    await jest.advanceTimersByTimeAsync(2000);
+    await expect(done).resolves.toBe(false);
+    jest.useRealTimers();
+    (globalThis.fetch as jest.Mock).mockResolvedValue(
+      Response.json({ error: "unauthorized", signin_url: "https://ollama.com.evil.com/connect" }, { status: 401 }),
+    );
+    (Linking.openURL as jest.Mock).mockClear();
+    await expect(signInToOllama()).rejects.toMatchObject({ reason: "accountUnavailable" });
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(useOllamaSignInStore.getState().phase).toBe("failed");
+  });
+});

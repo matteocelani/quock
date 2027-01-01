@@ -29,6 +29,12 @@ export const queryKeys = {
   onDeviceInstalled: () => ["models", "onDevice", "installed"] as const,
   onDeviceCatalog: () => ["models", "onDevice", "catalog"] as const,
   modelDetails: (name: string) => ["modelDetails", name] as const,
+  // The Ollama on this Mac. Its names carry where a model runs, so a cloud model and its local twin never share an entry.
+  ollamaRoot: () => ["ollama"] as const,
+  ollamaInstalled: () => ["ollama", "installed"] as const,
+  ollamaLoaded: () => ["ollama", "loaded"] as const,
+  ollamaSuggestions: () => ["ollama", "suggestions"] as const,
+  ollamaDetails: (name: string) => ["ollama", "details", name] as const,
   // The Memory page's remembered facts, read from SQLite; every writer of the memory table invalidates it.
   memoryFacts: () => ["memoryFacts"] as const,
 } as const;

@@ -43,6 +43,19 @@ describe("resolveAuthRoute", () => {
   it("lets an on-device-only person use the app without an account", () => {
     expect(resolveAuthRoute({ ...base, isOnDeviceOnly: true })).toBe("stay");
   });
+  it("never holds the Mac app for an account, only for the answer to Consent", () => {
+    const mac = { ...base, isMac: true };
+    for (const status of ["checking", "unauthenticated", "authenticated"] as const) {
+      expect(resolveAuthRoute({ ...mac, status })).toBe("stay");
+      expect(resolveAuthRoute({ ...mac, status, hasConsent: false })).toBe("/login");
+      expect(resolveAuthRoute({ ...mac, status, hasConsent: false, isOnDeviceOnly: true })).toBe("stay");
+      expect(resolveAuthRoute({ ...mac, status, isOnLogin: true })).toBe("/c");
+    }
+    // Consent opened again from Settings stays up until it is agreed to.
+    const again = { ...mac, isOnLogin: true, isOnDeviceOnly: true, isOnboardingStarted: true };
+    expect(resolveAuthRoute({ ...again, hasConsent: false })).toBe("stay");
+    expect(resolveAuthRoute(again)).toBe("/c");
+  });
   it("sends an on-device-only person back to Home unless they opened Consent", () => {
     const local = { ...base, isOnDeviceOnly: true, isOnLogin: true };
     expect(resolveAuthRoute(local)).toBe("/c");

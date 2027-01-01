@@ -3,22 +3,14 @@
 
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useApi } from "@/lib/contexts/ApiContext";
-import { queryKeys } from "@/lib/hooks/queryKeys";
-import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
-import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { fetchModelDetails, type ModelDetails } from "@/modules/models/api/models";
-import {
-  MODEL_CAPABILITIES_RETRY,
-  MODEL_CAPABILITIES_STALE_TIME_MS,
-} from "@/modules/models/constants";
+import type { ModelDetails } from "@/modules/models/api/models";
+import { MODEL_CAPABILITIES_RETRY } from "@/modules/models/constants";
 import { inferCapabilities } from "@/modules/models/lib/inferCapabilities";
+import { modelDetailsQuery, useDetailsAccess } from "@/modules/models/hooks/useDetailsAccess";
 import { nextRequestTurn } from "@/modules/models/lib/requestTurns";
 
 export function useListModelDetails(names: readonly string[]): ReadonlyMap<string, ModelDetails> {
-  const { client } = useApi();
-  const { user } = useAuth();
-  const isAuthenticated = user !== null;
+  const access = useDetailsAccess();
   // Kept between renders: a new `combine` hands back a new map each time, and every row of the picker with it.
   const combine = useCallback(
     (
@@ -42,17 +34,20 @@ export function useListModelDetails(names: readonly string[]): ReadonlyMap<strin
     [names],
   );
   return useQueries({
-    queries: names.map((name) => ({
-      queryKey: queryKeys.modelDetails(name),
-      queryFn: async (): Promise<ModelDetails> => {
-        // Not the abort signal: reading it would throw away, on every close, answers worth a day.
-        await nextRequestTurn();
-        return fetchModelDetails(client, name);
-      },
-      enabled: isAuthenticated && !isOnDeviceModelName(name),
-      staleTime: MODEL_CAPABILITIES_STALE_TIME_MS,
-      retry: MODEL_CAPABILITIES_RETRY,
-    })),
+    queries: names.map((name) => {
+      const { queryKey, fetch, enabled, staleTime } = modelDetailsQuery(name, access);
+      return {
+        queryKey,
+        queryFn: async (): Promise<ModelDetails> => {
+          // Not the abort signal: reading it would throw away, on every close, answers worth a day.
+          await nextRequestTurn();
+          return fetch();
+        },
+        enabled,
+        staleTime,
+        retry: MODEL_CAPABILITIES_RETRY,
+      };
+    }),
     combine,
   });
 }

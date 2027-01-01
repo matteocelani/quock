@@ -10,7 +10,7 @@ import {
   type Provider,
   type UsageTier,
 } from "@/modules/models/lib/catalog";
-import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
 import { splitModelName } from "@/modules/models/lib/localModels";
 import { VISION_CAPABILITY } from "@/modules/models/constants";
 
@@ -131,7 +131,7 @@ export function buildCloudList({ models, details, filters, query, inUseName }: B
   const kept = all.filter((e) => filters.every((f) => isFilterMatch(e, f)) && isQueryMatch(e.model.name, query));
   // A local model in use leaves its cloud twin, whose bare name is the same, an ordinary row.
   const inUseKey =
-    inUseName === undefined || isOnDeviceModelName(inUseName)
+    inUseName === undefined || isLocalModelName(inUseName)
       ? undefined
       : normalizeModelName(inUseName);
   const inUse = kept.find((e) => normalizeModelName(e.model.name) === inUseKey) ?? null;

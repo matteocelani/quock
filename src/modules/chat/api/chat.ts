@@ -1,6 +1,11 @@
 import { ChatEvent, DownloadEvent, ErrorEvent } from "@/gotypes";
 import type { ApiClient } from "@/lib/api/client";
+import { OLLAMA_ROUTES } from "@/lib/api/config";
 import { CloudAPIError, NetworkError } from "@/lib/api/errors";
+import { ollamaErrorFromText } from "@/lib/api/ollamaErrors";
+import type { ThinkLevel } from "@/lib/db/chatModesRepository";
+import { assertCloudAllowed } from "@/lib/ollama/cloudAccess";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
 import { parseJsonlFromResponse } from "@/modules/chat/api/jsonl";
 import type { ToolDefinition, WireToolCall } from "@/modules/chat/lib/tools";
 
@@ -33,17 +38,27 @@ export interface SendMessageOptions {
   // Full conversation history — the caller pre-builds this from local SQLite. The new user turn must already be the last entry. The cloud is stateless about chats; we replay the history each turn.
   messages: WireChatMessage[];
   model: string;
-  // Forwarded verbatim to the request body. `think: false` is the explicit opt-out (Ollama defaults thinking ON when omitted); `think: true` must only be set on thinking-capable models or the server 400s.
-  think?: boolean;
+  // Forwarded verbatim to the request body. `think: false` is the explicit opt-out (Ollama defaults thinking ON when omitted); `think: true` must only be set on thinking-capable models or the server 400s. On the Mac it may be one of the model's own levels.
+  think?: ThinkLevel;
   // Tool schemas the model may call this turn (web search, memory). The pipeline runs the calls and re-streams.
   tools?: readonly ToolDefinition[];
   signal?: AbortSignal;
+  // Longest silence between two lines; the default suits a server that holds its models loaded.
+  deadlineMs?: number;
+  // Has Ollama answer with an error instead of cutting the start of a chat that does not fit.
+  shouldRefuseOverflow?: boolean;
+  // The last two messages are a half answer and the ask to go on with it.
+  isContinuation?: boolean;
+  // Told how many earlier messages had to be left out; only the Mac's Ollama leaves any out.
+  onShortened?: (droppedMessages: number) => void;
 }
 
 export async function* sendChatMessage(
   client: ApiClient,
   opts: SendMessageOptions,
 ): AsyncGenerator<ChatEventUnion> {
+  // Asked for every request, not once a turn: on the Mac consent or the account can change between two tool rounds.
+  if (!isLocalModelName(opts.model)) assertCloudAllowed();
   // Images already ride the turns they belong to (see toWireHistory): pinning them to the last user message hid every
   // picture from an earlier turn, since /api/chat replays the whole conversation and keeps no state of its own.
   const messages: WireChatMessage[] = opts.messages;
@@ -53,7 +68,8 @@ export async function* sendChatMessage(
     model: string;
     messages: WireChatMessage[];
     stream: true;
-    think?: boolean;
+    think?: ThinkLevel;
+    truncate?: false;
     tools?: readonly ToolDefinition[];
   } = {
     model: opts.model,
@@ -63,12 +79,13 @@ export async function* sendChatMessage(
   if (opts.think !== undefined) {
     body.think = opts.think;
   }
+  if (opts.shouldRefuseOverflow === true) body.truncate = false;
   if (opts.tools !== undefined && opts.tools.length > 0) {
     body.tools = opts.tools;
   }
   // Standard Ollama API path. `ollama.com` exposes this directly for cloud inference; the chatId / persistence story is local-only on mobile.
   const response = await client.stream(
-    "/api/chat",
+    OLLAMA_ROUTES.chat,
     {
       method: "POST",
       body: JSON.stringify(body),
@@ -76,7 +93,9 @@ export async function* sendChatMessage(
     opts.signal,
   );
   let hasDone = false;
-  for await (const raw of parseJsonlFromResponse<RawOllamaChunk>(response)) {
+  for await (const raw of parseJsonlFromResponse<RawOllamaChunk>(response, opts.deadlineMs)) {
+    // A plan's or a device's limit, told by a server whose sentences never reach the screen or the log.
+    if (raw.error && client.backend === "ollama") throw ollamaErrorFromText(raw.error);
     if (raw.done === true) hasDone = true;
     for (const event of reviveOllamaChunk(raw)) {
       yield event;

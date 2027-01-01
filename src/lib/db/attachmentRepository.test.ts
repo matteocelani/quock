@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import { AttachmentRepository, groupByMessageId } from "@/lib/db/attachmentRepository";
 import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
-import { migrate, MIGRATIONS } from "@/lib/db/schema";
+import { CURRENT_VERSION, migrate, MIGRATIONS } from "@/lib/db/schema";
 import { openTestDb } from "@/lib/db/testSqlite";
 import type { DbAttachment } from "@/lib/db/types";
 import {
@@ -105,13 +105,15 @@ describe("text trim (migration 41)", () => {
     expect(columns.find((c) => c.name === "text_trimmed")).toMatchObject({ notnull: 0, dflt_value: null });
     const [old] = await attachments.listByMessage(messageId);
     expect(old).toMatchObject({ filename: "old.pdf", isTextTrimmed: false });
-    expect(await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version")).toEqual({ user_version: 41 });
+    expect(await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version")).toEqual({
+      user_version: CURRENT_VERSION,
+    });
   });
 
   it("is additive: it neither drops nor deletes", () => {
-    const last = MIGRATIONS[MIGRATIONS.length - 1];
-    expect(last.id).toBe(41);
-    expect(last.up).not.toMatch(/\b(DROP|DELETE)\b/i);
+    const added = MIGRATIONS.find((migration) => migration.id === 41);
+    expect(added?.up).toContain("text_trimmed");
+    expect(added?.up).not.toMatch(/\b(DROP|DELETE)\b/i);
   });
 
   it("marks only the rows it is given, and a fork keeps the mark", async () => {

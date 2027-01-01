@@ -2,6 +2,7 @@
 
 import type { SQLiteDatabase } from "expo-sqlite";
 import { INITIAL_USER_VERSION } from "@/lib/constants/magic-numbers";
+import { ADD_MAC_COLUMNS } from "@/lib/db/macColumns";
 
 export interface Migration {
   id: number;
@@ -202,11 +203,9 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: 32, up: ADD_CHAT_UNREAD },
   { id: 40, up: ADD_MESSAGE_EXTRAS },
   { id: 41, up: ADD_ATTACHMENT_TEXT_TRIMMED },
+  { id: 42, up: ADD_MAC_COLUMNS },
 ];
-export const CURRENT_VERSION: number =
-  MIGRATIONS.length > 0
-    ? MIGRATIONS[MIGRATIONS.length - 1].id
-    : INITIAL_USER_VERSION;
+export const CURRENT_VERSION: number = MIGRATIONS.at(-1)?.id ?? INITIAL_USER_VERSION;
 
 export interface AddColumnTarget {
   table: string;

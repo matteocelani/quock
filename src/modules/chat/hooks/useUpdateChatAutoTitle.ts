@@ -2,12 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
+import type { ApiClient } from "@/lib/api/client";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
 import type { ChatSummary } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import type { ChatId } from "@/lib/types/ids";
 import { requestChatTitle } from "@/modules/chat/api/chatTitle";
+import type { OllamaModelDetails } from "@/modules/models/api/ollamaModels";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import {
   buildTitleRequest,
@@ -23,8 +25,8 @@ export interface AutoTitleChat {
   // Titles an untitled chat with its first line at send time, so the drawer never shows a blank row.
   writePlaceholder: (chatId: ChatId, firstMessage: string) => Promise<void>;
   // Swaps that placeholder for a generated title after the first reply, or after a later one when a reply stopped the
-  // title before it was written; a chat the user renamed is left alone.
-  generate: (chatId: ChatId, model: string) => Promise<void>;
+  // title before it was written; a chat the user renamed is left alone. `via` is the client the reply went through.
+  generate: (chatId: ChatId, model: string, via?: ApiClient) => Promise<void>;
 }
 
 // Both are best-effort and silent: the title is cosmetic, so a failure never fails the send.
@@ -51,7 +53,7 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
     [chats],
   );
   const generate = React.useCallback(
-    async (chatId: ChatId, model: string): Promise<void> => {
+    async (chatId: ChatId, model: string, via: ApiClient = client): Promise<void> => {
       try {
         const rows = await messages.listByChat(chatId);
         const isAskedAgain = untitled.delete(chatId);
@@ -64,9 +66,10 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
         const before = await chats.get(chatId);
         if (before === null || before.title !== placeholder) return;
         const raw = await requestChatTitle(
-          client,
+          via,
           model,
           buildTitleRequest(user.content, reply.content),
+          queryClient.getQueryData<OllamaModelDetails>(queryKeys.ollamaDetails(model))?.thinking.includes(false),
         );
         if (raw === null) {
           untitled.add(chatId);

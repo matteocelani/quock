@@ -6,13 +6,16 @@ import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import { User } from "@/gotypes";
 import { CLOUD_BASE_URL } from "@/lib/api/config";
+import { isMac } from "@/lib/device/idiom";
 import { isIOS } from "@/lib/device/platform";
 import { fetchCurrentUser } from "@/modules/auth/api/auth";
 import { buildConnectUrl } from "@/modules/auth/lib/connect";
 import { BIND_POLL_INTERVAL_MS } from "@/modules/auth/constants";
 import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
 import { useApi } from "@/lib/contexts/ApiContext";
+import { useIsOllamaBackend } from "@/lib/ollama/resolveClient";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
+import { signInToOllama } from "@/modules/auth/lib/ollamaAccount";
 
 // Native deep-link path; AuthSession resolves it to the platform scheme from app.json.
 const REDIRECT_PATH = "auth/callback";
@@ -53,7 +56,7 @@ function warmUpBrowser(): void {
 }
 // Builds a short, ASCII-only device label. The server stores this verbatim so users see it in their account settings; we keep punctuation minimal.
 function buildDeviceName(): string {
-  const platform = isIOS() ? "iOS" : "Android";
+  const platform = isMac() ? "macOS" : isIOS() ? "iOS" : "Android";
   const appVersion =
     Application.nativeApplicationVersion ?? Application.applicationName ?? "";
   const suffix = appVersion ? ` ${appVersion}` : "";
@@ -74,11 +77,13 @@ export function useSignIn(): UseSignInResult {
       pollAbortedRef.current = true;
     };
   }, []);
+  const isOllama = useIsOllamaBackend();
   const signIn = React.useCallback(async (): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
     pollAbortedRef.current = false;
     try {
+      if (isOllama) return await signInToOllama();
       const keypair = await loadOrCreateKeypair();
       const deviceName = buildDeviceName();
       const connectUrl = buildConnectUrl(
@@ -164,7 +169,7 @@ export function useSignIn(): UseSignInResult {
       pollAbortedRef.current = true;
       setIsLoading(false);
     }
-  }, [client, refresh]);
+  }, [client, isOllama, refresh]);
   return React.useMemo<UseSignInResult>(
     () => ({ signIn, isLoading, error }),
     [signIn, isLoading, error],

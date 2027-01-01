@@ -2,6 +2,7 @@
 // Android). The native module is optional: in the simulator and Jest `isOnDeviceSupported()` is false and calls no-op.
 
 import { requireOptionalNativeModule } from "expo";
+import { isMac } from "@/lib/device/idiom";
 import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
 import {
   ON_DEVICE_CATALOG,
@@ -151,6 +152,8 @@ function hasBeenInstalled(name: string): boolean {
 // Decides phone or cloud from a name alone. A bare name on both sides is local, even in a chat that picked the cloud
 // one before the download: only picks made since then store the twin's `-cloud` spelling (`mergeAvailableModels`).
 export function isOnDeviceModelName(name: string): boolean {
+  // On the Mac Ollama runs every downloaded model, `-mlx` ones included; Quock runs Apple Intelligence alone.
+  if (isMac()) return isAppleIntelligenceModel(name);
   return (
     isAppleIntelligenceModel(name) ||
     ON_DEVICE_TAG.test(name) ||
@@ -162,7 +165,7 @@ export function isOnDeviceModelName(name: string): boolean {
 // By family and size, so a build that is not in the curated list counts as well.
 export function takesMemoryFacts(name: string): boolean {
   return !(
-    isOnDeviceModelName(name) &&
+    (isMac() || isOnDeviceModelName(name)) &&
     WITHOUT_MEMORY_FACTS.some((m) => name === m || name.startsWith(`${m}-`))
   );
 }
@@ -172,6 +175,7 @@ let isSupported: boolean | undefined;
 
 // This engine alone, for what is downloaded; whether any local model can run here is `useOnDeviceSupport`'s answer.
 export function isOnDeviceSupported(): boolean {
+  if (isMac()) return false;
   isSupported ??= native?.isSupported() ?? false;
   return isSupported;
 }

@@ -8,6 +8,8 @@ import {
   mergeCloudModels,
   type CloudModel,
 } from "@/modules/models/api/models";
+import { ollamaClient, publicCatalogueClient } from "@/lib/ollama/client";
+import { listSuggestions } from "@/modules/models/api/ollamaModels";
 import { readKnownCloudModels, writeKnownCloudModels } from "@/modules/models/lib/knownCloudModels";
 
 export async function fetchCloudModelList(
@@ -15,11 +17,31 @@ export async function fetchCloudModelList(
 ): Promise<CloudModel[]> {
   // Both in flight at once: they are independent, and awaiting one before starting the other put a whole round-trip
   // between launch and the composer having a model to send with. On an expired key both now 401 instead of one.
+  return composeCloudModelList(listCloudModels(client), client);
+}
+
+// Through the Mac's Ollama: it knows what it recommends, while the whole list is public on ollama.com. An Ollama that
+// has no recommendations leaves the list in its own order.
+export function fetchOllamaCloudModelList(): Promise<CloudModel[]> {
+  const recommended = listSuggestions(ollamaClient()).then(
+    ({ cloud }) => cloud,
+    (err: unknown): CloudModel[] => {
+      console.warn("useCloudModels: Ollama has no recommendations", err);
+      return [];
+    },
+  );
+  return composeCloudModelList(recommended, publicCatalogueClient());
+}
+
+async function composeCloudModelList(
+  featured: Promise<CloudModel[]>,
+  catalogueClient: ApiClient,
+): Promise<CloudModel[]> {
   const [recommended, catalogue] = await Promise.all([
-    listCloudModels(client),
+    featured,
     // A catalogue failure degrades to the last whole list, or to the featured few, rather than to an empty picker.
     // A recommendations failure still fails the whole read.
-    listCloudCatalogue(client).catch((err: unknown): string[] => {
+    listCloudCatalogue(catalogueClient).catch((err: unknown): string[] => {
       console.warn("useCloudModels: cloud catalogue unavailable", err);
       return [];
     }),

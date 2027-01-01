@@ -7,12 +7,10 @@ import {
   toCloudSpelling,
   type CloudModel,
 } from "@/modules/models/api/models";
-import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { useIsCloudOpen } from "@/modules/auth/hooks/useOllamaAccount";
 import { useCloudModels } from "@/modules/models/hooks/useCloudModels";
-import {
-  isOnDeviceModelName,
-  type OnDeviceModelInfo,
-} from "@/lib/onDevice/onDeviceLLM";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
+import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligence";
 import {
@@ -46,7 +44,7 @@ export function mergeAvailableModels(
   if (canPickAppleIntelligence(apple)) local.unshift(APPLE_INTELLIGENCE_CLOUD_MODEL);
   // A bare name the phone has held means the local model, so the cloud's twin goes by the spelling only the cloud uses.
   const served = (cloud.data ?? []).map((m) =>
-    isOnDeviceModelName(m.name) ? { ...m, name: toCloudSpelling(m.name) } : m,
+    isLocalModelName(m.name) ? { ...m, name: toCloudSpelling(m.name) } : m,
   );
   const data = [...served, ...local];
   if (data.length === 0) {
@@ -66,7 +64,7 @@ export function findAvailableModel(
   models: readonly CloudModel[],
 ): CloudModel | null {
   const key = normalizeModelName(name);
-  const isLocal = isOnDeviceModelName(name);
+  const isLocal = isLocalModelName(name);
   return (
     models.find(
       (m) =>
@@ -82,7 +80,7 @@ export function isCloudChoiceUnavailable(
   name: string,
   models: readonly CloudModel[],
 ): boolean {
-  return !isOnDeviceModelName(name) && !models.some((m) => !m.isOnDevice);
+  return !isLocalModelName(name) && !models.some((m) => !m.isOnDevice);
 }
 
 // What the cloud offers with no account.
@@ -93,7 +91,7 @@ const NO_CLOUD = {
 } as const;
 
 export function useAvailableModels(): UseAvailableModelsResult {
-  const { isAuthenticated } = useAuth();
+  const isCloudOpen = useIsCloudOpen();
   // Its fields, never the result itself: that is a new object on every render, which would undo the memo below.
   const { data, isLoading, isError } = useCloudModels();
   const installed = useListInstalledOnDeviceModels();
@@ -102,10 +100,10 @@ export function useAvailableModels(): UseAvailableModelsResult {
     // Turning a query off keeps its cached list, which after a sign-out would still hand a chat a cloud model.
     () =>
       mergeAvailableModels(
-        isAuthenticated ? { data, isLoading, isError } : NO_CLOUD,
+        isCloudOpen ? { data, isLoading, isError } : NO_CLOUD,
         installed.data,
         apple,
       ),
-    [data, isLoading, isError, installed.data, apple, isAuthenticated],
+    [data, isLoading, isError, installed.data, apple, isCloudOpen],
   );
 }

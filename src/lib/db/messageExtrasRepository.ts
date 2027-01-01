@@ -22,6 +22,17 @@ export interface MessageExtras {
   memoryChanges: DbMemoryChange[];
   errorResetAt: number | null;
   stepStarts: number[];
+  // Only from a reply the Mac's Ollama wrote or refused.
+  runDetail?: RunDetail;
+}
+
+export interface RunDetail {
+  // For a model too large for the memory that is free.
+  neededBytes?: number;
+  availableBytes?: number;
+  neededVersion?: string;
+  // Earlier messages left out because the chat no longer fits the model's context.
+  droppedMessages?: number;
 }
 
 export interface NewMemoryChange {
@@ -47,6 +58,17 @@ interface ExtraRow {
   message_id: number;
   error_reset_at: number | null;
   step_starts: string | null;
+  run_detail: string | null;
+}
+
+function parseRunDetail(raw: string | null): RunDetail | undefined {
+  if (raw === null) return undefined;
+  try {
+    return JSON.parse(raw) as RunDetail;
+  } catch (err) {
+    console.warn("messageExtras: unreadable run detail", err);
+    return undefined;
+  }
 }
 
 function parseStepStarts(raw: string | null): number[] {
@@ -80,7 +102,7 @@ export class MessageExtrasRepository {
         [chatId],
       ),
       this.db.getAllAsync<ExtraRow>(
-        `SELECT e.message_id, e.error_reset_at, e.step_starts FROM message_extras e
+        `SELECT e.message_id, e.error_reset_at, e.step_starts, e.run_detail FROM message_extras e
          JOIN messages m ON m.id = e.message_id WHERE m.chat_id = ?`,
         [chatId],
       ),
@@ -115,6 +137,8 @@ export class MessageExtrasRepository {
       const extra = slot(row.message_id);
       extra.errorResetAt = row.error_reset_at;
       extra.stepStarts = parseStepStarts(row.step_starts);
+      const runDetail = parseRunDetail(row.run_detail);
+      if (runDetail !== undefined) extra.runDetail = runDetail;
     }
     return byMessage;
   }
@@ -178,6 +202,14 @@ export class MessageExtrasRepository {
       `INSERT INTO message_extras (message_id, step_starts) VALUES (?, ?)
        ON CONFLICT(message_id) DO UPDATE SET step_starts = excluded.step_starts`,
       [messageId, JSON.stringify(starts)],
+    );
+  }
+
+  async setRunDetail(messageId: MessageId, detail: RunDetail): Promise<void> {
+    await this.db.runAsync(
+      `INSERT INTO message_extras (message_id, run_detail) VALUES (?, ?)
+       ON CONFLICT(message_id) DO UPDATE SET run_detail = excluded.run_detail`,
+      [messageId, JSON.stringify(detail)],
     );
   }
 

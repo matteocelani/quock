@@ -118,7 +118,7 @@ export const Composer = React.memo(function Composer({
   const [cardHeight, setCardHeight] = useState<number>(0);
   // Capability gates what shows; the per-chat preference is kept, inert under a model without the capability,
   // so switching back to a capable model restores it.
-  const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId);
+  const { webSearchEnabled, setWebSearchEnabled, thinkEnabled, setThinkEnabled } = useChatComposerModes(chatId, model?.name);
   const effectiveWebSearch = webSearchEnabled && hasWebSearch;
   const isAttachOpen = useOverlayStore((s) => s.open?.kind === "attach");
   const openAttach = useOverlayStore((s) => s.openAttach);

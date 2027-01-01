@@ -5,6 +5,7 @@ import { Redirect } from "expo-router";
 import React from "react";
 import { LaunchOutline } from "@/components/layout/LaunchOutline";
 import { DeferredSpinner } from "@/components/patterns/DeferredSpinner";
+import { isMac } from "@/lib/device/idiom";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuthContext } from "@/modules/auth/context/AuthContext";
 import { resolveAuthRoute } from "@/modules/auth/lib/authRoute";
@@ -14,7 +15,8 @@ export default function Index(): React.ReactElement {
   const { status } = useAuthContext();
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOnDeviceOnly = useSettingsStore((s) => s.isOnDeviceOnly);
-  if (status === "checking") {
+  const isOnMac = isMac();
+  if (status === "checking" && !isOnMac) {
     return (
       <LaunchOutline>
         <DeferredSpinner />
@@ -28,6 +30,7 @@ export default function Index(): React.ReactElement {
     hasConsent,
     isOnDeviceOnly,
     isOnboardingStarted: false,
+    isMac: isOnMac,
   });
   // The outline stays under the redirect, or the screen is empty until the next one has mounted.
   return (
