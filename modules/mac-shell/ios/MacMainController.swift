@@ -175,7 +175,9 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
       scene.titlebar?.titleVisibility = state.title.isEmpty ? .hidden : .visible
       guard !isToolbarFilling, let toolbar = scene.titlebar?.toolbar else { return }
       toolbar.showDefaultItems()
-      for item in toolbar.items { dress(item) }
+      for item in toolbar.items {
+        for part in (item as? NSToolbarItemGroup)?.subitems ?? [item] { dress(part) }
+      }
     #endif
   }
 }
@@ -195,12 +197,17 @@ private final class MacPassthroughView: UIView {
 
 #if targetEnvironment(macCatalyst)
   extension MacMainController: NSToolbarDelegate {
+    // Share and New Chat. From macOS 26 a group lies on one piece of glass and what stands beside it on its own.
+    private static let actions = NSToolbarItem.Identifier("quock.actions")
+
+    private var actionButtons: [MacMenuNode] { MacShell.shared.toolbarState.buttons.filter { $0.children == nil } }
+    private var menuButtons: [MacMenuNode] { MacShell.shared.toolbarState.buttons.filter { $0.children != nil } }
+
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
       let state = MacShell.shared.toolbarState
       if state.isBare { return [] }
       return [.flexibleSpace, .toggleSidebar, .primarySidebarTrackingSeparatorItemIdentifier, .flexibleSpace]
-        // From macOS 26 the space also parts the glass: a menu stands in a circle of its own.
-        + state.buttons.flatMap { ($0.children == nil ? [] : [.space]) + [NSToolbarItem.Identifier($0.id ?? "")] }
+        + (actionButtons.isEmpty ? [] : [Self.actions]) + menuButtons.map { NSToolbarItem.Identifier($0.id ?? "") }
     }
 
     func toolbarWillAddItem(_ notification: Notification) {
@@ -218,22 +225,28 @@ private final class MacPassthroughView: UIView {
       _ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier,
       willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
-      let item: NSToolbarItem
-      if button(of: identifier)?.children != nil {
-        let menuItem = MacMenuToolbarItem(itemIdentifier: identifier)
-        menuItem.showsIndicator = false
-        menuItem.isBordered = true
-        menuItem.autovalidates = false
-        item = menuItem
-      } else {
-        item = NSToolbarItem(itemIdentifier: identifier)
-        item.target = self
-        item.action = #selector(buttonPressed(_:))
-        item.isBordered = true
-        item.autovalidates = false
+      if identifier == Self.actions {
+        let group = NSToolbarItemGroup(itemIdentifier: identifier)
+        group.subitems = actionButtons.map { button in
+          let item = NSToolbarItem(itemIdentifier: NSToolbarItem.Identifier(button.id ?? ""))
+          item.target = self
+          item.action = #selector(buttonPressed(_:))
+          prepare(item)
+          return item
+        }
+        group.visibilityPriority = .high
+        return group
       }
-      dress(item)
+      let item = MacMenuToolbarItem(itemIdentifier: identifier)
+      item.showsIndicator = false
+      prepare(item)
       return item
+    }
+
+    private func prepare(_ item: NSToolbarItem) {
+      item.isBordered = true
+      item.autovalidates = false
+      dress(item)
     }
 
     private func dress(_ item: NSToolbarItem) {

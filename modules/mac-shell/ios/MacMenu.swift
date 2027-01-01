@@ -33,7 +33,7 @@ struct MacMenuNode: Decodable, Equatable {
     return value
   }
 
-  private var flags: UIKeyModifierFlags {
+  var flags: UIKeyModifierFlags {
     (modifiers ?? []).reduce(into: []) { flags, name in
       switch name {
       case "cmd": flags.insert(.command)
