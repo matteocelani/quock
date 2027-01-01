@@ -150,6 +150,13 @@ const MAC_SYSTEM = {
   "#006cf1": "#0783ff", // and in the system's accent
   "#464647": "#a2a2a4", // Settings title
   "#c9c9cb": "#49494b", // window control that cannot act
+  "#dcdcdc": "#414141", // and behind an alert
+  "#fffffe": "#363637", // popover
+  "#eeeff0": "#191b1d", // alert
+  "#fafbfb": "#323436", // alert rim
+  "#dcdddd": "#2c2e31", // alert button
+  "#f5c4c3": "#55282a", // alert button that erases
+  "#aaaaaa": "#171717", // what an alert lays over the window
 };
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
 // The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.
@@ -680,14 +687,12 @@ for (const node of [...canvases.flatMap((c) => c.light.findAll(() => true)), ...
 }
 
 // The importer drops CSS gradients, so the scroll-edge fades are painted here from the theme's background.
-const EDGES = { "Top edge": true, "Bottom edge": false };
-const edgeFill = (opaqueAtTop, bg) => ({
+// Each edge as [position, opacity] stops. The Mac's toolbar hides what is behind its controls, then lets it through in two steps.
+const EDGES = { "Top edge": [[0, 1], [1, 0]], "Bottom edge": [[0, 0], [1, 1]], "Toolbar edge": [[0, 1], [0.57, 1], [0.63, 0.55], [0.86, 0.3], [1, 0]] };
+const edgeFill = (stops, bg) => ({
   type: "GRADIENT_LINEAR",
   gradientTransform: [[0, 1, 0], [-1, 0, 1]],
-  gradientStops: [
-    { position: 0, color: { ...bg, a: opaqueAtTop ? 1 : 0 } },
-    { position: 1, color: { ...bg, a: opaqueAtTop ? 0 : 1 } },
-  ],
+  gradientStops: stops.map(([position, a]) => ({ position, color: { ...bg, a } })),
 });
 // An edge inside a raised layer (sheet, drawer) fades into that layer's colour, not the page's.
 const isInsideRaised = (n, root) => {
@@ -789,8 +794,12 @@ for (const page of sheetPages) {
   for (const slide of page.children.filter((n) => n.name.startsWith("Mac / "))) paintEdges(slide, DATA.macContent.light, "light");
   for (const frame of page.findAll((n) => n.type === "FRAME" && / · Dark$/.test(n.name))) {
     frame.setExplicitVariableModeForCollection(colorCol, darkMode);
-    for (const n of [frame, ...frame.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
-    paintEdges(frame, pagePath(frame).some((name) => name.startsWith("Mac / ")) ? DATA.macContent.dark : DATA.background.dark, "dark");
+    const isMac = pagePath(frame).some((name) => name.startsWith("Mac / "));
+    for (const n of [frame, ...frame.findAll(() => true)]) {
+      if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+      for (const key of isMac ? ["fills", "strokes"] : []) if (key in n && Array.isArray(n[key]) && n[key].length) n[key] = swapSystem(n[key]);
+    }
+    paintEdges(frame, isMac ? DATA.macContent.dark : DATA.background.dark, "dark");
   }
 }
 

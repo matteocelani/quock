@@ -23,8 +23,6 @@ const SYSTEM_GLYPHS = {
 };
 const systemGlyph = (name, stroke = 1.3) => `<svg id="icon/${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${SYSTEM_GLYPHS[name]}</svg>`;
 const GROW = `<div class="flex-1"></div>`;
-// The importer has no colour-mix, so a 12% accent wash is a layer of its own.
-const WASH = `<div id="Accent wash" style="position: absolute; inset: 0; border-radius: 999px; background: var(--q-accent); opacity: 0.12"></div>`;
 
 // The sidebar's chats, the same in every frame: a state is given by naming the chat it applies to.
 const CHATS = [
@@ -74,11 +72,12 @@ function button(label, size) {
 }
 const buttons = (value, size) => list(value).map((label) => button(label, size)).join("");
 
-function lights(isCloseOnly, isBehind) {
+// `held` is a window with an alert in front: only Close waits for the answer.
+function lights(isCloseOnly, isBehind, isHeld) {
   const light = (id, color, isOff) =>
-    tag(`qm-light${isOff ? " qm-light-off" : ""}`, id, "", isOff ? "" : `background: var(--qm-${color}); border-color: var(--qm-${color}-rim)`);
+    tag(`qm-light${isOff ? (isHeld ? " qm-light-held" : " qm-light-off") : ""}`, id, "", isOff ? "" : `background: var(--qm-${color}); border-color: var(--qm-${color}-rim)`);
   return tag("qm-lights", "Window controls",
-    light("Close", "close", isBehind) + light("Minimize", "minimize", isCloseOnly) + light("Zoom", "zoom", isCloseOnly));
+    light("Close", "close", isBehind || isHeld) + light("Minimize", "minimize", isCloseOnly) + light("Zoom", "zoom", isCloseOnly));
 }
 
 // On the sidebar's panel the button is bare; with the sidebar hidden it stands in a glass of its own.
@@ -127,10 +126,10 @@ function sidebar(a, content) {
     label === "Today" ? [...list(a.newest), ...titles.filter((title) => named("answering", title)), ...titles.filter((title) => !named("answering", title))] : titles;
   const chats = (a.chats === "store" ? STORE_CHATS : CHATS).map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
   const field = a.query === undefined
-    ? text("Search", "flex-1")
+    ? text("Search", "flex-1 q-placeholder")
     : `<span class="text-foreground" style="white-space: nowrap">${a.query}</span><div class="qm-caret" style="position: relative; top: 0; height: 15px; margin-left: -5px"></div>${GROW}<div>${icon("circle-x", 13)}</div><div class="qm-focus"></div>`;
   return tag(`qm-sidebar${a.over === "true" ? " qm-sidebar-over" : ""}`, "Sidebar",
-    sidebarToggle(false) +
+    (a.toggle === "none" ? "" : sidebarToggle(false)) +
     tag("qm-search", "Search", `<div>${icon("search", 13, 2.2)}</div>${field}`) +
     tag("flex-1", "Chats", content.trim() || chats, `overflow: hidden; margin-bottom: ${a.over === "true" ? 0 : 8}px`) +
     (a.status ? tag("qm-sidebar-foot", "Foot", hairline("top") + status({ text: a.status, action: a.action, spinner: a.spinner })) : "") +
@@ -145,20 +144,24 @@ function profile(value = "") {
     `Profile${states.has("signed-out") ? " · signed out" : ""}${states.has("open") ? " · menu open" : ""}`, face);
 }
 
-// The chat window's toolbar, the same in every state; `actions="models"` is the Models window's.
+// The chat window's toolbar, the same in every state; `actions="models"` is the Models window's. With a sheet or an
+// alert in front (`held`) the app dims what it holds. Over a sheet's scrim it goes in a layer of its own, `.qm-content.qm-held`.
 function toolbar(a) {
   const isHidden = a.sidebar === "hidden";
   const isModels = a.actions === "models";
+  const isHeld = a.held === "true";
+  const isAddOff = a.add === "off" || isHeld;
+  const isShareOff = a.share === "off" || isHeld;
   const segment = (label, isOn) => tag(`qm-seg-item${isOn ? " qm-seg-on" : ""}`, label, `<span>${label}</span>`);
   const tools = isModels
-    ? tag("qm-seg", "Models shown", segment("On This Mac", a.tab !== "cloud") + segment("Ollama Cloud", a.tab === "cloud")) +
-      tag(`qm-glass qm-glass-round${a.add === "off" ? " qm-tool-off" : ""}`, `Add model${a.add === "off" ? " · disabled" : ""}`, icon("plus", 18, 1.9))
+    ? tag(`qm-seg${isHeld ? " qm-tool-off" : ""}`, "Models shown", segment("On This Mac", a.tab !== "cloud") + segment("Ollama Cloud", a.tab === "cloud")) +
+      tag(`qm-glass qm-glass-round${isAddOff ? " qm-tool-off" : ""}`, `Add model${isAddOff ? " · disabled" : ""}`, icon("plus", 18, 1.9))
     : tag("qm-glass qm-glass-pair", "Share · New chat",
-      tag(`qm-tool${a.share === "off" ? " qm-tool-off" : ""}`, `Share${a.share === "off" ? " · disabled" : ""}`, systemGlyph("share")) +
-      tag("qm-tool", "New chat", systemGlyph("compose"))) +
+      tag(`qm-tool${isShareOff ? " qm-tool-off" : ""}`, `Share${isShareOff ? " · disabled" : ""}`, systemGlyph("share")) +
+      tag(`qm-tool${isHeld ? " qm-tool-off" : ""}`, `New chat${isHeld ? " · disabled" : ""}`, systemGlyph("compose"))) +
       profile(a.profile);
-  return (isModels ? "" : `<div class="qm-edge-top" id="Top edge"></div>`) +
-    (isHidden ? sidebarToggle(true) : "") +
+  return (isModels || isHeld ? "" : `<div class="qm-edge-top" id="Toolbar edge"></div>`) +
+    (isHidden ? sidebarToggle(true) : isHeld && !isModels ? tag("qm-toggle-sidebar qm-toggle-held", "Show or hide sidebar", systemGlyph("sidebar")) : "") +
     text(a.title, `qm-title${isHidden ? " qm-title-hidden" : a.sidebar === "over" ? " qm-title-over" : ""}`) +
     tag("qm-tools", "Toolbar", tools);
 }
@@ -190,7 +193,7 @@ function composer(a, content) {
   const isNarrow = a.narrow === "true";
   const toggle = (name, glyph, label, isOn, chevron) =>
     tag(`qm-pill${isOn ? " qm-pill-on" : ""}${a.pressed === name.toLowerCase() ? " qm-hover" : ""}`, `${name} · ${isOn ? "on" : "off"}`,
-      `<div>${icon(glyph, 14)}</div>${isNarrow ? "" : `<span>${label}</span>`}${chevron ? `<div>${icon("chevron-down", 9, 2.6)}</div>` : ""}${isOn ? WASH : ""}`);
+      `<div>${icon(glyph, 14)}</div>${isNarrow ? "" : `<span>${label}</span>`}${chevron ? `<div>${icon("chevron-down", 9, 2.6)}</div>` : ""}`);
   const thinking = a.thinking ?? "auto";
   const isSet = thinking !== "auto";
   const where = WHERE[a.where ?? "mac"];
@@ -256,13 +259,16 @@ function actions(a) {
     pager + names.map(([name, glyph]) => tag(`qm-action${a.hover === name ? " qm-hover" : ""}`, name, icon(glyph, 14, 1.9))).join(""));
 }
 
-// Keys stand in two columns, the modifiers and the key. Inter draws Control as a small caret, so that sign is an icon.
+// Keys stand in two columns, the modifiers and the key. Inter draws Control as a small caret and has no globe or microphone,
+// so those signs are icons.
+const KEY_ICONS = { "⌃": ["chevron-up", 11, 2.2], "🌐": ["globe", 11, 2], "🎤": ["mic", 12, 2] };
+const keySign = (sign) => (KEY_ICONS[sign] ? `<div>${icon(...KEY_ICONS[sign])}</div>` : text(sign));
 const keys = (value, style) => {
-  const signs = [...value];
+  const signs = value.match(/[a-z]{2,}|./giu);
   const key = signs.pop();
-  const isControl = signs[0] === "⌃";
+  const isIconFirst = signs[0] in KEY_ICONS;
   return tag("flex-row items-center", "Keys",
-    (isControl ? `<div>${icon("chevron-up", 11, 2.2)}</div>` : "") + text(signs.slice(isControl ? 1 : 0).join("")) + tag("qm-menu-key", "", text(key)), style);
+    (isIconFirst ? keySign(signs[0]) : "") + text(signs.slice(isIconFirst ? 1 : 0).join("")) + tag("qm-menu-key", "", keySign(key), key.length > 2 ? "width: auto" : ""), style);
 };
 
 function menuItem(a) {
@@ -270,17 +276,17 @@ function menuItem(a) {
   const quiet = isOn ? "inherit" : isOff ? "var(--qm-menu-quiet)" : "var(--q-label-2)";
   const ink = isOn ? "var(--q-on-accent)" : isOff ? "var(--qm-menu-quiet)" : "";
   return tag(`qm-menu-item${a.sub ? " qm-menu-item-tall" : ""}`, a.label,
-    (a.column === "none" ? `<div style="width: 5px"></div>` : tag("qm-menu-check", "", a.check === "true" ? icon("check", 13, 2.6) : "", "padding-left: 3px")) +
+    (a.column === "none" ? tag("", "", a.glyph ? icon(a.glyph, 14, 2) : "", `width: ${a.glyph ? 31 : 5}px${a.glyph ? "; padding-left: 9px" : ""}`) : tag("qm-menu-check", "", a.check === "true" ? icon("check", 13, 2.6) : "", "padding-left: 3px")) +
     tag("flex-1", "", text(a.label) + (a.sub ? text(a.sub, "text-subhead", `color: ${quiet}`) : ""), "gap: 1px") +
     (a.key ? keys(a.key, `margin-left: 24px; color: ${isOn ? quiet : "var(--qm-menu-quiet)"}`) : "") +
     (a.submenu === "true" ? `<div style="margin-left: 16px; color: ${quiet}">${icon("chevron-right", 12, 2.4)}</div>` : ""),
     [isOn && "background: var(--q-accent)", a.state === "open" && "background: var(--color-mac-selection)", ink && `color: ${ink}`].filter(Boolean).join("; "));
 }
 
-const bear = `<div class="qm-alert-icon" id="Quock icon"><i data-asset="Quock" data-size="28"></i></div>`;
+// As macOS draws an alert that has no icon: the title, the text 10 under it and the buttons 16 under both.
 const alert = (a) =>
   tag("qm-alert", "Alert",
-    bear + `<span class="text-headline font-semibold">${a.title}</span>${a.message ? `<span class="text-subhead" style="margin-top: 6px">${a.message}</span>` : ""}` +
+    `<span class="qm-alert-title">${a.title}</span>${a.message ? `<span style="margin-top: 10px">${a.message}</span>` : ""}` +
     tag(`qm-alert-buttons${a.stack === "true" ? " qm-alert-stack" : ""}`, "Buttons", buttons(a.buttons, "lg")), a.style);
 
 function popover(a, content) {
@@ -308,7 +314,9 @@ function makerMark(a, ink = "var(--q-label-2)") {
 function model(a) {
   const isFocused = a.state === "focused";
   const badge = (label) => tag("qm-tag", label, `<span>${label}</span>`, isFocused ? "color: var(--q-on-accent); background: transparent; border: 1px solid var(--q-on-accent)" : "");
-  const mark = makerMark(a, isFocused ? "var(--q-on-accent)" : "var(--q-label-2)");
+  const ownMark = makerMark(a, isFocused ? "var(--q-on-accent)" : "var(--q-label-2)");
+  // On the accent a logo keeps its colours on a small white plate.
+  const mark = isFocused && a.mark ? tag("qm-mark-plate", "Mark plate", ownMark) : ownMark;
   const eye = a.images === "true" ? `<div style="color: ${isFocused ? "var(--q-on-accent)" : "var(--q-label-2)"}">${icon("eye", 14)}</div>` : "";
   const col = (key, content) => tag(`qm-col qm-col-${key}`, "", content, isFocused ? "color: var(--q-on-accent)" : "");
   const name = (extra) => col("name", mark + text(a.name) + extra);
@@ -350,7 +358,7 @@ const suggestion = (a) =>
 const fact = (a) => tag("qm-fact", a.label, text(a.label, "qm-fact-label") + text(a.value));
 
 const filter = (a) =>
-  tag("qm-field qm-filter", "Filter", `<div style="color: var(--q-label-2)">${icon("list-filter", 13, 2.2)}</div>${a.text ? text(a.text) : text("Filter", "text-label-secondary")}`);
+  tag("qm-field qm-filter", "Filter", `<div style="color: var(--q-label-2)">${icon("list-filter", 13, 2.2)}</div>${a.text ? text(a.text) : text("Filter", "q-placeholder")}`);
 const foot = (a) => tag("qm-foot", "Foot bar", hairline("top") + text(a.left) + text(a.right ?? ""));
 
 function settings(a, content) {
@@ -419,9 +427,9 @@ const WINDOW_KINDS = { models: " qm-window-models" };
 
 // name: [the attributes it takes, the markup it draws from them and from what it holds].
 const TAGS = {
-  window: ["kind controls style", (a, content) => tag(`qm-window${WINDOW_KINDS[a.kind] ?? ""}`, a.kind === "models" ? "Models window" : "Window", lights(a.controls === "close" || a.controls === "off", a.controls === "off") + content, a.style)],
-  toolbar: ["title share profile actions tab sidebar add", toolbar],
-  sidebar: ["chats selected focus hover unread answering query over status action spinner target rename without newest", sidebar],
+  window: ["kind controls style", (a, content) => tag(`qm-window${WINDOW_KINDS[a.kind] ?? ""}`, a.kind === "models" ? "Models window" : "Window", lights(a.controls === "close" || a.controls === "off", a.controls === "off", a.controls === "held") + content, a.style)],
+  toolbar: ["title share profile actions tab sidebar add held", toolbar],
+  sidebar: ["chats selected focus hover unread answering query over status action spinner target rename without newest toggle", sidebar],
   section: ["label", (a) => section(a.label)],
   row: ["title snippet state", row],
   status: ["text action spinner glyph stack", status],
@@ -433,8 +441,8 @@ const TAGS = {
   actions: ["for hover versions retry", actions],
   step: ["title time state last", step],
   menu: ["style", (a, content) => tag("qm-menu", "Menu", content, a.style)],
-  "menu-title": ["label", (a) => text(a.label, "qm-menu-title")],
-  "menu-item": ["label sub key check submenu state column", menuItem],
+  "menu-title": ["label column", (a) => text(a.label, `qm-menu-title${a.column === "none" ? " qm-menu-title-bare" : ""}`)],
+  "menu-item": ["label sub key check submenu state column glyph", menuItem],
   "menu-rule": ["", () => `<div class="qm-menu-rule" id="Rule"></div>`],
   menubar: ["open app", menubar],
   alert: ["title message buttons stack style", alert],

@@ -38,6 +38,13 @@
   --qm-pane-accent: #006cf1;
   --qm-settings-ink: #464647;
   --qm-light-off: #c9c9cb;
+  --qm-light-held: #dcdcdc;
+  --qm-popover: #fffffe;
+  --qm-alert: #eeeff0;
+  --qm-alert-rim: #fafbfb;
+  --qm-alert-button: #dcdddd;
+  --qm-alert-danger: #f5c4c3;
+  --qm-alert-dim: rgba(170, 170, 170, 0.6);
   --qm-panel-shadow: 0 6px 40px rgba(0, 0, 0, 0.09);
   --qm-tool-shadow: 0 8px 40px rgba(0, 0, 0, 0.075);
   --qm-close: #ff5c60;
@@ -105,6 +112,9 @@
 .qm-light-off {
   background: var(--qm-light-off);
 }
+.qm-light-held {
+  background: var(--qm-light-held);
+}
 .qm-content {
   position: absolute;
   left: 256px;
@@ -145,7 +155,7 @@
 }
 /* No sidebar button here: the title follows the window controls. */
 .qm-window-models .qm-title {
-  left: 96px;
+  left: 108px;
 }
 .qm-tools {
   position: absolute;
@@ -227,26 +237,42 @@
   height: 36px;
   padding: 0;
 }
+/* The toolbar's own layer over the scrim of a sheet, which stands at 46. */
+.qm-content.qm-held {
+  bottom: auto;
+  height: 52px;
+  z-index: 47;
+}
+.qm-toggle-held {
+  left: -46px;
+  top: 12px;
+}
 .qm-seg {
   flex-direction: row;
+  width: 214px;
   height: 36px;
   padding: 4px;
   border-radius: 999px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-tool);
+  border: 1px solid var(--qm-tool-rim);
   overflow: hidden;
-  box-shadow: var(--qm-glass);
+  box-shadow: var(--qm-tool-shadow);
+  color: var(--qm-tool-ink);
 }
 .qm-seg-item {
+  width: 102px;
   height: 28px;
-  padding: 0 14px;
   border-radius: 999px;
   justify-content: center;
   font-weight: 500;
+  align-items: center;
   white-space: nowrap;
-  color: var(--q-label);
+}
+.qm-seg.qm-tool-off {
+  color: var(--qm-tool-quiet);
 }
 .qm-seg-on {
-  background: var(--color-mac-selection);
+  background: var(--qm-tool-open);
 }
 /* The system's scroll edge effect; build.cjs paints the fade in the Mac page's colour. */
 .qm-edge-top {
@@ -254,7 +280,7 @@
   left: 0;
   right: 0;
   top: 0;
-  height: 64px;
+  height: 72px;
   z-index: 35;
 }
 
@@ -569,6 +595,8 @@
 }
 .qm-cells-row {
   flex-direction: row;
+  height: 31px;
+  align-items: center;
 }
 .qm-cells-head {
   font-weight: 600;
@@ -864,7 +892,11 @@
   line-height: 14px;
   font-weight: 600;
   letter-spacing: 0.06px;
-  color: var(--q-label-2);
+  color: var(--qm-menu-quiet);
+}
+/* A menu where nothing can be checked has no column for the mark. */
+.qm-menu-title-bare {
+  padding-left: 11px;
 }
 .qm-menu-item {
   flex-direction: row;
@@ -898,7 +930,7 @@
 }
 .qm-popover-body {
   border-radius: 16px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-popover);
   overflow: hidden;
   box-shadow: var(--qm-float);
 }
@@ -908,24 +940,37 @@
   width: 24px;
   height: 10px;
   margin-left: -12px;
-  color: var(--color-component-glass-orb-tint-regular);
+  color: var(--qm-popover);
 }
-/* What a sheet or an alert does to the window behind it. */
+/* What a sheet does to the window behind it: the window controls and a held toolbar stay above. */
 .qm-dim {
   position: absolute;
   inset: 0;
   align-items: center;
   justify-content: center;
   background: var(--color-scrim-sheet);
-  z-index: 60;
+  z-index: 46;
 }
+/* An alert also fades what is behind, the toolbar with it. */
+.qm-dim-alert {
+  background: var(--qm-alert-dim);
+}
+/* macOS's own, 260 wide: two buttons that fit stand side by side, others one above the other. */
 .qm-alert {
   width: 260px;
-  padding: 18px 16px 16px;
+  padding: 19px 15px 15px;
   border-radius: 26px;
-  background: var(--color-mac-window);
+  background: var(--qm-alert);
+  border: 1px solid var(--qm-alert-rim);
   overflow: hidden;
   box-shadow: var(--qm-float);
+  color: var(--qm-menu-ink);
+}
+.qm-alert > span {
+  padding: 0 4px;
+}
+.qm-alert-title {
+  font-weight: 700;
 }
 .qm-alert-icon {
   width: 48px;
@@ -946,8 +991,19 @@
 .qm-alert-buttons .qm-btn {
   flex: 1;
 }
+.qm-alert .qm-btn {
+  background: var(--qm-alert-button);
+  font-weight: 500;
+}
+.qm-alert .qm-btn-primary {
+  background: var(--q-accent);
+}
+.qm-alert .qm-btn-danger {
+  background: var(--qm-alert-danger);
+}
 .qm-alert-stack {
   flex-direction: column;
+  gap: 6px;
 }
 .qm-alert-stack .qm-btn {
   flex: none;
@@ -1048,6 +1104,15 @@
 /* Under 700 wide Parameters and Images leave, under 580 Quantization and Good For too; the eye then stands by the name. */
 .qm-models-smallest :is(.qm-col-params, .qm-col-quant, .qm-col-good, .qm-col-images) { display: none; }
 .qm-col-action { width: 30px; justify-content: flex-end; }
+.qm-mark-plate {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--q-on-accent);
+}
 /* A maker without a logo. */
 .qm-monogram {
   width: 16px;
