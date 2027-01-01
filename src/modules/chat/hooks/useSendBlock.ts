@@ -8,8 +8,10 @@ import type { ChatId } from "@/lib/types/ids";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useCloudHold } from "@/modules/auth/hooks/useCloudHold";
 import { type CloudHold, ollamaHold } from "@/modules/auth/lib/cloudHold";
+import { useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasToolsCapability } from "@/modules/models/hooks/useModelCapabilities";
+import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 
 // `checking`: still looking, or Ollama was just asked to open; nothing is wrong yet.
 export type SendBlockReason = CloudHold | "modelMissing" | "noModel";
@@ -25,17 +27,21 @@ export function useSendBlock(chatId: ChatId): SendBlock | null {
   const { model, pinnedName, removedName } = useChatModel(chatId);
   const { status } = useOllamaConnection();
   const hold = useCloudHold();
+  // A list on its way may still name a model: only once none is can nobody answer.
+  const { isLoading: isListingAny } = useAvailableModels();
+  const { isLoading: isListingInstalled } = useListInstalledOnDeviceModels();
+  const isLooking = isListingAny || isListingInstalled || status === "checking" || status === "looking";
   const modelName = pinnedName ?? model?.name ?? null;
   return React.useMemo(() => {
     const blocked = (reason: SendBlockReason): SendBlock => ({ reason, modelName });
     if (!isMac()) return null;
-    if (modelName === null) return blocked(status === "checking" || status === "looking" ? "checking" : "noModel");
+    if (modelName === null) return blocked(isLooking ? "checking" : "noModel");
     if (!isLocalModelName(modelName)) return hold === null ? null : blocked(hold);
     if (!isOllamaLocalModelName(modelName)) return null;
     const held = ollamaHold(status);
     if (held !== null) return blocked(held);
     return removedName !== null ? blocked("modelMissing") : null;
-  }, [hold, modelName, removedName, status]);
+  }, [hold, isLooking, modelName, removedName, status]);
 }
 
 // Why Search is not available to this model on the Mac, or null. A model on this Mac searches with the account that
