@@ -138,7 +138,9 @@ export const macToast = {
   padRight: 14,
   gap: 7,
   above: 12,
-  glyph: iconSize.sm,
+  glyph: 15,
   // The four actions of a reply and a gap, which a toast leaves free.
   actions: 118,
+  // The room at a long toast's trailing side goes long before its words are cut.
+  yields: 1000,
 } as const;

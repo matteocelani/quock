@@ -69,7 +69,7 @@ export function MacButton({
           <Icon icon={icon} size={macIconBox.glyph} color={isPrimary ? colors.primaryForeground : colors.foreground} />
         ) : null}
         <Text
-          variant={isLink ? "callout" : "body"}
+          variant={isLink && size === "md" ? "callout" : "body"}
           tone={isDestructive && !isPrimary ? "destructive" : isLink ? "accent" : "default"}
           numberOfLines={1}
           {...(isPrimary ? { style: { color: colors.primaryForeground } } : {})}

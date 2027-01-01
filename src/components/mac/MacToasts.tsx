@@ -1,7 +1,7 @@
 // The window's toast, one line over the composer. It fades and never slides; its detail is cut before its action is.
 
-import CircleAlert from "lucide-react-native/icons/circle-alert";
 import CircleCheck from "lucide-react-native/icons/circle-check";
+import CircleX from "lucide-react-native/icons/circle-x";
 import Info from "lucide-react-native/icons/info";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import React, { useEffect, useState } from "react";
@@ -21,11 +21,11 @@ import { useFadeProgress } from "@/lib/hooks/useFadeProgress";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { ToastItem, ToastTone } from "@/lib/types/toast";
 
-const GLYPHS: Record<ToastTone, { icon: IconProps["icon"]; tone: NonNullable<IconProps["tone"]> }> = {
-  info: { icon: Info, tone: "muted" },
-  success: { icon: CircleCheck, tone: "accent" },
-  warning: { icon: TriangleAlert, tone: "default" },
-  error: { icon: CircleAlert, tone: "destructive" },
+const GLYPHS: Record<ToastTone, IconProps["icon"]> = {
+  info: Info,
+  success: CircleCheck,
+  warning: TriangleAlert,
+  error: CircleX,
 };
 
 export interface MacToastsProps {
@@ -59,7 +59,6 @@ export function MacToasts({ toasts, isOverComposer = true }: MacToastsProps): Re
   }, [current]);
   if (shown === undefined) return null;
   const { action, description } = shown;
-  const glyph = GLYPHS[shown.tone];
   const maxWidth = Math.min(metrics.toastMax ?? pane.width, pane.width - metrics.margin * 2);
   // The last reply's actions sit on the same line, at the column's leading edge.
   const isBesideActions = composerTop > 0 && isOverThread;
@@ -74,7 +73,7 @@ export function MacToasts({ toasts, isOverComposer = true }: MacToastsProps): Re
         zIndex: zLayer.toast,
       }}
     >
-      <View pointerEvents="none" className="flex-1" style={isBesideActions ? { minWidth: macToast.actions } : undefined} />
+      <View pointerEvents="none" className={isBesideActions ? "shrink-0 grow" : "flex-1"} style={isBesideActions ? { flexBasis: macToast.actions } : undefined} />
       <Animated.View className="shrink" style={[{ maxWidth }, style]}>
         <GlassOrb variant="thick" borderRadius={macToast.height / 2}>
           <HStack
@@ -85,18 +84,19 @@ export function MacToasts({ toasts, isOverComposer = true }: MacToastsProps): Re
               paddingRight: macToast.padRight,
             }}
           >
-            <Icon icon={glyph.icon} size={macToast.glyph} tone={glyph.tone} />
+            <Icon icon={GLYPHS[shown.tone]} size={macToast.glyph} tone="muted" />
             <Text weight="medium" numberOfLines={1}>
               {shown.title}
             </Text>
             {description !== undefined ? (
-              <Text variant="callout" tone="muted" numberOfLines={1} className="shrink">
+              <Text tone="muted" numberOfLines={1} className="shrink">
                 {description}
               </Text>
             ) : null}
             {action !== undefined ? (
               <MacButton
                 variant="link"
+                size="lg"
                 label={action.label}
                 onPress={(): void => {
                   action.onPress();
@@ -107,7 +107,12 @@ export function MacToasts({ toasts, isOverComposer = true }: MacToastsProps): Re
           </HStack>
         </GlassOrb>
       </Animated.View>
-      <View pointerEvents="none" className="flex-1" />
+      {/* As wide as the other side, so the toast stands in the middle, until a long one needs the room. */}
+      <View
+        pointerEvents="none"
+        className="grow"
+        style={{ flexBasis: isBesideActions ? macToast.actions : 0, flexShrink: macToast.yields }}
+      />
     </View>
   );
 }
