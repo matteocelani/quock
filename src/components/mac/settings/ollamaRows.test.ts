@@ -2,6 +2,7 @@ import type { User } from "@/gotypes";
 import {
   accountView,
   addressProblemText,
+  cloudValue,
   formatAddress,
   formatInstalled,
   ollamaStatusRow,
@@ -54,6 +55,14 @@ describe("the Ollama pane", () => {
   it("offers Try Again only to an Ollama that answers", () => {
     expect(accountView({ ...RUNNING, accountStatus: "unavailable" })).toEqual({ kind: "unavailable", canRetry: true });
     expect(accountView({ ...RUNNING, status: "notRunning" })).toEqual({ kind: "unavailable", canRetry: false });
+  });
+
+  it("says the cloud is on only when a cloud model would answer", () => {
+    expect(cloudValue(false, null)).toBe("On");
+    expect(cloudValue(false, "noConsent")).toBe("Off");
+    expect(cloudValue(false, "signedOut")).toBe("Not signed in");
+    expect(cloudValue(false, "accountChanged")).toBe("Off");
+    expect(cloudValue(true, "noConsent")).toBe("Turned off in Ollama");
   });
 
   it("reads Quock's own sign-in on the direct connection, whatever Ollama says", () => {
