@@ -1,0 +1,412 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Menus</title>
+  </head>
+  <body>
+    <!-- File and Edit, both open so they can be read; on the Mac one opens at a time. What the system already has stays the system's: Close Window ends File, and its whole Edit menu stands above Quock's three commands. A command that cannot run now is dimmed, never removed, so the menus keep their shape: here nothing was typed or deleted. -->
+    <section class="screen q qm" id="Mac · Menu bar · File and Edit" style="width: 1440px; height: 900px; overflow: hidden">
+      <div class="qm-desktop" id="Desktop"></div>
+      <kit-mac-window style="left: 180px; top: 70px; width: 1080px; height: 760px">
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+      <kit-mac-menu style="left: 72px; top: 26px; width: 230px">
+        <kit-mac-menu-item label="New Chat" key="⌘N" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Attach Files…" key="⇧⌘A" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Download a Model…" key="⇧⌘D" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Share Chat…" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Close Window" key="⌘W" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menu style="left: 314px; top: 26px; width: 250px">
+        <kit-mac-menu-item label="Undo" key="⌘Z" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Redo" key="⇧⌘Z" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Cut" key="⌘X" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Copy" key="⌘C" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Paste" key="⌘V" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Paste and Match Style" key="⌥⇧⌘V" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Delete" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Select All" key="⌘A" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Spelling and Grammar" submenu="true" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Substitutions" submenu="true" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Transformations" submenu="true" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Speech" submenu="true" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Writing Tools" submenu="true" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Start Dictation…" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Emoji &amp; Symbols" key="⌃⌘Space" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Undo Delete Chat" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Copy Last Reply" key="⇧⌘C" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Search Chats" key="⌘F" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menubar open="File|Edit"></kit-mac-menubar>
+    </section>
+    <!-- View and Chat. The two views of the window come first, with a check on the current one; Hide Sidebar and Enter Full Screen are the system's own items. Chat is the same list as the buttons under a reply and the chat row's menu, each with its key. Stop is dimmed because no reply is running, the versions because this reply has one. -->
+    <section class="screen q qm" id="Mac · Menu bar · View and Chat" style="width: 1440px; height: 900px; overflow: hidden">
+      <div class="qm-desktop" id="Desktop"></div>
+      <kit-mac-window style="left: 180px; top: 70px; width: 1080px; height: 760px">
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+      <kit-mac-menu style="left: 158px; top: 26px; width: 220px">
+        <kit-mac-menu-item label="Chat" key="⌘1" check="true"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Models" key="⌘2"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Actual Size" key="⌘0" state="off"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Bigger" key="⌘+"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Smaller" key="⌘−"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Hide Sidebar" key="⌃⌘S"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Enter Full Screen" key="⌃⌘F"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menu style="left: 390px; top: 26px; width: 250px">
+        <kit-mac-menu-item label="Stop" key="⌘." state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Retry Last Reply" key="⌘R" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Edit Last Message" key="⇧⌘E" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Branch from Last Reply" key="⇧⌘B" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Previous Version" key="⌥⌘[" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Next Version" key="⌥⌘]" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Pin" key="⇧⌘P" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Rename…" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Previous Chat" key="⌃⇧⇥" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Next Chat" key="⌃⇥" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Delete Chat" key="⌘⌫" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menubar open="View|Chat"></kit-mac-menubar>
+    </section>
+    <!-- Model and Help. Model holds the composer's own menu, item for item, between the command that opens it there and what acts on the model in use; Unload names it, since it frees memory for every app. Help keeps the system's search field; Ollama's channels are a submenu, apart from Quock's own links. -->
+    <section class="screen q qm" id="Mac · Menu bar · Model and Help" style="width: 1440px; height: 900px; overflow: hidden">
+      <div class="qm-desktop" id="Desktop"></div>
+      <kit-mac-window style="left: 180px; top: 70px; width: 1080px; height: 760px">
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+      <kit-mac-menu style="left: 256px; top: 26px; width: 260px">
+        <kit-mac-menu-item label="Choose Model…" key="⇧⌘M"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-title label="On This Mac"></kit-mac-menu-title>
+        <kit-mac-menu-item label="qwen3:4b" sub="2.6 GB · In memory" check="true"></kit-mac-menu-item>
+        <kit-mac-menu-item label="gemma4:12b" sub="8.1 GB"></kit-mac-menu-item>
+        <kit-mac-menu-item label="gemma2:2b" sub="1.6 GB"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Apple Intelligence" sub="Built in"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-title label="Ollama Cloud"></kit-mac-menu-title>
+        <kit-mac-menu-item label="glm-5.3-flash"></kit-mac-menu-item>
+        <kit-mac-menu-item label="kimi-k3.1-pro"></kit-mac-menu-item>
+        <kit-mac-menu-item label="deepseek-v4.1-flash"></kit-mac-menu-item>
+        <kit-mac-menu-item label="All Cloud Models" submenu="true"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Thinking" submenu="true"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Search the Web" key="⇧⌘F"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Unload qwen3:4b from Memory"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menu style="left: 528px; top: 26px; width: 210px">
+        <div style="padding: 3px 4px 6px"><div class="qm-field" id="Help search" style="height: 24px; border-radius: 999px"><div style="color: var(--q-label-2)"><i data-lucide="search" data-size="13" data-stroke="2.2"></i></div><span class="text-label-secondary">Search</span></div></div>
+        <kit-mac-menu-item label="Quock Help" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Quock on GitHub" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Rate Quock" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Share Quock…" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Privacy Policy" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Terms of Service" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Ollama Channels" submenu="true" state="on" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menu style="left: 734px; top: 236px; width: 130px">
+        <kit-mac-menu-item label="GitHub" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Discord" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="X" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Contact" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menubar open="Model|Help"></kit-mac-menubar>
+    </section>
+    <!-- A selection in a reply and the menu a right-click opens on it. The system's items come first and are the system's: Look Up, Translate, Copy, Share, Speech, Services. Quock adds two at the end, and both send the words at once, with the instruction from Settings › Text Actions. -->
+    <section class="screen screen-mac q qm" id="Mac · Overlays · selected text">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <div id="Paragraph">
+                <div class="flex-row" id="Line"><span style="white-space: pre">The ball costs&nbsp;</span><span class="font-semibold">$0.05</span><span style="white-space: pre">, not $0.10.&nbsp;</span><div id="Selected"><div class="qm-text-selection"></div><span style="white-space: nowrap">The quick answer makes the bat only 90¢ dearer</span></div></div>
+                <div class="flex-row" id="Line"><div id="Selected"><div class="qm-text-selection"></div><span style="white-space: nowrap">than the ball.</span></div><span style="white-space: pre">&nbsp;Call the ball x:</span></div>
+              </div>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
+          <kit-mac-menu style="left: 620px; top: 202px; width: 236px">
+            <kit-mac-menu-item label="Look Up “The quick answer…”" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Translate “The quick answer…”" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Speech" submenu="true" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Services" submenu="true" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Deep Dive" column="none" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Search the Web" column="none"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 724px; top: 401px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Every context menu of the app, all native. Short, because each holds only what acts on the thing under the pointer; no keys, as the Mac leaves them to the menu bar, and the same words as there. Red is only for what erases. -->
+    <section class="screen q qm" id="Mac · Overlays · context menus" style="width: 1280px; height: 800px">
+      <div class="qm-board" id="Board">
+        <span class="text-title-1 font-semibold" id="Title" style="padding: 76px 79px 32px">Context menus</span>
+        <div class="flex-row items-start" id="Columns" style="gap: 64px; padding: 0 64px">
+        <div id="Column" style="width: 240px; gap: 32px">
+          <div id="Chat row" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Chat row</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Unpin when the chat is pinned</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Pin" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Rename" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Delete Chat" state="danger" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Sidebar, empty area" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Sidebar, empty area</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="New Chat" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Your message" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Your message</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">On an older message, Edit asks first</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Edit" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Composer chip" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Composer chip</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Quick Look" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Remove" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+        </div>
+        <div id="Column" style="width: 240px; gap: 32px">
+          <div id="Reply, no selection" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Reply, no selection</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">On an older reply, Retry asks first</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Retry" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Branch" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Selected text" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Selected text</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">The system's items, then Quock's two</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Look Up “The quick answer…”" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Translate “The quick answer…”" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Copy" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Speech" submenu="true" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Services" submenu="true" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Deep Dive" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Search the Web" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+        </div>
+        <div id="Column" style="width: 240px; gap: 32px">
+          <div id="Link, source" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Link, source</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Open Link" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Copy Link" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Code block" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Code block</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Copy Code" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Image" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Image</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Quick Look" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Copy Image" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Save Image As…" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Share…" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+        </div>
+        <div id="Column" style="width: 240px; gap: 32px">
+          <div id="Installed model" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Installed model</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Unload only while it is in memory</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Use in New Chat" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Set as Default" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Show Details" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Copy Name" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Unload from Memory" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Update" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-rule></kit-mac-menu-rule>
+              <kit-mac-menu-item label="Delete…" state="danger" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Cloud model" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Cloud model</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Use in New Chat" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Set as Default" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Copy Name" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+          <div id="Download" style="gap: 8px">
+            <div id="Caption" style="gap: 2px; padding: 0 15px"><span class="font-semibold">Download</span><span class="text-subhead text-label-secondary" style="white-space: nowrap">Resume when it is paused</span></div>
+            <kit-mac-menu style="position: relative; width: 240px; box-shadow: var(--qm-glass)">
+              <kit-mac-menu-item label="Pause" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Copy Name" column="none"></kit-mac-menu-item>
+              <kit-mac-menu-item label="Stop Download" column="none"></kit-mac-menu-item>
+            </kit-mac-menu>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+    <!-- A reply that finished while another app was in front, so the Finder owns the menu bar and Quock's window has gray controls: the chat's title, the first words, and Reply under the pointer; its row in the sidebar is unread. A toast is for what happens inside the window, 12 above the composer. On the right, its forms: one line always, a verb for the action, nothing that needs an answer. -->
+    <section class="screen q qm" id="Mac · Overlays · notification and toasts" style="width: 1440px; height: 900px; overflow: hidden">
+      <div class="qm-desktop" id="Desktop"></div>
+      <kit-mac-window controls="off" style="left: 32px; top: 56px; width: 864px; height: 812px">
+        <kit-mac-sidebar selected="Ball and bat puzzle" unread="Kyoto in April"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" caret="off" toast="gemma4:12b is ready" toast-detail="8.1 GB · works offline" toast-action="Use"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+      <div class="qm-menu" id="Notification" style="right: 16px; top: 36px; width: 360px; padding: 12px 14px 12px 12px; border-radius: 22px">
+        <div class="flex-row items-start" style="gap: 10px">
+          <div class="qm-alert-icon" id="Quock icon" style="width: 38px; height: 38px; margin: 0; border-radius: 10px"><i data-asset="Quock" data-size="23"></i></div>
+          <div class="flex-1" id="Text" style="gap: 2px">
+            <div class="flex-row items-center"><span class="flex-1 font-semibold">Kyoto in April</span><span class="text-subhead text-label-secondary">now</span></div>
+            <span>Late March to early April is the usual peak for cherry blossom, so aim for the first week.</span>
+            <div class="flex-row" style="justify-content: flex-end; margin-top: 6px"><kit-mac-button label="Reply"></kit-mac-button></div>
+          </div>
+        </div>
+      </div>
+      <div id="Toast forms" style="position: absolute; left: 928px; top: 380px; width: 480px; gap: 28px">
+        <span class="text-title-2 font-semibold" style="padding: 0 11px">Toasts</span>
+        <div id="The title alone" style="gap: 8px; align-items: flex-start">
+          <span class="text-subhead text-label-secondary" style="padding: 0 11px">The title alone</span>
+          <div class="flex-row"><kit-mac-toast title="That fact is already remembered." glyph="triangle-alert"></kit-mac-toast></div>
+        </div>
+        <div id="With an action" style="gap: 8px; align-items: flex-start">
+          <span class="text-subhead text-label-secondary" style="padding: 0 11px">With an action</span>
+          <div class="flex-row"><kit-mac-toast title="Chat deleted" action="Undo"></kit-mac-toast></div>
+        </div>
+        <div id="With a detail" style="gap: 8px; align-items: flex-start">
+          <span class="text-subhead text-label-secondary" style="padding: 0 11px">With a detail</span>
+          <div class="flex-row"><kit-mac-toast title="Only 3 of 5 files attached" detail="Some files couldn't be read." glyph="triangle-alert"></kit-mac-toast></div>
+        </div>
+        <div id="With both" style="gap: 8px; align-items: flex-start">
+          <span class="text-subhead text-label-secondary" style="padding: 0 11px">With both</span>
+          <div class="flex-row"><kit-mac-toast title="Branch ready" detail="Branch – Ball and bat puzzle" action="Open Original"></kit-mac-toast></div>
+        </div>
+        <div id="The longest, 480 wide: the detail is cut, never the action" style="gap: 8px; align-items: flex-start">
+          <span class="text-subhead text-label-secondary" style="padding: 0 11px">The longest, 480 wide: the detail is cut, never the action</span>
+          <div class="flex-row"><kit-mac-toast title="Couldn't rename the chat." detail="Quock couldn't save the chan…" action="Try Again" glyph="circle-x"></kit-mac-toast></div>
+        </div>
+      </div>
+      <kit-mac-pointer style="left: 1400px; top: 120px"></kit-mac-pointer>
+      <kit-mac-menubar app="Finder"></kit-mac-menubar>
+    </section>
+  </body>
+</html>
