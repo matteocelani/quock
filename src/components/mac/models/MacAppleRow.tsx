@@ -57,7 +57,7 @@ export function MacAppleRow({
       {(rowInk): React.ReactNode => {
         const ink = rowInk ?? (isReady ? undefined : colors.labelSecondary);
         return columns.map((column) => (
-          <MacTableCell key={column} column={column}>
+          <MacTableCell key={column} column={column} columns={columns}>
             {column === "name" ? (
               <>
                 <MacMakerMark model={APPLE_INTELLIGENCE_MODEL} {...(ink === undefined ? {} : { ink })} />

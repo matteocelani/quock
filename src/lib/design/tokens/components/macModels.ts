@@ -40,9 +40,9 @@ export const macModelsTable = {
     usagePad: 28,
     action: 30,
   },
-  // Under these widths of the view a column leaves, the least needed first.
-  firstColumnFrom: 700,
-  secondColumnFrom: 580,
+  // Under these widths of the view a column leaves, the least needed first: what is left no longer fits with the row's button.
+  firstColumnFrom: 702,
+  secondColumnFrom: 610,
 } as const;
 
 export const macDownloads = {
