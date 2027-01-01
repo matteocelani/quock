@@ -5,6 +5,7 @@
 import React from "react";
 import { View } from "react-native";
 import { MacButton } from "@/components/mac/MacButton";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { MacProgressBar } from "@/components/mac/MacProgress";
 import { MacDownloadButton } from "@/components/mac/models/MacDownloadButton";
 import { askStopDownload } from "@/components/mac/models/macModelAlerts";
@@ -24,7 +25,6 @@ import { localModelLabel } from "@/modules/models/lib/macModelWords";
 import { describePull, type PullAction, type PullContext } from "@/modules/models/lib/pullStatus";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 import type { OllamaPull } from "@/modules/models/stores/ollamaPulls.store";
-import { macWindow } from "@/lib/design/tokens/components/mac";
 
 interface MacDownloadRowProps {
   pull: OllamaPull;
@@ -99,12 +99,7 @@ function MacDownloadRow({ pull, context, isLast, onOpenOllama }: MacDownloadRowP
           <MacDownloadButton control="stop" model={label} onPress={stop} />
         </HStack>
       </HStack>
-      {isLast ? null : (
-        <View
-          className="absolute bottom-0 bg-border"
-          style={{ left: macDownloads.padX, right: macDownloads.padX, height: macWindow.hairline }}
-        />
-      )}
+      {isLast ? null : <MacHairline edge="bottom" start={macDownloads.padX} end={macDownloads.padX} />}
     </MacControl>
   );
 }

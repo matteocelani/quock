@@ -5,6 +5,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { MacButton } from "@/components/mac/MacButton";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { OLLAMA_ROW_ACTIONS, ollamaRowCopy, type OllamaRowAction } from "@/components/mac/ollamaStatusCopy";
 import { useAnnounced } from "@/components/mac/useAnnounced";
 import { HStack } from "@/components/ui/HStack";
@@ -12,7 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
-import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
+import { macSidebar } from "@/lib/design/tokens/components/mac";
 import { explainOldOllama, explainRefusedOllama } from "@/lib/ollama/ollamaAlerts";
 import { openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
@@ -54,9 +55,7 @@ export function MacOllamaStatus({ isFloating = false }: MacOllamaStatusProps): R
       onLayout={(event): void => setWidth(event.nativeEvent.layout.width)}
       testID="ollama-status"
     >
-      {isFloating ? null : (
-        <View className="absolute left-0 right-0 top-0 bg-separator" style={{ height: macWindow.hairline }} />
-      )}
+      {isFloating ? null : <MacHairline edge="top" />}
       <HStack
         align={isStacked ? "start" : "center"}
         style={{

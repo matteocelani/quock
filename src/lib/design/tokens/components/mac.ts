@@ -8,6 +8,7 @@ import { iconSize, space } from "@/lib/design/tokens/foundation";
 export const macWindow = {
   // One pixel: a whole point of this ink is twice as heavy as the frames.
   hairline: StyleSheet.hairlineWidth,
+  hairlineReach: 1.2,
   panelRadius: 18,
   toolbarHeight: 52,
   // The system's sidebar slide, measured on macOS 26: a critically damped spring of this rate (1/s).
