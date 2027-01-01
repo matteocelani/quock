@@ -12,7 +12,7 @@ import { MacField } from "@/components/mac/MacField";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
 import { MacSidebarChatRow, type ChatRowCommand } from "@/components/mac/MacSidebarChatRow";
 import { MacRenameRow, MacSidebarRow } from "@/components/mac/MacSidebarRow";
-import { historyItems, resultItems, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
+import { historyItems, resultItems, rowAfterDelete, stepItem, titleRowIndex, type SidebarItem } from "@/components/mac/sidebarItems";
 import { Icon } from "@/components/ui/Icon";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
@@ -48,7 +48,8 @@ export interface MacSidebarProps {
   onOpenChat: (chatId: ChatId, options: { hit?: SearchHitTarget; isQuiet?: boolean }) => void;
   onOpenModels: () => void;
   onNewChat: () => void;
-  onDeleteChat: (chatId: ChatId) => void;
+  // `openNext` opens the row that takes the place of the open chat's; without it the window picks one.
+  onDeleteChat: (chatId: ChatId, openNext?: () => void) => void;
 }
 
 function isBlank(chat: ChatSummary): boolean {
@@ -89,6 +90,26 @@ export function MacSidebar({
   const [cursor, setCursor] = useState<string | null>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => (): void => clearTimeout(openTimer.current), []);
+  const renameIndex = renamingId === null ? -1 : titleRowIndex(items, renamingId);
+  const renameKey = items[renameIndex]?.key ?? null;
+  const scrollToRow = useCallback((index: number): void => {
+    flashRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false })?.catch((err: unknown) => {
+      console.warn("MacSidebar: the list did not scroll to a row", err);
+    });
+  }, []);
+  useEffect(() => {
+    if (renamingId === null || !isSuccess) return;
+    if (renameIndex === -1) {
+      // A search hides the chat's own row, the one its title is edited in.
+      if (query.length > 0) setQuery("");
+      else setRenaming(null);
+      return;
+    }
+    const list = flashRef.current;
+    if (list?.getLayout(renameIndex) === undefined) return;
+    const { startIndex, endIndex } = list.computeVisibleIndices();
+    if (renameIndex < startIndex || renameIndex > endIndex) scrollToRow(renameIndex);
+  }, [isSuccess, query, renameIndex, renamingId, scrollToRow, setRenaming]);
   const searchSignal = useShellStore((s) => s.chatSearchFocusSignal);
   useEffect(() => {
     if (searchSignal > 0) searchRef.current?.focus();
@@ -124,7 +145,7 @@ export function MacSidebar({
   const moveTo = (item: SidebarItem | null): void => {
     if (item === null || item.kind !== "chat") return;
     setCursor(item.key);
-    flashRef.current?.scrollToIndex({ index: items.indexOf(item), viewPosition: 0.5, animated: false })?.catch(() => undefined);
+    scrollToRow(items.indexOf(item));
     clearTimeout(openTimer.current);
     // Only once the key rests: running down the list must not open every chat on the way.
     openTimer.current = setTimeout(() => openItem(item.chat, item.hit, true), macWindow.selectRestMs);
@@ -147,9 +168,16 @@ export function MacSidebar({
     } else if (key === "return") setRenaming(selected.chat.id);
     else if (key === "delete") {
       clearTimeout(openTimer.current);
-      const next = stepItem(items, selected.key, 1) ?? stepItem(items, selected.key, -1);
-      onDeleteChat(selected.chat.id);
-      moveTo(next);
+      const next = rowAfterDelete(items, selected.key);
+      if (next === null || selected.chat.id !== currentChatId || isModelsOpen) {
+        onDeleteChat(selected.chat.id);
+        moveTo(next);
+        return;
+      }
+      // The open page goes with its chat, so the next one opens at once and only once.
+      setCursor(next.key);
+      scrollToRow(items.indexOf(next));
+      onDeleteChat(selected.chat.id, () => openItem(next.chat, next.hit, true));
     }
   };
   const openFirst = (): void => {
@@ -166,7 +194,9 @@ export function MacSidebar({
   const noteListFocus = (isFocused: boolean): void => {
     setListFocused(isFocused);
     setSidebarFocus(isFocused ? "list" : null);
-    if (!isFocused) setCursor(null);
+    if (isFocused) return;
+    clearTimeout(openTimer.current);
+    setCursor(null);
   };
   const hasRows = items.length > 0;
   const isOver = sidebar.mode === "overlay";
@@ -217,7 +247,7 @@ export function MacSidebar({
       />
       <MacKeys
         ref={listRef}
-        keys={renamingId === null ? LIST_KEYS : []}
+        keys={renameKey === null ? LIST_KEYS : []}
         onKey={handleListKey}
         isFocusable
         onFocusChange={noteListFocus}
@@ -230,7 +260,7 @@ export function MacSidebar({
               data={items}
               keyExtractor={(item): string => item.key}
               getItemType={(item): string => (item.kind === "chat" && item.hit?.snippet != null ? "message" : item.kind)}
-              extraData={[selectedKey, isListFocused, renamingId]}
+              extraData={[selectedKey, isListFocused, renameKey]}
               contentContainerStyle={{ paddingBottom: macSidebar.listBottom }}
               // A chat pinned above the others has to show, not slide in past the top.
               maintainVisibleContentPosition={KEEP_NOTHING_IN_PLACE}
@@ -247,7 +277,7 @@ export function MacSidebar({
                       {item.label}
                     </Text>
                   </View>
-                ) : item.chat.id === renamingId && item.hit?.snippet == null ? (
+                ) : item.key === renameKey ? (
                   <MacRenameRow
                     key={item.key}
                     title={item.chat.title}
