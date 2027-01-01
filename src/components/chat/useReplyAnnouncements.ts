@@ -1,20 +1,25 @@
 // VoiceOver hears what sighted people see change in a live reply, spoken without moving focus (70-system behaviour
 // spec): thinking, a web tool running, the reply finishing or failing. A failure also plays its haptic.
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 import { getReplyNotice, toolStatusLine } from "@/components/chat/replyCopy";
+import { readReplyNoticeWords } from "@/components/mac/thread/replyNoticeWords";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbMessage } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
 
 const TRAILING_ELLIPSIS = /…$/;
 
-export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefined, resetAt: number | null): void {
+export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefined, extras: MessageExtras | undefined): void {
+  const queryClient = useQueryClient();
   const haptics = useHaptics();
   const isStreaming = useIsStreaming(chatId);
   const isReasoning = useIsReasoning(chatId);
@@ -22,8 +27,8 @@ export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefine
   // Read when the stream ends, not subscribed to: the tail changes on every token.
   const tailRef = useRef<DbMessage | undefined>(tail);
   tailRef.current = tail;
-  const resetAtRef = useRef<number | null>(resetAt);
-  resetAtRef.current = resetAt;
+  const extrasRef = useRef<MessageExtras | undefined>(extras);
+  extrasRef.current = extras;
   // "Thinking" once per reply: a model that reasons between tool rounds would otherwise repeat it.
   const hasAnnouncedThinkingRef = useRef<boolean>(false);
   useEffect(() => {
@@ -55,11 +60,16 @@ export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefine
     // A usage limit is a limit, not a fault: it plays Warning, every other failure plays Error.
     if (last.errorCode === "subscription") haptics.warning();
     else haptics.error();
+    // The Mac's card has its own words.
+    if (IS_MAC_BUILD) {
+      AccessibilityInfo.announceForAccessibility(readReplyNoticeWords(queryClient, last, extrasRef.current));
+      return;
+    }
     const notice = getReplyNotice(last.errorCode, {
       model: last.model,
-      resetAt: resetAtRef.current,
+      resetAt: extrasRef.current?.errorResetAt ?? null,
       isOnDevice: isOnDeviceModelName(last.model ?? ""),
     });
     AccessibilityInfo.announceForAccessibility(`${notice.title} ${notice.detail}`);
-  }, [isStreaming, haptics]);
+  }, [isStreaming, haptics, queryClient]);
 }
