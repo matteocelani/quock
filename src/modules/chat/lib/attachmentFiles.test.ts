@@ -3,8 +3,8 @@ import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
 import type { ChatId } from "@/lib/types/ids";
-import { deleteWithFiles, discardPicked, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { disk, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
+import { deleteWithFiles, discardPicked, discardPickerInbox, eraseAttachmentFiles, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { disk, File, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
@@ -61,6 +61,29 @@ describe("the files behind attachments", () => {
     [own, held, outside].forEach(discardPicked);
     releaseFiles("tile");
     expect([...disk.keys()].sort()).toEqual([held, outside].sort());
+  });
+
+  it("empties the folder iOS hands picked documents over in, once the picker has answered", () => {
+    const picked = file("DocumentPicker/a.pdf");
+    const other = `${APP}/tmp/other.pdf`;
+    for (const uri of [`${APP}/tmp/com.quock-Inbox/bill.pdf`, other]) disk.set(uri, BYTES);
+    discardPickerInbox();
+    expect([...disk.keys()]).toEqual([picked, other]);
+  });
+
+  it("erases every file, a draft's too, and says so when one stays", async () => {
+    const draft = file("ImagePicker/draft.jpg");
+    holdFiles("tile", [draft]);
+    disk.set(`${APP}/tmp/com.quock-Inbox/bill.pdf`, BYTES);
+    await eraseAttachmentFiles();
+    releaseFiles("tile");
+    expect(disk.size).toBe(0);
+    const stuck = file("ImagePicker/stuck.jpg");
+    jest.spyOn(File.prototype, "delete").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    await expect(eraseAttachmentFiles()).rejects.toThrow("1 files could not be deleted");
+    expect(disk.has(stuck)).toBe(true);
   });
 
   describe("deleting a chat", () => {
@@ -151,6 +174,7 @@ describe("the files behind attachments", () => {
       for (const path of ["ImagePicker/a.jpg", "ImageManipulator/b.jpg", "DocumentPicker/c.pdf", "restored-photos/99.jpg"]) file(path);
       disk.set(PAGE, BYTES);
       disk.set(`${APP}/tmp/pasted-1.jpg`, BYTES);
+      disk.set(`${APP}/tmp/com.quock-Inbox/bill.pdf`, BYTES);
       expect(await sweepAttachmentFiles(attachments)).toBe(true);
       expect([...disk.keys()]).toEqual(outside);
     });
