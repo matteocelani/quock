@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { LINES_SETTLE_MS, REPLY_TELLS_MS } from "@/components/mac/constants";
 import { noteReplyFailure, useAnnounced } from "@/components/mac/useAnnounced";
+import type { SendBlockReason } from "@/modules/chat/hooks/useSendBlock";
 
 const ROW = "Ollama isn't running";
 const NOTICE = "Ollama isn't running. gemma4:27b needs it.";
@@ -9,11 +10,12 @@ const NOTICE = "Ollama isn't running. gemma4:27b needs it.";
 interface Lines {
   row: string | null;
   notice: string | null;
+  noticeReason?: SendBlockReason;
 }
 
-function useLines({ row, notice }: Lines): void {
+function useLines({ row, notice, noticeReason = "ollamaNotRunning" }: Lines): void {
   useAnnounced("ollama", row, "ollamaNotRunning");
-  useAnnounced("composer", notice, "ollamaNotRunning");
+  useAnnounced("composer", notice, noticeReason);
 }
 
 describe("what VoiceOver hears of the lines in the window", () => {
@@ -58,6 +60,11 @@ describe("what VoiceOver hears of the lines in the window", () => {
     // A chat that does not need Ollama: the line that stays was covered already.
     window.rerender({ row: ROW, notice: null });
     expect(heard()).toEqual([]);
+  });
+
+  it("says both when they turn up together for different reasons", () => {
+    show({ row: ROW, notice: "Choose a model to start.", noticeReason: "noModel" });
+    expect(heard()).toEqual([`Choose a model to start. ${ROW}`]);
   });
 
   it("leaves it to the reply that failed for the same reason", () => {
