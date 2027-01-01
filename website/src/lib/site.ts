@@ -1,11 +1,14 @@
-// Store facts come from the App Store lookup API, the minimum iOS from app.json. The version and its date live in
+// Store facts come from the App Store lookup API, the minimum iOS from app.json, the minimum macOS from the Mac
+// target. The version and its date live in
 // modules/changelog, whose newest entry is the current release.
 const PRODUCTION_URL = "https://www.quock.app";
 const GITHUB = "https://github.com/matteocelani/quock";
 // Policy changes land on develop before a release reaches main, so the legal docs are read from there.
 const DOCS = `${GITHUB}/blob/develop/docs`;
 // Said in full once per page; after that the copy says "your device".
-const DEVICES = "iPhone, iPhone Duo and iPad";
+const DEVICES = "iPhone, iPhone Duo, iPad and Mac";
+const MINIMUM_IOS = "17";
+const MINIMUM_MACOS = "15";
 
 export const SITE = {
   name: "Quock",
@@ -13,6 +16,8 @@ export const SITE = {
   title: "Quock — Private local AI, and an app for Ollama Cloud",
   description: `An independent, open-source app for local AI and Ollama Cloud on ${DEVICES}. Chat offline with no account, or pick any cloud model. Free.`,
   devices: DEVICES,
+  // The systems in a sentence; the caption under the download button has its own short form.
+  requirements: `iOS or iPadOS ${MINIMUM_IOS} or later, or macOS ${MINIMUM_MACOS} or later`,
   // Fixed, not Vercel's production host, which can be the vercel.app alias. Previews and local builds stay noindex.
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??
@@ -34,7 +39,8 @@ export const SITE = {
   priceLabel: "Free",
   priceCurrency: "USD",
   category: "Productivity",
-  minimumIos: "17",
+  minimumIos: MINIMUM_IOS,
+  minimumMacos: MINIMUM_MACOS,
   ageRating: "12+",
   disclaimer: "Quock is not affiliated with, endorsed by, or sponsored by Ollama, Inc.",
 } as const;
