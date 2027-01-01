@@ -24,8 +24,8 @@
     "src/lib/markdown/highlight.ts": 352,
     "src/lib/markdown/mathText.ts": 524,
     "src/lib/markdown/parseMarkdown.ts": 396,
-    "src/modules/chat/hooks/useSendMessage.ts": 706,
-    "src/modules/chat/lib/streamPipeline.ts": 681
+    "src/modules/chat/hooks/useSendMessage.ts": 699,
+    "src/modules/chat/lib/streamPipeline.ts": 676
   },
   "label-ink": {},
   "device-name": {}

@@ -52,9 +52,7 @@ export function retryFailedToast(onTryAgain: () => void): ToastOptions {
 export function editFailedToast(onTryAgain: () => void, isBackInComposer = true): ToastOptions {
   return {
     title: "Couldn't send your edit.",
-    description: isBackInComposer
-      ? "Check your connection. Your edit is back in the composer."
-      : "Check your connection, then try again.",
+    description: isBackInComposer ? "Check your connection. Your edit is back in the composer." : "Check your connection, then try again.",
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };
