@@ -21,6 +21,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `scripts/check-tokens.cjs`  | Fails on a token in `src/lib/design/tokens/` that nothing reads; a CI gate. |
 | `scripts/load-tokens.cjs`   | Loads the app's TypeScript token modules for the other scripts, so the design reads the values the app renders. |
 | `scripts/device-frames.cjs` | Expands `<kit-frame>`: an iPhone frame redrawn on a Duo or an iPad. |
+| `scripts/mac-kit.cjs`      | Expands `<kit-mac-*>`: the Mac's window, sidebar, composer, menus, table and settings (see [Mac](#mac)). |
 | `scripts/join-figs.cjs`    | Joins the parts of a full build, which is too large for one import. |
 
 ## Pages in `quock.fig`
@@ -29,7 +30,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | Tokens                | Color swatches in Light and Dark, the spacing scale and the radii, bound to the variables.             |
 | Logos                 | Every company behind a model on ollama.com, with its mark on light and dark tiles.                     |
-| Layout                | The device rules drawn: frames, sizes, sidebar, modals, Duo poses (`85-layout.html`).                     |
+| Layout                | The device rules drawn for iPad and Duo: frames, sizes, sidebar, modals, poses (`85-layout.html`).                     |
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
@@ -82,7 +83,7 @@ The build rewrites the whole `quock.fig`, so edits made in the app are lost on t
 - File names: `NN-area.html` → iPhone page; `.duo.html` / `.ipad.html` / `.mac.html` → that device's page; `80–99-*` →
   a sheet with its own page. A frame id is unique within its file: the key `file#id` names it everywhere.
 - Never run Prettier on `design/v2/*.html` (`.prettierignore` skips it): the build measures the exact text runs.
-- A new `q-*` class family needs its row in DESIGN.md › Design classes → code, or the catalogue check fails.
+- A new `q-*` class family or Mac kit tag needs its row in DESIGN.md › Design classes → code, or the catalogue check fails.
 
 ### The spec comment
 
@@ -97,7 +98,7 @@ node design/scripts/catalogue.cjs
 
 ## Devices
 
-The iPhone files are the reference and the only place where a screen's content is written. A device frame is one tag
+The iPhone files are the reference and the only place where a screen's content is written, except on the [Mac](#mac). A device frame is one tag
 inside a device's `<section>`, and its suffix puts the file on the device's page:
 
 ```html
@@ -117,6 +118,62 @@ modal, form sheet, drawer, …); `v2/devices.css` holds every position. Change t
 - Markup after the tag is drawn on top (the iPad menu bar). The spec comment says only what differs from iPhone.
 
 Sizes, safe areas and rules: [DESIGN.md › Devices](../DESIGN.md#devices) and the Layout page.
+
+## Mac
+
+The Mac has screens of its own (`*.mac.html`), never an iPad frame: no `<kit-frame>`, no twins. `v2/mac.css` holds every
+size and colour, scoped to `.qm`; `scripts/mac-kit.cjs` holds the tags. A screen is tags inside a window:
+
+```html
+<section class="screen screen-mac q qm" id="Mac · Home · empty">
+  <kit-mac-window>
+    <kit-mac-sidebar selected="Kyoto in April"></kit-mac-sidebar>
+    <div class="qm-content" id="Content">
+      <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
+      <div class="qm-column qm-thread" id="Thread">…</div>
+      <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+    </div>
+  </kit-mac-window>
+</section>
+```
+
+Always write the closing tag. Attributes are optional unless noted; an unknown tag or attribute stops the build and prints
+what the tag takes. Lists are split by `|`. Anything that floats (menu, popover, alert, pointer) goes last inside
+`.qm-content`, placed with `style="left: …; top: …"`, in points from that area's corner.
+
+| Tag | Example, then the other attributes |
+| --- | --- |
+| `window` | `<kit-mac-window>` holds the sidebar and the content. `controls="close"` (only the red one live) or `"off"` (a window behind another app) · `style` (size and place, for a second or small window) |
+| `toolbar` | `title="New Chat" share="off"`. `actions="models" tab="local"` or `"cloud"` (the Models view, `add="off"` without Ollama) · `sidebar="hidden"` (window controls and toggle move here; the content takes `qm-content qm-content-full`) |
+| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `target` (the row a context menu belongs to) · `rename` · `without` (chats left out) · `newest="Haiku about coffee"` (a chat of the frame's own, first of today) · `query="kyoto"` · `over="true"` (floats over the content: write it after the content) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
+| `section`, `row` | inside `sidebar`, in place of its chats: `<kit-mac-section label="In Messages">` · `<kit-mac-row title="Weekly meal plan" snippet="…back from *Kyoto* on" state="selected unread">`; `*…*` is the match · `glyph` |
+| `status` | the sidebar's last row by itself: `text="Starting Ollama…" spinner="true"`. `action` · `glyph` · `stack="true"` (the action under the words, where they do not fit side by side) |
+| `hero` | the bear on the aura with its greeting. `title` · `sub` |
+| `composer` | `model="qwen3:4b" text="First line|Second line" send="on"`. `where="mac"` (default), `"cloud"`, `"apple"`, `"none"` · `search="on"`, `"off"`, `"none"` · `thinking="High"`, `"auto"`, `"none"` · `send="stop"` · `caret="off"` · `note="true"` (empty chats) · `narrow="true"` (glyphs without labels) · `pressed="model"` or `"thinking"` · `jump="true"` · `notice` + `notice-actions` · `toast` + `toast-detail`, `toast-action`, `toast-glyph` · `drop="true"` (files over the window). What is inside the tag (`<div class="qm-chips">`) stands above the text |
+| `chip` | an attachment inside `qm-chips`: `name="Itinerary" detail="PDF · 1.2 MB"`. `glyph` · `error="Too large · 20 MB max"` · `hover="true"` (its remove button). What is inside the tag is the picture, in place of the name |
+| `actions` | the icon row under a message: `for="reply" versions="2 of 3" hover="Copy"`, or `for="user"` inside `<div class="qm-turn">` after the bubble. It takes no room, so hover moves nothing. `retry="off"` (an interrupted reply) |
+| `step` | a step of opened thinking, inside `<div class="qm-steps">`: `title="Trying 7, 11 and 13" time="3s"`. `state="live"` · `last="true"` (no rail after it). The text inside it is unfolded |
+| `notice` | a card in the thread: `title="Ollama stopped before answering." detail="…" actions="Open Ollama|*Try Again"`. `glyph` · `stack="true"` (the buttons under the words) |
+| `toast` | on its own, where there is no composer: `title="Chat deleted" action="Undo"`. `detail` · `glyph` |
+| `menu` | `style="left: 682px; bottom: 64px; width: 248px"` around `<kit-mac-menu-title label>`, `<kit-mac-menu-rule>` and `<kit-mac-menu-item label="Delete Chat" key="⌘⌫" icon="trash-2" state="danger">`. Item: `sub` (second line) · `check="true"` · `submenu="true"` · `state="on"` (pointed at), `"open"` (its submenu is showing) or `"off"` · `column="none"` (no item of the menu has a check) |
+| `menubar` | `open="File"` · `app="Finder"` (another app in front), on a `<div class="qm-desktop">` ground; its menu starts 26 from the top |
+| `alert` | `title="Delete gemma4:12b?" message="…" buttons="Cancel|!Delete"`. `stack="true"` (buttons one above the other) · `style` |
+| `popover`, `sheet` | hold your markup. `arrow="top"` or `"bottom"` (popover) · `style` |
+| `tooltip`, `pointer`, `button` | `text="Copy"` · `kind="text"` (I-beam, else the arrow) · `label="*Continue" size="lg"` |
+| `filter`, `table`, `model`, `foot` | the Models view: `<kit-mac-filter>` · `<kit-mac-table view="local" sort="Name">` (`order="down"`) around `<kit-mac-model name="qwen3:4b" mark="qwen-color" params quant size memory default="true" images="true" state="hover" action="eject">` (`glyph` or `monogram="TM"` in place of `mark`; `state="target"`: the row a context menu belongs to) · `<kit-mac-foot left right>`. Cloud rows take `good`, `images`, `context`, `usage="1"` to `"4"`, `pro="true"`. A table longer than the window goes in `<div class="qm-table-clip">` |
+| `download` | a row of `<div class="qm-downloads">`, above the table: `name="gemma4:12b" mark="gemma-color" detail="1.2 of 8.1 GB · about 4 min" progress="15" state="running" actions="Pause"`. Without `state` the bar is gray; `actions` is `Resume` unless given, and may be empty · `button="Edit Name"` · `hover="Pause"` · `glyph` · `monogram` |
+| `fact` | a line of the details popover: `label="Format" value="GGUF"` |
+| `settings`, `group`, `setting` | the Settings window: `<kit-mac-settings pane="Ollama">` around `<kit-mac-group label footer>` around `<kit-mac-setting label="Status" value="Running" dot="on">`. Setting: `dot="warn"` or `"off"` · `buttons="Change…"` · `switch="on"` · `popup="System"` |
+| `first-run` | a page with no sidebar, in `qm-content qm-content-full`: `title="Your chats stay *yours*" buttons="*Continue" foot="Privacy Policy|Terms of Service"`. `sub` · `bear="true"`. Holds `<kit-mac-finding glyph="laptop" label="On this Mac" value="Ollama is running" ready="true">` (`button="Open Ollama"`) inside a `qm-group`, or `<kit-mac-promise glyph title text link switch="off">` |
+| `blank` | a view with nothing to show: `glyph="cpu" title text button="*Get Ollama" link="Check Again"` |
+
+- **Button labels** carry their kind: `*Download` default, `!Delete` destructive, `-Resume` disabled, no sign plain.
+- **Classes you write yourself**: `qm-column` + `qm-thread`, `qm-turn`, `qm-bubble`, `qm-reply` (`qm-reply-h1`, `-h2`),
+  `qm-meta`, `qm-bullet`, `qm-code`, `qm-cells` (a table), `qm-image`, `qm-edge-bottom` (text going on under the composer), `qm-large` (the largest text), `qm-field` + `qm-focus`, `qm-list` + `qm-list-row`, `qm-textview`, `qm-board` + `qm-caption` (every form of one piece, to read). `20-conversation.mac.html` uses most of them. The `text-*`
+  ramp renders at macOS sizes inside `.qm`.
+- **Half points**: the importer rounds to whole points, so draw a line as a 1px layer with `id="Hairline"` and a rim as a
+  1px border; the build halves both. A shadow's 0.5 ring shows only on a layer with `overflow: hidden`.
+- Spaces at the edge of a coloured code run need `&nbsp;`.
 
 ## Tokens
 

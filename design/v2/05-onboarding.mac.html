@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Onboarding</title>
+  </head>
+  <body>
+    <!-- First run, page 1 of 2: no sidebar and no toolbar, one column in the middle. The card reports what Quock found and asks nothing: Ollama answers with three models, its account is signed in, and Apple Intelligence is on. A check means ready. The rows update by themselves while the page is open, and Continue is the only button. -->
+    <section class="screen screen-mac q qm" id="Mac · Onboarding · welcome">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-first-run bear="true" title="Welcome to Quock" sub="Chat with the models on this Mac and in Ollama Cloud." buttons="*Continue" foot="Not affiliated with Ollama, Inc.">
+            <div class="qm-group" id="What was found">
+              <kit-mac-finding glyph="laptop" label="On this Mac" value="Ollama is running · 3 models" ready="true"></kit-mac-finding>
+              <kit-mac-finding glyph="cloud" label="Ollama Cloud" value="Signed in as alex@example.com" ready="true"></kit-mac-finding>
+              <kit-mac-finding glyph="sparkles" label="Apple Intelligence" value="Built into this Mac" ready="true"></kit-mac-finding>
+            </div>
+          </kit-mac-first-run>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Ollama is on this Mac but closed. Its row offers Open Ollama, the only way Quock ever starts it, and turns into a check by itself once it answers. Nobody is signed in, which the next page deals with, so that row has no button. Continue works either way. -->
+    <section class="screen screen-mac q qm" id="Mac · Onboarding · not running">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-first-run bear="true" title="Welcome to Quock" sub="Chat with the models on this Mac and in Ollama Cloud." buttons="*Continue" foot="Not affiliated with Ollama, Inc.">
+            <div class="qm-group" id="What was found">
+              <kit-mac-finding glyph="laptop" label="On this Mac" value="Ollama isn't running" button="Open Ollama"></kit-mac-finding>
+              <kit-mac-finding glyph="cloud" label="Ollama Cloud" value="Not signed in"></kit-mac-finding>
+              <kit-mac-finding glyph="sparkles" label="Apple Intelligence" value="Built into this Mac" ready="true"></kit-mac-finding>
+            </div>
+          </kit-mac-first-run>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- No Ollama on this Mac. Get Ollama opens its download page in the browser; Quock never installs it. Apple Intelligence can answer, so Continue works and the app is useful without Ollama. -->
+    <section class="screen screen-mac q qm" id="Mac · Onboarding · not installed">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-first-run bear="true" title="Welcome to Quock" sub="Chat with the models on this Mac and in Ollama Cloud." buttons="*Continue" foot="Not affiliated with Ollama, Inc.">
+            <div class="qm-group" id="What was found">
+              <kit-mac-finding glyph="laptop" label="On this Mac" value="Ollama isn't installed" button="Get Ollama"></kit-mac-finding>
+              <kit-mac-finding glyph="cloud" label="Ollama Cloud" value="Not signed in"></kit-mac-finding>
+              <kit-mac-finding glyph="sparkles" label="Apple Intelligence" value="Built into this Mac" ready="true"></kit-mac-finding>
+            </div>
+          </kit-mac-first-run>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Nothing here can answer yet: no Ollama, and a Mac that cannot run Apple Intelligence, so its row is left out. Signing in to Ollama Cloud becomes the one button in place of Continue; it leads to the consent page first. -->
+    <section class="screen screen-mac q qm" id="Mac · Onboarding · nothing available">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-first-run bear="true" title="Welcome to Quock" sub="Chat with the models on this Mac and in Ollama Cloud." buttons="*Sign In to Ollama Cloud…" foot="Not affiliated with Ollama, Inc.">
+            <div class="qm-group" id="What was found">
+              <kit-mac-finding glyph="laptop" label="On this Mac" value="Ollama isn't installed" button="Get Ollama"></kit-mac-finding>
+              <kit-mac-finding glyph="cloud" label="Ollama Cloud" value="Not signed in"></kit-mac-finding>
+            </div>
+          </kit-mac-first-run>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- First run, page 2 of 2, shown once to everyone before any cloud message: what stays on this Mac, what goes to Ollama Cloud, and Memory with its own switch, off until the person turns it on. The two answers are the same size, so neither is hidden. Use This Mac Only hides cloud models and web search until it is changed in Settings; it is offered only when something on this Mac can answer. Signed out, the default button reads Agree and Sign In…. -->
+    <section class="screen screen-mac q qm" id="Mac · Onboarding · AI consent">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-first-run title="Your chats stay *yours*" buttons="Use This Mac Only|*Agree and Continue" foot="Privacy Policy|Terms of Service">
+            <div id="Promises" style="gap: 22px">
+              <kit-mac-promise glyph="laptop" title="Your chats are stored on this Mac" text="Quock has no servers and no tracking. Messages to models on this Mac never leave it."></kit-mac-promise>
+              <kit-mac-promise glyph="cloud" title="Cloud replies come from Ollama Cloud" text="Your text, attachments and web searches are sent there to make each reply." link="How Ollama Cloud works"></kit-mac-promise>
+              <kit-mac-promise glyph="brain" title="Memory, on your terms" text="Quock remembers a few facts, like your name, and adds them to your messages." switch="off"></kit-mac-promise>
+            </div>
+          </kit-mac-first-run>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- After Agree and Sign In…, while the browser has the sign-in page: a sheet on the window waits and closes by itself when the sign-in is done. Open Again is for a browser tab that was closed; Cancel goes back to the page behind. The same sheet serves every later sign-in. -->
+    <section class="screen screen-mac q qm" id="Mac · Onboarding · signing in">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-first-run title="Your chats stay *yours*" buttons="Use This Mac Only|*Agree and Sign In…" foot="Privacy Policy|Terms of Service">
+            <div id="Promises" style="gap: 22px">
+              <kit-mac-promise glyph="laptop" title="Your chats are stored on this Mac" text="Quock has no servers and no tracking. Messages to models on this Mac never leave it."></kit-mac-promise>
+              <kit-mac-promise glyph="cloud" title="Cloud replies come from Ollama Cloud" text="Your text, attachments and web searches are sent there to make each reply." link="How Ollama Cloud works"></kit-mac-promise>
+              <kit-mac-promise glyph="brain" title="Memory, on your terms" text="Quock remembers a few facts, like your name, and adds them to your messages." switch="off"></kit-mac-promise>
+            </div>
+          </kit-mac-first-run>
+        </div>
+        <div class="qm-dim" id="Dim">
+          <kit-mac-sheet style="width: 380px">
+            <span class="text-headline font-semibold">Finish signing in</span>
+            <span class="text-callout text-label-secondary" style="margin-top: 4px">Ollama opened in your browser. Quock continues by itself when you're done.</span>
+            <div class="flex-row items-center" id="Foot" style="gap: 8px; margin-top: 20px">
+              <div id="Spinner" style="color: var(--q-label-2)"><i data-lucide="loader" data-size="16" data-stroke="2"></i></div>
+              <div class="flex-1"></div>
+              <kit-mac-button label="Cancel"></kit-mac-button>
+              <kit-mac-button label="Open Again"></kit-mac-button>
+            </div>
+          </kit-mac-sheet>
+        </div>
+      </kit-mac-window>
+    </section>
+  </body>
+</html>
