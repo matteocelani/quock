@@ -31,8 +31,8 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- Every form of the status row (left) and of the notice over the composer (right), to read and not a screen. The row is there only while something needs attention, with one action at most; where the words and the action do not fit the sidebar, the action goes under them. Details opens an alert. A notice says why this chat cannot send and never repeats the row. With the sidebar hidden, the row stands 8 over the composer, as wide as its words. With cloud turned off in Ollama, Search is off too and its tooltip says why. -->
-    <section class="screen q qm" id="Mac · Ollama · status rows" style="width: 1280px; height: 560px">
+    <!-- Every form of the status row (left) and of the notice over the composer (right), to read and not a screen. The row is there only while something needs attention, with one action at most; where the words and the action do not fit the sidebar, the action goes under them. Details opens an alert. A notice says why this chat cannot send and never repeats the row. With the sidebar hidden, the row stands 8 over the composer, as wide as its words. With cloud turned off in Ollama, Search is off too and its tooltip says why. Turn On Cloud… is there only when Ollama was stopped or removed after that, and opens the alert Turn Cloud On in Quock. -->
+    <section class="screen q qm" id="Mac · Ollama · status rows" style="width: 1280px; height: 664px">
       <div class="qm-board" id="Board">
         <div id="Sidebar foot · 1" style="position: absolute; left: 40px; top: 38px; width: 240px; gap: 28px">
           <div id="Checking, after 600 ms" style="gap: 6px; min-height: 75px">
@@ -87,6 +87,10 @@
             <span class="qm-caption" style="white-space: nowrap">Cloud off in Ollama, cloud model</span>
             <kit-mac-notice detail="Cloud is turned off in Ollama. Turn it on there, or choose a model on this Mac." actions="Open Ollama"></kit-mac-notice>
           </div>
+          <div id="Cloud off before Ollama stopped" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Cloud off in Ollama, which now doesn't answer</span>
+            <kit-mac-notice detail="Cloud was turned off in Ollama on this Mac. glm-5.3-flash needs it." actions="Turn On Cloud…"></kit-mac-notice>
+          </div>
           <div id="Cloud off, search" style="gap: 6px; min-height: 75px">
             <span class="qm-caption" style="white-space: nowrap">Cloud off in Ollama, Search</span>
             <div class="flex-row"><div class="qm-pill" id="Search · disabled" style="color: var(--q-label-3)"><div><i data-lucide="globe" data-size="14" data-stroke="2"></i></div><span>Search</span></div></div>
@@ -133,8 +137,8 @@
         </div>
       </div>
     </section>
-    <!-- The alerts about Ollama and about what Quock keeps, to read and not a screen: native, attached to the window, each with Quock's icon. The safe answer is never the red one. Buttons that do not fit side by side stand one above the other, Cancel last. Use the Ollama on this Mac is asked once, when Ollama appears after Ollama Cloud was set up directly. Delete My Chats is there only when another account has chats on this Mac. -->
-    <section class="screen q qm" id="Mac · Ollama · alerts" style="width: 1280px; height: 900px">
+    <!-- The alerts about Ollama and about what Quock keeps, to read and not a screen: native, attached to the window, each with Quock's icon. The safe answer is never the red one. Buttons that do not fit side by side stand one above the other, Cancel last. Use the Ollama on this Mac is asked once, when Ollama appears after Ollama Cloud was set up directly. Delete My Chats is there only when another account has chats on this Mac. Turn Cloud On in Quock asks before cloud comes back against what Ollama last said, when it was stopped or removed since. -->
+    <section class="screen q qm" id="Mac · Ollama · alerts" style="width: 1280px; height: 1180px">
       <div class="qm-board" id="Board">
         <span class="qm-caption" style="position: absolute; left: 60px; top: 104px; white-space: nowrap">Too old</span>
         <kit-mac-alert title="Update Ollama to use it with Quock" message="Quock needs Ollama 0.34.3 or later. This Mac has 0.33.1. Ollama updates from its icon in the menu bar." buttons="Not Now|*Open Ollama" style="position: absolute; left: 60px; top: 128px"></kit-mac-alert>
@@ -152,6 +156,8 @@
         <kit-mac-alert title="Delete all chats on this Mac?" message="They use 48 MB. This can't be undone." buttons="!Delete All Chats|!Delete My Chats|Cancel" stack="true" style="position: absolute; left: 660px; top: 488px"></kit-mac-alert>
         <span class="qm-caption" style="position: absolute; left: 960px; top: 464px; white-space: nowrap">Delete all data</span>
         <kit-mac-alert title="Delete all data?" message="This erases every chat and remembered fact on this Mac and removes your consent. Ollama, its models and its<br>account are not touched.<br>It can't be undone." buttons="!Delete All Data|Cancel" stack="true" style="position: absolute; left: 960px; top: 488px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 60px; top: 824px; white-space: nowrap">Cloud off in Ollama, which now doesn't answer</span>
+        <kit-mac-alert title="Turn Cloud On in Quock?" message="Cloud was turned off in Ollama on this Mac. Ollama isn't answering, so Quock can't ask it again." buttons="Cancel|*Turn On Cloud" style="position: absolute; left: 60px; top: 848px"></kit-mac-alert>
       </div>
     </section>
   </body>
