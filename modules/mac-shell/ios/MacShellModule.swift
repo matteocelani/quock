@@ -81,6 +81,13 @@ public class MacShellModule: Module {
 
     Function("openMain") { DispatchQueue.main.async { MacShell.shared.openMain() } }
 
+    AsyncFunction("showAlert") { (json: String, window: String, promise: Promise) in
+      guard let alert = MacMenuNode.decode(json, as: MacAlert.self), alert.show(over: window, then: promise.resolve) else {
+        promise.resolve(MacAlert.unanswered)
+        return
+      }
+    }.runOnQueue(.main)
+
     AsyncFunction("accentColors") { () -> [String: String] in Self.accentColors() }.runOnQueue(.main)
 
     Function("physicalMemory") { () -> Double in Double(ProcessInfo.processInfo.physicalMemory) }

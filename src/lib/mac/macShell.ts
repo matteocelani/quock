@@ -36,6 +36,12 @@ interface MacShellEvents {
   onAccent: { colors: MacAccent };
 }
 
+export interface MacAlert {
+  title: string;
+  message?: string | undefined;
+  buttons: readonly { text?: string; style?: string; isPreferred?: boolean }[];
+}
+
 interface NativeMacShell {
   setMenus: (json: string) => void;
   setToolbar: (json: string) => void;
@@ -50,6 +56,8 @@ interface NativeMacShell {
   closeModels: () => void;
   setModelsToolbar: (json: string) => void;
   openMain: () => void;
+  // The place of the button that was pressed, or -1 when the alert went with its window.
+  showAlert?: (json: string, window: AppWindow) => Promise<number>;
   exportFile: (url: string) => void;
   accentColors: () => Promise<MacAccent>;
   // Added after the first builds: an older native build has none.
@@ -81,6 +89,9 @@ export const macShell = {
   closeModels: (): void => native?.closeModels(),
   setModelsToolbar: (toolbar: MacToolbar): void => native?.setModelsToolbar(JSON.stringify(toolbar)),
   openMain: (): void => native?.openMain(),
+  // Null where the native side has none.
+  alert: (alert: MacAlert, window: AppWindow): Promise<number> | null =>
+    native?.showAlert?.(JSON.stringify(alert), window) ?? null,
   // The system's save panel, holding a file already written.
   exportFile: (url: string): void => native?.exportFile(url),
   // The share menu at the last click. False where the native side has none.

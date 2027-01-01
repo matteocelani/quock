@@ -39,7 +39,7 @@ export function MacSheet({
   const window = useMacWindowName();
   // With the window closed there is nothing to hold, and the menu bar still works.
   const isUp = useMacWindowStore((s) => s.openWindows.includes(window)) && isOpen;
-  useEffect(() => (isUp ? holdSheet() : undefined), [holdSheet, isUp]);
+  useEffect(() => (isUp ? holdSheet(window) : undefined), [holdSheet, isUp, window]);
   return (
     <Presenter
       isOpen={isOpen}

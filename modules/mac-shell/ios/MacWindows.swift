@@ -55,6 +55,8 @@ extension MacShell {
   }
 
   func open(_ window: MacSideWindow) {
+    // The first run has one window.
+    if window == .models && toolbarState.isBare { return }
     // A second request before the window is up would open a second one.
     guard !opening.contains(window) else { return }
     if !window.isOpen { opening.insert(window) }
