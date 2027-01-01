@@ -154,7 +154,7 @@ describe("the Settings window beside the main one", () => {
     expect(await screen.findByText("Nothing remembered yet")).toBeTruthy();
     fireEvent.press(screen.getByTestId("settings-fact-add"));
     fireEvent.changeText(screen.getByTestId("settings-fact-field"), "Likes tea");
-    fireEvent(screen.getByTestId("settings-fact-field"), "submitEditing", { nativeEvent: { text: "" } });
+    fireEvent(screen.getByTestId("settings-fact-field"), "submitEditing", { nativeEvent: { text: "Likes tea" } });
     // Return takes the focus away too, and the fact must not be saved twice.
     fireEvent(screen.getByTestId("settings-fact-field"), "blur");
     await waitFor(() => expect(main.facts?.map((fact) => fact.content)).toEqual(["Likes tea"]));
