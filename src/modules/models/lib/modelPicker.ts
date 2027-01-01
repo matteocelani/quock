@@ -3,7 +3,8 @@
 
 import { isAndroid } from "@/lib/device/platform";
 import { isAppleIntelligenceModel } from "@/lib/onDevice/appleIntelligence";
-import { isOnDeviceModelName, type OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
+import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { ModelPickerTab } from "@/lib/stores/overlay.store";
 import { normalizeModelName, type CloudModel } from "@/modules/models/api/models";
 import type { CloudFilter } from "@/modules/models/lib/cloudList";
@@ -55,7 +56,7 @@ export function isActive(name: string, activeName: string | undefined, confirmin
   // A local model and its cloud twin share the bare name, so the side has to match too.
   if (
     activeName === undefined ||
-    isOnDeviceModelName(activeName) !== isOnDeviceModelName(name)
+    isLocalModelName(activeName) !== isLocalModelName(name)
   )
     return false;
   return normalizeModelName(activeName) === normalizeModelName(name);

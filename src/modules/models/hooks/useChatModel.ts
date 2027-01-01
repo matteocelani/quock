@@ -8,8 +8,11 @@ import {
   isCloudChoiceUnavailable,
   useAvailableModels,
 } from "@/modules/models/hooks/useAvailableModels";
+import { useListInstalledOnDeviceModels } from "@/modules/models/hooks/useOnDeviceModels";
 import { useSelectedModel } from "@/modules/models/hooks/useSelectedModel";
-import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
+import { isMac } from "@/lib/device/idiom";
+import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useDb } from "@/lib/contexts/DbContext";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, type ChatId } from "@/lib/types/ids";
@@ -24,6 +27,8 @@ export interface UseChatModelResult {
   sendModel: CloudModel | null;
   // The on-device model this chat is pinned to once it was removed from the phone; null otherwise.
   removedName: string | null;
+  // What the chat is pinned to, found or not; undefined until it is read. Names the model a notice is about.
+  pinnedName: string | null | undefined;
   // False until the chat's pin is read and, when there is one, the models it names are listed: a send before that
   // would go to the default instead of the chat's own model.
   isResolved: boolean;
@@ -37,6 +42,8 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
   const queryClient = useQueryClient();
   const { data: cloudModels } = useAvailableModels();
   const { model: defaultModel } = useSelectedModel();
+  const { data: installed } = useListInstalledOnDeviceModels();
+  const isOllamaRunning = useOllamaStore((s) => s.phase === "running");
   // Model-only read: the payload is the pinned NAME (or null), so this subscription
   // only re-renders when the pin itself changes, never on the chat's streaming traffic.
   const { data: pinnedName } = useQuery<string | null>({
@@ -76,10 +83,12 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
   const isPinHeldBack =
     !!pinnedName &&
     !!cloudModels &&
-    (isOnDeviceModelName(pinnedName) ||
+    (isLocalModelName(pinnedName) ||
       isCloudChoiceUnavailable(pinnedName, cloudModels));
+  // An Ollama that is not answering has not removed anything.
+  const isLocalListKnown = !isMac() || (isOllamaRunning && installed !== undefined);
   const removedName =
-    isPinHeldBack && pinnedModel === null && pinnedName && isOnDeviceModelName(pinnedName)
+    isPinHeldBack && pinnedModel === null && pinnedName && isLocalModelName(pinnedName) && isLocalListKnown
       ? pinnedName
       : null;
   const isResolved = chatId !== null && pinnedName !== undefined && (pinnedName === null || cloudModels !== undefined);
@@ -89,9 +98,10 @@ export function useChatModel(chatId: ChatId | null): UseChatModelResult {
       model,
       sendModel: isResolved ? model : null,
       removedName,
+      pinnedName,
       isResolved,
       setForCurrentChat,
     }),
-    [model, removedName, isResolved, setForCurrentChat],
+    [model, removedName, pinnedName, isResolved, setForCurrentChat],
   );
 }

@@ -27,6 +27,12 @@ export const DEFAULT_MODEL_PRIORITY: readonly string[] = [
   "qwen",
   "llama",
 ];
+// The Mac's Ollama is a request away on the same machine, so its lists are asked for again rather than trusted.
+export const OLLAMA_MODELS_STALE_TIME_MS = 5000;
+export const OLLAMA_DETAILS_STALE_TIME_MS = 60_000;
+export const LOADED_MODELS_POLL_MS = 5000;
+// Ollama writes "kept loaded" as an unload centuries away; nobody sets a real one a year ahead.
+export const KEPT_LOADED_MIN_MS = 365 * 24 * 60 * 60 * 1000;
 // Android's curated builds change with new releases, not within a session.
 export const ON_DEVICE_CATALOG_STALE_TIME_MS = 60 * 60 * 1000;
 // A download stopped for want of storage is tried again once the free space grows by this much (less is the system's

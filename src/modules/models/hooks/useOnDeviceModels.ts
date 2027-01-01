@@ -3,7 +3,9 @@
 
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { isMac } from "@/lib/device/idiom";
 import { isAndroid } from "@/lib/device/platform";
+import { ollamaClient } from "@/lib/ollama/client";
 import {
   fetchOnDeviceCatalog,
   isOnDeviceSupported,
@@ -12,8 +14,10 @@ import {
   type OnDeviceModelInfo,
 } from "@/lib/onDevice/onDeviceLLM";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { useOllamaStore } from "@/lib/stores/ollama.store";
+import { listInstalledModels } from "@/modules/models/api/ollamaModels";
 import { ON_DEVICE_CATALOG } from "@/lib/onDevice/catalog";
-import { ON_DEVICE_CATALOG_STALE_TIME_MS } from "@/modules/models/constants";
+import { OLLAMA_MODELS_STALE_TIME_MS, ON_DEVICE_CATALOG_STALE_TIME_MS } from "@/modules/models/constants";
 import {
   bundledLibrary,
   liveLibrary,
@@ -25,13 +29,16 @@ export function useListInstalledOnDeviceModels(): UseQueryResult<
   OnDeviceModelInfo[],
   Error
 > {
+  // On the Mac Ollama holds the models, and the Models view shares this entry.
+  const isOnMac = isMac();
+  const isOllamaRunning = useOllamaStore((s) => s.phase === "running");
   return useQuery<OnDeviceModelInfo[], Error>({
-    queryKey: queryKeys.onDeviceInstalled(),
+    queryKey: isOnMac ? queryKeys.ollamaInstalled() : queryKeys.onDeviceInstalled(),
     queryFn: (): Promise<OnDeviceModelInfo[]> =>
-      Promise.resolve(listInstalledOnDeviceModels()),
-    enabled: isOnDeviceSupported(),
+      isOnMac ? listInstalledModels(ollamaClient()) : Promise.resolve(listInstalledOnDeviceModels()),
+    enabled: isOnMac ? isOllamaRunning : isOnDeviceSupported(),
     // Only a pull or a removal changes it, and both invalidate this key.
-    staleTime: Infinity,
+    staleTime: isOnMac ? OLLAMA_MODELS_STALE_TIME_MS : Infinity,
   });
 }
 
