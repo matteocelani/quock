@@ -747,14 +747,21 @@ if (compFrames.length) {
   }
 }
 
+const pagePath = (node) => {
+  const names = [];
+  for (let n = node.parent; n && n.type !== "PAGE"; n = n.parent) names.push(n.name);
+  return names;
+};
 // Sheet frames pin Light; a copied screen labelled "… · Dark" gets the Dark mode, its shadows and edges.
 for (const page of sheetPages) {
   for (const node of page.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
   paintEdges(page, DATA.background.light);
+  // The Mac slides' edges fade into the Mac's own page colour.
+  for (const slide of page.children.filter((n) => n.name.startsWith("Mac / "))) paintEdges(slide, DATA.macContent.light, "light");
   for (const frame of page.findAll((n) => n.type === "FRAME" && / · Dark$/.test(n.name))) {
     frame.setExplicitVariableModeForCollection(colorCol, darkMode);
     for (const n of [frame, ...frame.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
-    paintEdges(frame, DATA.background.dark);
+    paintEdges(frame, pagePath(frame).some((name) => name.startsWith("Mac / ")) ? DATA.macContent.dark : DATA.background.dark, "dark");
   }
 }
 
@@ -1082,8 +1089,9 @@ function storeDevices() {
 
 async function main() {
   const outFile = path.resolve(argValue("--out") ?? FIG_FILE);
-  if (hasBezels && !pngDir && !path.relative(ROOT, outFile).startsWith(".."))
-    throw new Error("--bezels writes outside this repository only: add --out <file> or --png <dir>.");
+  const target = path.resolve(pngDir ?? outFile);
+  if (hasBezels && !path.relative(ROOT, target).startsWith(".."))
+    throw new Error("--bezels writes outside this repository only: give --out <file> or --png <dir> a path outside it.");
   const devices = storeDevices();
   const sources = readSources();
   const { light, dark } = colorVariables();

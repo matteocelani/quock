@@ -12,10 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "docs" / "screenshots"
 # Apple's bezel is never committed: design/README.md (Bezels) says where to download it.
 FRAME = ROOT / "design" / "bezels" / "iphone-18-pro-max" / "iPhone 18 Pro Max - Black - Portrait.png"
-# The App Store slide the Mac window is cut from, and where the window sits in it.
+# The App Store slide the Mac windows are cut from, and where they sit in it.
 MAC_SLIDE = ROOT / "docs" / "store" / "mac" / "2.png"
 MAC_WINDOW_ORIGIN = (408, 434)
 MAC_WINDOW_RADIUS = 42
+# The chat and Models windows inside that cut, as left, top, right, bottom: the slide's 1280 x 800 points at 1.6125.
+MAC_WINDOWS = ((0, 0, 1806, 1129), (548, 306, 2064, 1290))
 ICON = ROOT / "assets" / "images" / "icon-light.png"
 PUBLIC = ROOT / "website" / "public"
 APP = ROOT / "website" / "src" / "app"
@@ -130,7 +132,9 @@ def compose_mac_window() -> None:
     window = Image.open(MAC_SLIDE).convert("RGB").crop((left, top, left + width, top + height))
     # Drawn four times larger and scaled down, so the cut corners stay smooth.
     mask = Image.new("L", (4 * width, 4 * height), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 4 * width - 1, 4 * height - 1), radius=4 * MAC_WINDOW_RADIUS, fill=255)
+    for box in MAC_WINDOWS:
+        x0, y0, x1, y1 = (4 * edge for edge in box)
+        ImageDraw.Draw(mask).rounded_rectangle((x0, y0, x1 - 1, y1 - 1), radius=4 * MAC_WINDOW_RADIUS, fill=255)
     window.putalpha(mask.resize(window.size, Image.LANCZOS))
     window.save(PUBLIC / MAC_WINDOW_PATH, "WEBP", quality=84, method=6)
 

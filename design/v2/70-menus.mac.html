@@ -63,7 +63,7 @@
       </kit-mac-menu>
       <kit-mac-menubar open="File|Edit"></kit-mac-menubar>
     </section>
-    <!-- View and Chat. The two views of the window come first, with a check on the current one; Hide Sidebar and Enter Full Screen are the system's own items. Chat is the same list as the buttons under a reply and the chat row's menu, each with its key. Stop is dimmed because no reply is running, the versions because this reply has one. -->
+    <!-- View and Chat. View is about how this window looks: the size of its text first, then the sidebar. The Models window is in Window, because it is a window. Hide Sidebar and Enter Full Screen are the system's own items. Chat is the same list as the buttons under a reply and the chat row's menu, each with its key. Stop is dimmed because no reply is running, the versions because this reply has one. -->
     <section class="screen q qm" id="Mac · Menu bar · View and Chat" style="width: 1440px; height: 900px; overflow: hidden">
       <div class="qm-desktop" id="Desktop"></div>
       <kit-mac-window style="left: 180px; top: 70px; width: 1080px; height: 760px">
@@ -87,16 +87,13 @@
         </div>
       </kit-mac-window>
       <kit-mac-menu style="left: 158px; top: 26px; width: 220px">
-        <kit-mac-menu-item label="Chat" key="⌘1" check="true"></kit-mac-menu-item>
-        <kit-mac-menu-item label="Models" key="⌘2"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Actual Size" key="⌘0" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Bigger" key="⌘+" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Smaller" key="⌘−" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
-        <kit-mac-menu-item label="Actual Size" key="⌘0" state="off"></kit-mac-menu-item>
-        <kit-mac-menu-item label="Bigger" key="⌘+"></kit-mac-menu-item>
-        <kit-mac-menu-item label="Smaller" key="⌘−"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Hide Sidebar" key="⌃⌘S" column="none"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
-        <kit-mac-menu-item label="Hide Sidebar" key="⌃⌘S"></kit-mac-menu-item>
-        <kit-mac-menu-rule></kit-mac-menu-rule>
-        <kit-mac-menu-item label="Enter Full Screen" key="⌃⌘F"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Enter Full Screen" key="⌃⌘F" column="none"></kit-mac-menu-item>
       </kit-mac-menu>
       <kit-mac-menu style="left: 390px; top: 26px; width: 250px">
         <kit-mac-menu-item label="Stop" key="⌘." state="off" column="none"></kit-mac-menu-item>
@@ -117,7 +114,7 @@
       </kit-mac-menu>
       <kit-mac-menubar open="View|Chat"></kit-mac-menubar>
     </section>
-    <!-- Model and Help. Model holds the composer's own menu, item for item, between the command that opens it there and what acts on the model in use; Unload names it, since it frees memory for every app. Help keeps the system's search field; Ollama's channels are a submenu, apart from Quock's own links. -->
+    <!-- Model and Help. Model holds the composer's own menu, item for item, between the command that opens it there and what acts on the model in use; Unload names it, since it frees memory for every app. Show Details and Delete Model… are for the model selected in the Models window, so they are dimmed while a chat is in front; there, ⌘⌫ is Delete Model…’s. Download a Model… has its key in File, Manage Models… in Window: the menu bar shows a key once. Help keeps the system's search field; Ollama's channels are a submenu, apart from Quock's own links. -->
     <section class="screen q qm" id="Mac · Menu bar · Model and Help" style="width: 1440px; height: 900px; overflow: hidden">
       <div class="qm-desktop" id="Desktop"></div>
       <kit-mac-window style="left: 180px; top: 70px; width: 1080px; height: 760px">
@@ -159,6 +156,10 @@
         <kit-mac-menu-item label="Search the Web" key="⇧⌘F"></kit-mac-menu-item>
         <kit-mac-menu-rule></kit-mac-menu-rule>
         <kit-mac-menu-item label="Unload qwen3:4b from Memory"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Show Details" key="⌘I" state="off"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Delete Model…" state="off"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Download a Model…"></kit-mac-menu-item>
         <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
       </kit-mac-menu>
       <kit-mac-menu style="left: 528px; top: 26px; width: 210px">
@@ -181,6 +182,58 @@
         <kit-mac-menu-item label="Contact" column="none"></kit-mac-menu-item>
       </kit-mac-menu>
       <kit-mac-menubar open="Model|Help"></kit-mac-menubar>
+    </section>
+    <!-- Window, with the Models window in front of the chat. What comes first is the system’s; Quock adds its two windows at the end, each with its key and a check on the one in front. ⌘1 opens the chat window again after it was closed, ⌘2 opens Models or brings it forward. While Models is in front, ⌘F goes to its filter and the commands that need a chat are dimmed; ⌘N still starts one, in the chat window. -->
+    <section class="screen q qm" id="Mac · Menu bar · Window" style="width: 1440px; height: 900px; overflow: hidden">
+      <div class="qm-desktop" id="Desktop"></div>
+      <kit-mac-window controls="off" style="left: 180px; top: 70px; width: 1080px; height: 760px">
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" caret="off"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+      <kit-mac-window kind="models" style="left: 620px; top: 300px">
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" params="2.6B" quant="Q4_0" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="gemma4:12b" mark="gemma-color" images="true" params="12.2B" quant="Q4_K_M" size="8.1 GB"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" params="4.0B" quant="Q4_K_M" size="2.6 GB" memory="5.3 GB · 4 min left" state="selected"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+        </div>
+      </kit-mac-window>
+      <kit-mac-menu style="left: 313px; top: 26px; width: 230px">
+        <kit-mac-menu-item label="Minimize" key="⌘M"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Zoom"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Fill"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Center"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Move &amp; Resize" submenu="true"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Full Screen Tile" submenu="true"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Bring All to Front"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Quock" key="⌘1"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Models" key="⌘2" check="true"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-menubar open="Window"></kit-mac-menubar>
     </section>
     <!-- A selection in a reply and the menu a right-click opens on it. The system's items come first and are the system's: Look Up, Translate, Copy, Share, Speech, Services. Quock adds two at the end, and both send the words at once, with the instruction from Settings › Text Actions. -->
     <section class="screen screen-mac q qm" id="Mac · Overlays · selected text">
@@ -382,7 +435,7 @@
           </div>
         </div>
       </div>
-      <div id="Toast forms" style="position: absolute; left: 928px; top: 380px; width: 480px; gap: 28px">
+      <div id="Toast forms" style="position: absolute; left: 928px; top: 300px; width: 480px; gap: 28px">
         <span class="text-title-2 font-semibold" style="padding: 0 11px">Toasts</span>
         <div id="The title alone" style="gap: 8px; align-items: flex-start">
           <span class="text-subhead text-label-secondary" style="padding: 0 11px">The title alone</span>
@@ -395,6 +448,10 @@
         <div id="With a detail" style="gap: 8px; align-items: flex-start">
           <span class="text-subhead text-label-secondary" style="padding: 0 11px">With a detail</span>
           <div class="flex-row"><kit-mac-toast title="Only 3 of 5 files attached" detail="Some files couldn't be read." glyph="triangle-alert"></kit-mac-toast></div>
+        </div>
+        <div id="An error Quock can't solve" style="gap: 8px; align-items: flex-start">
+          <span class="text-subhead text-label-secondary" style="padding: 0 11px">An error Quock can't solve: the detail says what to do</span>
+          <div class="flex-row"><kit-mac-toast title="Couldn't open System Settings." detail="Open it from the Apple menu." glyph="circle-x"></kit-mac-toast></div>
         </div>
         <div id="With both" style="gap: 8px; align-items: flex-start">
           <span class="text-subhead text-label-secondary" style="padding: 0 11px">With both</span>
