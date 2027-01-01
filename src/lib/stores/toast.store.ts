@@ -47,7 +47,8 @@ function windowFor(wanted: AppWindow | undefined): AppWindow {
 
 interface ToastState {
   items: readonly ToastItem[];
-  show: (options: ToastOptions) => void;
+  // The new toast's id, for whoever has to take it down early.
+  show: (options: ToastOptions) => number;
   dismiss: (id: number) => void;
   // Stops the clock on a toast VoiceOver is reading, so its action is still there when it is reached.
   hold: (id: number) => void;
@@ -58,7 +59,7 @@ let nextId = 1;
 
 export const useToastStore = create<ToastState>((set, get) => ({
   items: [],
-  show: (options): void => {
+  show: (options): number => {
     const id = nextId++;
     const tone = options.tone ?? "info";
     const item: ToastItem = {
@@ -95,6 +96,7 @@ export const useToastStore = create<ToastState>((set, get) => ({
       get().dismiss(id);
     }, item.duration);
     timers.set(id, timer);
+    return id;
   },
   hold: (id): void => {
     const t = timers.get(id);

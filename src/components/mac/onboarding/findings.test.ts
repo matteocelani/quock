@@ -15,6 +15,7 @@ const FOUND: FoundFacts = {
   canSignInDirectly: false,
   account: "signedIn",
   accountLabel: "alex@example.com",
+  isCloudThroughOllama: true,
   apple: "available",
 };
 
@@ -66,6 +67,11 @@ describe("describeFindings", () => {
     expect(row("cloud", { account: "signedOut", canSignInDirectly: true })?.action?.label).toBe("Sign In…");
     expect(row("cloud", { account: "unavailable" })?.action?.label).toBe("Try Again");
     expect(row("cloud", { isCloudOff: true })?.isReady).toBeUndefined();
+  });
+
+  it("checks the cloud only while something can take a question there", () => {
+    expect(row("cloud", { ollama: "notRunning" })).toMatchObject({ value: "Signed in as alex@example.com", isReady: false });
+    expect(row("cloud", { ollama: "notRunning", isCloudThroughOllama: false })?.isReady).toBe(true);
   });
 
   it("leaves Apple Intelligence out of a Mac that cannot run it", () => {

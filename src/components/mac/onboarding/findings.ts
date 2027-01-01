@@ -33,6 +33,8 @@ export interface FoundFacts {
   canSignInDirectly: boolean;
   account: "checking" | "signedIn" | "signedOut" | "unavailable";
   accountLabel: string | null;
+  // Cloud models answer through the Ollama on this Mac, so a closed one leaves nobody to ask.
+  isCloudThroughOllama: boolean;
   apple: AppleIntelligenceState;
 }
 
@@ -71,7 +73,8 @@ function describeMac({ ollama, canOpen, modelCount }: FoundFacts): Omit<Finding,
   }
 }
 
-function describeCloud({ account, accountLabel, isCloudOff, canSignInDirectly }: FoundFacts): Omit<Finding, "id" | "title"> {
+function describeCloud(facts: FoundFacts): Omit<Finding, "id" | "title"> {
+  const { ollama, account, accountLabel, isCloudOff, canSignInDirectly, isCloudThroughOllama } = facts;
   if (isCloudOff) return { value: "Cloud is turned off in Ollama" };
   if (account === "checking") return { value: null };
   if (account === "unavailable") {
@@ -81,7 +84,10 @@ function describeCloud({ account, accountLabel, isCloudOff, canSignInDirectly }:
     if (!canSignInDirectly) return { value: "Not signed in" };
     return { value: "Not signed in", action: { id: "signInDirectly", label: "Sign In…" } };
   }
-  return { value: accountLabel === null ? "Signed in" : `Signed in as ${accountLabel}`, isReady: true };
+  return {
+    value: accountLabel === null ? "Signed in" : `Signed in as ${accountLabel}`,
+    isReady: ollama === "running" || !isCloudThroughOllama,
+  };
 }
 
 function describeApple(apple: AppleIntelligenceState): Omit<Finding, "id" | "title"> | null {

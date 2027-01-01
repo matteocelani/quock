@@ -3,6 +3,7 @@ import type { ImageProps } from "expo-image";
 import React from "react";
 import { AttachmentChip } from "@/components/chat/AttachmentChip";
 import { PhotoViewer } from "@/components/chat/PhotoViewer";
+import { MacComposerChip } from "@/components/mac/MacComposerChip";
 
 jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
 jest.mock("react-native-reanimated", () => ({
@@ -30,6 +31,7 @@ jest.mock("@/lib/theme/ThemeContext", () => ({
   useThemeColors: (): Record<string, string> => new Proxy({}, { get: (): string => "#000000" }),
 }));
 // Stand-ins: these import icons as ES modules, which Jest does not transform, or read the window.
+jest.mock("lucide-react-native/icons/circle-alert", () => "CircleAlert");
 jest.mock("lucide-react-native/icons/file-text", () => "FileText");
 jest.mock("lucide-react-native/icons/file-x", () => "FileX");
 jest.mock("lucide-react-native/icons/share", () => "Share");
@@ -40,10 +42,22 @@ jest.mock("@/components/ui/IconButton", () => ({ IconButton: "IconButton" }));
 jest.mock("@/components/ui/Text", () => ({ Text: "Text" }));
 jest.mock("@/components/ui/Icon", () => ({ Icon: "Icon" }));
 jest.mock("@/components/ui/Pressable", () => ({ Pressable: "Pressable" }));
+jest.mock("@/components/ui/Spinner", () => ({ Spinner: "Spinner" }));
+jest.mock("@/components/mac/MacPressable", () => ({ MacPressable: "MacPressable" }));
+jest.mock("@/lib/mac/MacControl", () => ({ MacControl: "MacControl" }));
 
 // The image library's own copy on disk would stay after the chat, its photos and their files are deleted.
 it.each([
   ["in its bubble", <AttachmentChip key="chip" filename="kyoto.jpg" isImage uri="file:///kyoto.jpg" sizeBytes={3} />],
+  [
+    "in the Mac's composer",
+    <MacComposerChip
+      key="mac"
+      attachment={{ id: "a", filename: "kyoto.jpg", mimeType: "image/jpeg", uri: "file:///kyoto.jpg", sizeBytes: 3, status: "ready" }}
+      onRemove={jest.fn()}
+      onOpen={jest.fn()}
+    />,
+  ],
   ["full screen", <PhotoViewer key="viewer" isOpen uri="file:///kyoto.jpg" filename="kyoto.jpg" stamp="Today" onClose={jest.fn()} />],
 ])("draws a chat's photo %s without a copy on disk", (_name, element) => {
   render(element);

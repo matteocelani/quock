@@ -50,6 +50,7 @@ const LOCAL: FoundFacts = {
   canSignInDirectly: false,
   account: "signedIn",
   accountLabel: "alex@example.com",
+  isCloudThroughOllama: true,
   apple: "notEligible",
 };
 

@@ -24,10 +24,11 @@ interface NodeSqliteModule {
 }
 
 // Node's module is loaded lazily so a bundler never resolves it: only jest ever calls this.
-export async function openTestDb(): Promise<SQLiteDatabase> {
+// A path opens a file instead, for what only shows on disk.
+export async function openTestDb(path = ":memory:"): Promise<SQLiteDatabase> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { DatabaseSync } = require("node:sqlite") as NodeSqliteModule;
-  const node = new DatabaseSync(":memory:");
+  const node = new DatabaseSync(path);
   const adapter = {
     execAsync: async (sql: string): Promise<void> => {
       node.exec(sql);

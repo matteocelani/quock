@@ -4,9 +4,10 @@ import { useCallback, useEffect } from "react";
 import { AppState } from "react-native";
 import { chatChangeFailedToast, chatDeletedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
+import { useToastStore } from "@/lib/stores/toast.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useDeleteChat } from "@/modules/chat/hooks/useDeleteChat";
-import { pendingDeletes } from "@/modules/chat/stores/pendingDelete.store";
+import { pendingDeletes, usePendingDeleteStore } from "@/modules/chat/stores/pendingDelete.store";
 
 // design: 40-chats.html#Chats · deleted with undo
 export function useDeleteChatWithUndo(): (id: ChatId) => void {
@@ -35,11 +36,18 @@ export function useDeleteChatWithUndo(): (id: ChatId) => void {
           );
         }
       });
-      toast(
+      const { show, dismiss } = useToastStore.getState();
+      const toastId = show(
         chatDeletedToast((): void => {
           pendingDeletes.undo(id);
         }),
       );
+      // The Mac's Edit menu can undo it too, and a suspended app deletes at once: an Undo left up would do nothing.
+      const stop = usePendingDeleteStore.subscribe(({ hiddenIds }) => {
+        if (hiddenIds.includes(id)) return;
+        stop();
+        dismiss(toastId);
+      });
     },
     [mutateAsync, toast],
   );
