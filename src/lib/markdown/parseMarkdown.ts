@@ -122,8 +122,7 @@ export function parseMarkdown(source: string): BlockNode[] {
       i = display.next;
       continue;
     }
-    // Heading — levels 1-6 (CommonMark). 7+ hashes isn't a heading, so it falls through to a paragraph.
-    // A dot would stop at a carriage return or a U+2028, and the line would be neither heading nor paragraph.
+    // Heading — levels 1-6 (CommonMark). 7+ hashes isn't a heading, so it falls through to a paragraph. Not a dot: it stops at a \r or a U+2028.
     const headingMatch = /^(#{1,6})\s+([^\n]*?)\r?$/.exec(line);
     if (headingMatch !== null) {
       const level = headingMatch[1].length as 1 | 2 | 3 | 4 | 5 | 6;
@@ -201,9 +200,8 @@ export function parseMarkdown(source: string): BlockNode[] {
       i += 1;
       continue;
     }
-    // Otherwise: paragraph. Greedily consume non-blank, non-special lines.
+    // Otherwise: paragraph. Greedily consume non-blank, non-special lines, the first one always: a line no block took must not hold the parser.
     const paraStart = i;
-    // The first line always belongs to it: a line no block took must not hold the parser for ever.
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
