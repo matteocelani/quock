@@ -1,4 +1,5 @@
 import React from "react";
+import { AppState } from "react-native";
 import type { User } from "@/gotypes";
 import { useIsOllamaBackend } from "@/lib/ollama/resolveClient";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
@@ -20,6 +21,14 @@ export function useOllamaSession(): OllamaSession | null {
   React.useEffect(() => {
     if (isOllama && shouldAsk) void refreshOllamaAccount();
   }, [isOllama, shouldAsk]);
+  // Another app can sign Ollama out or into another account, and Ollama tells nobody: asked when the person comes back.
+  React.useEffect(() => {
+    if (!isOllama) return undefined;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") useOllamaStore.getState().requestAccountCheck();
+    });
+    return (): void => subscription.remove();
+  }, [isOllama]);
   // An Ollama that is not running has nobody to name, and waiting for it would hold the whole app.
   const isWaiting = accountStatus === "unknown" && (phase === "unknown" || phase === "running");
   return React.useMemo<OllamaSession | null>(() => {

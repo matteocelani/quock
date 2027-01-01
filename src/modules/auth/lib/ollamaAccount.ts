@@ -34,12 +34,18 @@ export async function askOllamaAccount(): Promise<OllamaAccountAnswer> {
 
 // True once the person asked for the next account themselves, by signing in from Quock or by choosing Ollama.
 let isNextAccountExpected = false;
+// Moves at every question and every answer taken, so an answer that was overtaken changes nothing.
+let lastAsked = 0;
 
 function applyAnswer(answer: OllamaAccountAnswer): void {
+  lastAsked += 1;
   const store = useOllamaStore.getState();
   const prefs = useOllamaPrefsStore.getState();
-  if (answer.kind === "unavailable") store.setAccount("unavailable", store.user);
-  else if (answer.kind === "signedOut") store.setAccount("signedOut");
+  if (answer.kind === "unavailable") {
+    // Another account still waits for the person's answer: no news must not open the cloud to it.
+    const isUndecided = store.accountStatus === "differs";
+    store.setAccount(isUndecided ? "differs" : "unavailable", store.user, store.otherUser);
+  } else if (answer.kind === "signedOut") store.setAccount("signedOut");
   else if (isNextAccountExpected || prefs.lastAccountId === null || prefs.lastAccountId === answer.user.id) {
     isNextAccountExpected = false;
     prefs.setLastAccountId(answer.user.id);
@@ -49,9 +55,10 @@ function applyAnswer(answer: OllamaAccountAnswer): void {
 
 export async function refreshOllamaAccount(): Promise<OllamaAccountAnswer> {
   const { address } = useOllamaPrefsStore.getState();
+  const mine = ++lastAsked;
   const answer = await askOllamaAccount();
   // An answer from an address left behind says nothing about the new one.
-  if (useOllamaPrefsStore.getState().address === address) applyAnswer(answer);
+  if (mine === lastAsked && useOllamaPrefsStore.getState().address === address) applyAnswer(answer);
   return answer;
 }
 
@@ -81,7 +88,7 @@ export function chooseDirectCloud(): void {
 export async function signOutOfOllama(): Promise<void> {
   cancelOllamaSignIn();
   await ollamaClient().fetch(OLLAMA_ROUTES.signout, { method: "POST" });
-  useOllamaStore.getState().setAccount("signedOut");
+  applyAnswer({ kind: "signedOut", signinUrl: null });
 }
 
 // Moves at every start and cancel, so a wait that was given up cannot report.

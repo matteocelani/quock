@@ -58,7 +58,7 @@ export function AuthProvider({
   const [user, setUserState] = React.useState<User | null>(readKnownAccount);
   const [status, setStatus] = React.useState<AuthStatus>(user === null ? "checking" : "authenticated");
   const userRef = React.useRef<User | null>(user);
-  // Moves at every sign-out, so a check that was already on its way cannot sign the account back in.
+  // Moves at every sign-out and at a change to the Mac's Ollama, so a check already on its way cannot bring the account back.
   const signOutsRef = React.useRef<number>(0);
   const setUser = React.useCallback((next: User | null): void => {
     // The same answer keeps the same object, so confirming the account at launch redraws nothing.
@@ -130,7 +130,10 @@ export function AuthProvider({
   }, [isOllama, probeUser]);
   // While Ollama answers, nothing may leave through Quock's own sign-in, not even a request begun before the change.
   React.useEffect(() => {
-    if (isOllama) client.setSignedOut(true);
+    if (!isOllama) return;
+    // A check of Quock's own account still on its way would otherwise take the choice of Ollama back.
+    signOutsRef.current += 1;
+    client.setSignedOut(true);
   }, [client, isOllama]);
   // Drop the in-memory keypair cache on sign-out; without it the ApiClient keeps signing with the wiped key and the next sign-in re-auths the same account (only a full restart cleared it).
   const signOut = React.useCallback(async (): Promise<void> => {

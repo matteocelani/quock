@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
-import { Linking } from "react-native";
+import { AppState, Linking } from "react-native";
 import { ApiClient } from "@/lib/api/client";
 import { pretendMac } from "@/lib/device/testMac";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
@@ -11,7 +11,9 @@ import { writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import {
   acceptOllamaAccount,
   cancelOllamaSignIn,
+  chooseOllama,
   signInToOllama,
+  signOutOfOllama,
 } from "@/modules/auth/lib/ollamaAccount";
 import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
 
@@ -121,6 +123,57 @@ describe("the account on the Mac", () => {
     expect(auth.current).toMatchObject({ user: null, accountId: "u1" });
     await act(async () => acceptOllamaAccount());
     expect(auth.current).toMatchObject({ status: "authenticated", accountId: "u2" });
+  });
+
+  it("sees an account changed in another app when the person comes back", async () => {
+    const listen = jest.spyOn(AppState, "addEventListener");
+    const auth = launch();
+    await waitFor(() => expect(auth.current.accountId).toBe("u1"));
+    account = "u2";
+    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange("active")));
+    await waitFor(() => expect(useOllamaStore.getState().accountStatus).toBe("differs"));
+    // Offline says nothing about who is signed in, so the question stays open and the cloud closed.
+    account = "broken";
+    await ask();
+    await waitFor(() => expect(useOllamaStore.getState().needsAccountCheck).toBe(false));
+    expect(useOllamaStore.getState()).toMatchObject({ accountStatus: "differs", otherUser: { id: "u2" } });
+  });
+
+  it("is not signed back in by an answer the sign-out overtook", async () => {
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    const answer = globalThis.fetch;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    globalThis.fetch = (async (url: string): Promise<Response> => {
+      if (url.endsWith("/api/me")) await gate;
+      return answer(url);
+    }) as typeof fetch;
+    await ask();
+    await act(async () => signOutOfOllama());
+    await act(async () => release());
+    expect(auth.current.status).toBe("unauthenticated");
+  });
+
+  it("keeps the choice of Ollama over a check of Quock's own account still on its way", async () => {
+    useOllamaPrefsStore.setState({ cloudBackend: "direct" });
+    const answer = globalThis.fetch;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let isOnItsWay = false;
+    globalThis.fetch = (async (url: string): Promise<Response> => {
+      if (url.startsWith("https://ollama.com")) {
+        isOnItsWay = true;
+        await gate;
+      }
+      return answer(url);
+    }) as typeof fetch;
+    const auth = launch();
+    await waitFor(() => expect(isOnItsWay).toBe(true));
+    await act(async () => chooseOllama());
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    await act(async () => release());
+    expect(useOllamaPrefsStore.getState().cloudBackend).toBe("ollama");
   });
 
   it("waits for the browser, and takes the account the person signed in with", async () => {
