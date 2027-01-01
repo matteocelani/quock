@@ -15,10 +15,10 @@ export type ChatRowCommand = "togglePin" | "rename" | "share" | "delete";
 // design: 40-sidebar.mac.html#Mac · Sidebar · row menu
 function rowMenu(isPinned: boolean): MacMenuItem[] {
   return [
-    { id: "togglePin", title: isPinned ? "Unpin" : "Pin", symbol: isPinned ? "pin.slash" : "pin" },
-    { id: "rename", title: "Rename", symbol: "pencil" },
-    { id: "share", title: "Share…", symbol: "square.and.arrow.up" },
-    { isSection: true, children: [{ id: "delete", title: "Delete Chat", symbol: "trash", isDestructive: true }] },
+    { id: "togglePin", title: isPinned ? "Unpin" : "Pin" },
+    { id: "rename", title: "Rename" },
+    { id: "share", title: "Share…" },
+    { isSection: true, children: [{ id: "delete", title: "Delete Chat", isDestructive: true }] },
   ];
 }
 
