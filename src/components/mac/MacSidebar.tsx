@@ -4,7 +4,7 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import clsx from "clsx";
 import Search from "lucide-react-native/icons/search";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { MacField } from "@/components/mac/MacField";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
@@ -15,12 +15,11 @@ import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem }
 import { moveTab, nextTabStop } from "@/components/mac/tabOrder";
 import { useSidebarRename } from "@/components/mac/useSidebarRename";
 import { useRestingRow } from "@/components/mac/useRestingRow";
+import { useSidebarSearchFocus } from "@/components/mac/useSidebarSearchFocus";
 import { useTabStop } from "@/components/mac/useTabStop";
 import { Text } from "@/components/ui/Text";
-import type { TextFieldHandle } from "@/components/ui/TextField";
 import { DOUBLE_CLICK_MS } from "@/lib/constants/magic-numbers";
 import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
-import { useShellStore } from "@/lib/stores/shell.store";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { MacControl } from "@/lib/mac/MacControl";
 import { MacKeys, type MacKey, type MacKeysHandle } from "@/lib/mac/MacKeys";
@@ -78,7 +77,7 @@ export function MacSidebar({
   const setSidebarFocus = useMacWindowStore((s) => s.setSidebarFocus);
   const listRef = useRef<MacKeysHandle>(null);
   const flashRef = useRef<FlashListRef<SidebarItem>>(null);
-  const searchRef = useRef<TextFieldHandle>(null);
+  const searchRef = useSidebarSearchFocus();
   const [isListFocused, setListFocused] = useState<boolean>(false);
   // The row the keyboard rests on; the open chat's own while nobody moves.
   const [cursor, setCursor] = useState<string | null>(null);
@@ -97,16 +96,6 @@ export function MacSidebar({
     isSearching: query.length > 0,
     onClearSearch: clearSearch,
   });
-  const searchSignal = useShellStore((s) => s.chatSearchFocusSignal);
-  const answerSearch = useShellStore((s) => s.answerChatSearch);
-  const focusSearch = useCallback((): void => searchRef.current?.focus(), []);
-  useEffect(() => {
-    if (searchSignal === 0) return;
-    focusSearch();
-    // Left standing, it would take the keyboard from the composer each time a hidden sidebar comes back.
-    answerSearch();
-  }, [answerSearch, focusSearch, searchSignal]);
-  useTabStop("chatSearch", focusSearch);
   useTabStop("chatList", useCallback((): void => listRef.current?.focus(), []), items.length > 0);
   const openItem = useCallback(
     (chat: ChatSummary, hit: SearchHit | null, isQuiet: boolean): void => {
