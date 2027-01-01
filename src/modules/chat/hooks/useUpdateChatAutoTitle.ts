@@ -7,6 +7,7 @@ import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
 import type { ChatSummary } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { isMac } from "@/lib/device/idiom";
 import type { ChatId } from "@/lib/types/ids";
 import { requestChatTitle } from "@/modules/chat/api/chatTitle";
 import type { OllamaModelDetails } from "@/modules/models/api/ollamaModels";
@@ -75,7 +76,7 @@ export function useUpdateChatAutoTitle(): AutoTitleChat {
           untitled.add(chatId);
           return;
         }
-        const title = sanitizeChatTitle(raw);
+        const title = sanitizeChatTitle(raw, isMac());
         if (title === null) return;
         // Read again at write time: a rename made while the title was being generated wins.
         const current = await chats.get(chatId);

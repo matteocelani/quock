@@ -155,5 +155,10 @@ export const FILE_SWEEP_DELAY_MS = 5000;
 export const FILES_PER_TURN = 50;
 // Folder, in the app's cache, of the sent photos written out again after their own file was lost.
 export const RESTORED_PHOTOS_DIR = "restored-photos";
-// Every folder of the cache an attachment's file can be in: the pickers', the resizer's and the one above.
-export const ATTACHMENT_FILE_DIRS: readonly string[] = ["ImagePicker", "DocumentPicker", "ImageManipulator", RESTORED_PHOTOS_DIR];
+// Folder, in the Mac app's cache, of the one photo last handed to the save panel, under the name it was sent with.
+export const PHOTO_EXPORT_DIR = "photo-export";
+// Every folder of the cache an attachment's file can be in: the pickers', the resizer's and the two above.
+export const ATTACHMENT_FILE_DIRS: readonly string[] = ["ImagePicker", "DocumentPicker", "ImageManipulator", RESTORED_PHOTOS_DIR, PHOTO_EXPORT_DIR];
+// A thread opened at a search hit is aimed again for at most this many frames, or until it has stood still for the second.
+export const HIT_SETTLE_FRAMES = 40;
+export const HIT_SETTLED_FRAMES = 6;

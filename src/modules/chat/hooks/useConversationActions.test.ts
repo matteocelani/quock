@@ -65,8 +65,8 @@ jest.mock("@/modules/models/hooks/useChatModel", () => ({
     removedName: mockRemovedName,
   }),
 }));
+jest.mock("@/modules/chat/hooks/useSendBlock", () => ({ useCanSearchWeb: (): boolean => true }));
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
-  useHasToolsCapability: (): boolean => true,
 }));
 
 const CHAT = asChatId("chat-7");

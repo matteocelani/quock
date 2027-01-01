@@ -2,10 +2,10 @@
 // Try Again; success needs no toast, since the row or the title already shows the change.
 
 import { useCallback, useMemo } from "react";
-import { Share } from "react-native";
 import { useDb } from "@/lib/contexts/DbContext";
 import { chatChangeFailedToast, nothingToShareToast, shareFailedToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
+import { shareItems } from "@/lib/mac/shareItems";
 import type { ChatId } from "@/lib/types/ids";
 import { useRenameChat } from "@/modules/chat/hooks/useRenameChat";
 import { useUpdateChatPinned } from "@/modules/chat/hooks/useUpdateChatPinned";
@@ -33,7 +33,7 @@ export function useChatActions(): ChatActions {
             toast(nothingToShareToast());
             return;
           }
-          return Share.share({ message: transcript });
+          return shareItems({ message: transcript });
         })
         .catch((err: unknown) => {
           console.warn("useChatActions: share failed", err);

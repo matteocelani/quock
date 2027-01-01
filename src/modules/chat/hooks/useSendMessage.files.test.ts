@@ -20,10 +20,10 @@ jest.mock("@/modules/chat/hooks/useChatComposerModes", () => ({
 jest.mock("@/modules/chat/hooks/useUpdateReplyUnread", () => ({ useUpdateReplyUnread: (): (() => void) => () => undefined }));
 jest.mock("@/modules/chat/hooks/useUpdateChatAutoTitle", () => ({ useUpdateChatAutoTitle: (): object => ({ generate: jest.fn() }) }));
 jest.mock("@/modules/chat/lib/streamPipeline", () => ({ runStream: (): Promise<void> => Promise.resolve() }));
+jest.mock("@/modules/chat/hooks/useSendBlock", () => ({ useCanSearchWeb: (): boolean => false }));
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
   useHasConfirmedToolsCapability: (): boolean => false,
   useHasThinkingCapability: (): boolean => false,
-  useHasToolsCapability: (): boolean => false,
   useHasVisionCapability: (): boolean => false,
 }));
 jest.mock("@/modules/models/hooks/useChatModel", () => ({

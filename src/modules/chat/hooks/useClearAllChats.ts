@@ -6,6 +6,7 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export interface UseClearAllChatsResult {
@@ -21,6 +22,7 @@ export function useClearAllChats(): UseClearAllChatsResult {
       useStreamingStore.getState().abortAll();
       const all = await db.chats.list();
       for (const chat of all) {
+        useChatDraftsStore.getState().forget(chat.id);
         await db.chats.delete(chat.id);
       }
       // Once, after the loop — never per chat: VACUUM rebuilds the whole file, so N of them would be N rewrites.

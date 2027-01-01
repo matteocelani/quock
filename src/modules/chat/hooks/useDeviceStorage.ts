@@ -13,6 +13,7 @@ import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 // Reads every row of every chat, so only while the figure can be seen, but then always anew: a message may have been sent since.
@@ -37,6 +38,7 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
   const mutation = useMutation({
     mutationFn: (): Promise<void> => {
       useStreamingStore.getState().abortAll();
+      useChatDraftsStore.getState().forgetAll();
       return chats.clearAllDevice();
     },
     onSuccess: () => {

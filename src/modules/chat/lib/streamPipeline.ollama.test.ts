@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { pretendMac } from "@/lib/device/testMac";
+import { queryKeys } from "@/lib/hooks/queryKeys";
 import { ollamaClient } from "@/lib/ollama/client";
 import { asChatId, asMessageId } from "@/lib/types/ids";
 import { runStream, type RunStreamContext } from "@/modules/chat/lib/streamPipeline";
@@ -19,6 +20,7 @@ describe("runStream with the Mac's Ollama", () => {
   let restore: () => void;
   const update = jest.fn(async (_id: unknown, _fields: Record<string, unknown>) => {});
   const setRunDetail = jest.fn(async () => {});
+  const clear = jest.fn(async () => {});
 
   function answer(body: string, status = 200): void {
     (globalThis as { fetch: unknown }).fetch = jest.fn(async (url: string) =>
@@ -26,14 +28,14 @@ describe("runStream with the Mac's Ollama", () => {
     );
   }
 
-  function run(): Promise<void> {
+  function run(queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })): Promise<void> {
     const ctx: RunStreamContext = {
       client: ollamaClient(),
       chatId: asChatId("c1"),
       messages: { update } as unknown as MessageRepository,
-      queryClient: new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } }),
+      queryClient,
       extras: {
-        clear: jest.fn(async () => {}),
+        clear,
         addSources: jest.fn(async () => {}),
         addMemoryChange: jest.fn(async () => {}),
         setErrorResetAt: jest.fn(async () => {}),
@@ -81,5 +83,32 @@ describe("runStream with the Mac's Ollama", () => {
     await expect(run()).rejects.toMatchObject({ reason: "lowMemory" });
     expect(update.mock.lastCall?.[1]).toMatchObject({ status: "error", errorCode: "lowMemory" });
     expect(setRunDetail).toHaveBeenCalledWith(asMessageId(1), expect.objectContaining({ availableBytes: 4 * 1024 ** 3 }));
+  });
+
+  it("stores why a reply was refused only after the last run's extras are gone", async () => {
+    let finishClear: () => void = () => undefined;
+    clear.mockImplementationOnce(() => new Promise<void>((resolve) => (finishClear = resolve)));
+    answer('{"error":"model requires more system memory (9.5 GiB) than is available (4.2 GiB)"}', 500);
+    await expect(run()).rejects.toMatchObject({ reason: "lowMemory" });
+    expect(setRunDetail).not.toHaveBeenCalled();
+    finishClear();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(setRunDetail).toHaveBeenCalledTimes(1);
+  });
+
+  it("has the thread read the extras again only once they are written", async () => {
+    let finishWrite: () => void = () => undefined;
+    setRunDetail.mockImplementationOnce(() => new Promise<void>((resolve) => (finishWrite = resolve)));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const refresh = { queryKey: queryKeys.messageExtras(asChatId("c1")) };
+    answer('{"error":"model requires more system memory (9.5 GiB) than is available (4.2 GiB)"}', 500);
+    await expect(run(queryClient)).rejects.toMatchObject({ reason: "lowMemory" });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(setRunDetail).toHaveBeenCalledTimes(1);
+    expect(invalidate).not.toHaveBeenCalledWith(refresh);
+    finishWrite();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(invalidate).toHaveBeenCalledWith(refresh);
   });
 });

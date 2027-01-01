@@ -14,6 +14,7 @@ import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
 import { hasPendingRewrite, useHasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
+import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -30,6 +31,8 @@ export interface UseComposerSendArgs {
   isWebSearchOn: boolean;
   onEditSend: (messageId: MessageId, content: string) => void;
   onClearAttachments: () => void;
+  // Where the Mac keeps what the field holds, absent elsewhere.
+  draftKey?: string | undefined;
 }
 
 export interface ComposerSend {
@@ -40,8 +43,21 @@ export interface ComposerSend {
   isOverTotal: boolean;
   // The send button: stops a running reply, otherwise sends.
   send: () => void;
-  // Return: sends, but never stops a reply.
-  submit: () => void;
+  // Return: sends what the field holds, but never stops a reply.
+  submit: (fieldText?: string) => void;
+}
+
+// A send that failed after its chat was left: its draft returns, to the field if a composer shows it by now, and ahead of
+// what was written since.
+function putBack(draftKey: string, text: string, files: readonly UiAttachment[]): void {
+  const { sender, set } = useComposerRestoreStore.getState();
+  if (sender !== null && sender.draftKey === draftKey) {
+    set({ chatId: sender.chatId, text, attachments: files });
+    return;
+  }
+  const { texts, files: kept, keep } = useChatDraftsStore.getState();
+  const joined = [text, texts[draftKey] ?? ""].filter((part) => part !== "").join("\n");
+  keep(draftKey, joined, [...files, ...(kept[draftKey] ?? [])]);
 }
 
 export function useComposerSend({
@@ -54,6 +70,7 @@ export function useComposerSend({
   isWebSearchOn,
   onEditSend,
   onClearAttachments,
+  draftKey,
 }: UseComposerSendArgs): ComposerSend {
   const haptics = useHaptics();
   const toast = useToast();
@@ -68,24 +85,29 @@ export function useComposerSend({
   // The conversation's busy rule: a new turn would race the row a starting Continue resumes or a branch copies.
   const isRewritePending = useHasPendingRewrite(chatId);
   // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
-  const isSendEnabled = hasText && hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const canSend = hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const isSendEnabled = hasText && canSend;
   const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
   // `isStreaming` flips only deep inside the async send, after the DB writes; a second tap in that window would append
   // a duplicate turn.
   const isSendingRef = useRef<boolean>(false);
-  const send = useCallback((): void => {
+  // A chat left while its turn is being stored: the question is sent, so it must not wait there as a draft.
+  const leaveSendRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => leaveSendRef.current?.(), []);
+  const sendDraft = useCallback((draft: string): void => {
+    const content = draft.trim();
     if (isStopMode) {
       abort();
       return;
     }
     if (editingId !== null) {
-      if (!hasModel || !hasText) return;
+      if (!hasModel || content === "") return;
       haptics.light();
       // Editing ends once the edit is really sent: an older turn asks first, and Cancel keeps the edit in the field.
-      onEditSend(editingId, text.trim());
+      onEditSend(editingId, content);
       return;
     }
-    if (isSendingRef.current || !isSendEnabled || hasPendingRewrite(chatId)) return;
+    if (isSendingRef.current || !canSend || content === "" || hasPendingRewrite(chatId)) return;
     if (hasPreparingAttachment) {
       haptics.light();
       setIsSendQueued(true);
@@ -94,6 +116,12 @@ export function useComposerSend({
     haptics.light();
     isSendingRef.current = true;
     let isPersisted = false;
+    let isDraftForgotten = false;
+    leaveSendRef.current = (): void => {
+      if (draftKey === undefined) return;
+      isDraftForgotten = true;
+      useChatDraftsStore.getState().forget(draftKey);
+    };
     // Thinking is decided in useSendMessage from the chat's own preference; web search is sticky across messages.
     // Leaving the chat drops the tiles, so their files are held until the rows name them, not for the whole reply.
     let endHold = (): void => undefined;
@@ -101,11 +129,12 @@ export function useComposerSend({
       endHold = resolve;
     });
     const sending = sendMessage({
-      text: text.trim(),
+      text: content,
       attachments: attachments.filter((a) => a.status === "ready"),
       webSearch: isWebSearchOn,
       onPersisted: () => {
         isPersisted = true;
+        leaveSendRef.current = null;
         setText("");
         onClearAttachments();
         endHold();
@@ -116,30 +145,32 @@ export function useComposerSend({
       .catch((err: unknown) => {
         // A persisted turn shows its failure on the row; one that never landed (its chat deleted) has no row, so say it.
         console.warn("useComposerSend: send failed", err);
-        if (!isPersisted) toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
+        if (!isPersisted && isDraftForgotten && draftKey !== undefined) putBack(draftKey, draft, attachments);
+        if (!isPersisted) toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId, draftKey)));
       })
       .finally(() => {
         isSendingRef.current = false;
+        leaveSendRef.current = null;
       });
   }, [
     abort,
     attachments,
+    canSend,
     chatId,
+    draftKey,
     editingId,
     hasModel,
     hasPreparingAttachment,
-    hasText,
     haptics,
-    isSendEnabled,
     isStopMode,
     isWebSearchOn,
     onClearAttachments,
     onEditSend,
     sendMessage,
     setText,
-    text,
     toast,
   ]);
+  const send = useCallback((): void => sendDraft(text), [sendDraft, text]);
   // A queued send belongs to the chat it was made in.
   useEffect(() => setIsSendQueued(false), [chatId]);
   // It also waits out a reply or a rewrite that started meanwhile: sending into a running reply would stop it.
@@ -158,13 +189,13 @@ export function useComposerSend({
       }),
     [abort, isOnScreen, isStopMode],
   );
-  const submit = useCallback((): void => {
-    if (!isStopMode) send();
-  }, [send, isStopMode]);
+  const submit = useCallback((fieldText: string = text): void => {
+    if (!isStopMode) sendDraft(fieldText);
+  }, [sendDraft, isStopMode, text]);
   // The failed-send toast's Try Again sends what the field holds now, through the same path as Return.
   const submitRef = useRef<() => void>(submit);
   submitRef.current = submit;
   const registerSender = useComposerRestoreStore((st) => st.registerSender);
-  useEffect(() => registerSender({ chatId, send: () => submitRef.current() }), [chatId, registerSender]);
+  useEffect(() => registerSender({ chatId, draftKey, send: () => submitRef.current() }), [chatId, draftKey, registerSender]);
   return { isStopMode, isSendEnabled, isOverTotal, send, submit };
 }

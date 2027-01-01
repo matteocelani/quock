@@ -21,6 +21,12 @@ export function wasEndedForAll(controller: AbortController): boolean {
   return endedForAll.has(controller);
 }
 
+// Replies written in the cloud, which end with the account. Those of a model on this device do not need one.
+const cloudReplies = new WeakSet<AbortController>();
+export function noteCloudReply(controller: AbortController): void {
+  cloudReplies.add(controller);
+}
+
 interface StreamingState {
   streamingChatIds: ReadonlySet<ChatId>;
   // Every turn from its tap, so one that is still starting can be aborted too; streamingChatIds follows once it shows.
@@ -41,6 +47,7 @@ interface StreamingState {
   leaveEngine: (controller: AbortController) => void;
   abort: (chatId: ChatId) => void;
   abortAll: () => void;
+  abortCloud: () => void;
 }
 
 export const useStreamingStore = create<StreamingState>((set, get) => ({
@@ -107,6 +114,13 @@ export const useStreamingStore = create<StreamingState>((set, get) => ({
   },
   abortAll: (): void => {
     [...get().abortControllers].forEach(([chatId, controller]) => {
+      endedForAll.add(controller);
+      get().abort(chatId);
+    });
+  },
+  abortCloud: (): void => {
+    [...get().abortControllers].forEach(([chatId, controller]) => {
+      if (!cloudReplies.has(controller)) return;
       endedForAll.add(controller);
       get().abort(chatId);
     });

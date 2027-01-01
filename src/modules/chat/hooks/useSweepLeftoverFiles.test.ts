@@ -12,6 +12,12 @@ jest.mock("expo-image", () => ({ Image: { clearDiskCache: (): Promise<boolean> =
 const mockDb = { attachments: {} };
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 jest.mock("expo-application", () => ({ nativeApplicationVersion: "0.3.0", nativeBuildVersion: "42" }));
+const mockMacBuild = { IS_MAC_BUILD: false };
+jest.mock("@/lib/device/macBuild", () => ({
+  get IS_MAC_BUILD(): boolean {
+    return mockMacBuild.IS_MAC_BUILD;
+  },
+}));
 global.requestIdleCallback = (run): number => Number(setTimeout(() => run({ didTimeout: false, timeRemaining: () => 1 }), 0));
 global.cancelIdleCallback = (id): void => clearTimeout(id);
 
@@ -36,6 +42,21 @@ describe("useSweepLeftoverFiles", () => {
     renderHook(() => useSweepLeftoverFiles());
     await wait();
     expect(mockSweep).toHaveBeenCalledTimes(1);
+    expect(mockClearDiskCache).toHaveBeenCalledTimes(1);
+  });
+
+  it("sweeps at every launch on a Mac, and empties the image cache after an update alone", async () => {
+    mockMacBuild.IS_MAC_BUILD = true;
+    renderHook(() => useSweepLeftoverFiles()).unmount();
+    const first = renderHook(() => useSweepLeftoverFiles());
+    await wait();
+    await wait();
+    expect(mockSweep).toHaveBeenCalledTimes(1);
+    first.unmount();
+    renderHook(() => useSweepLeftoverFiles());
+    await wait();
+    mockMacBuild.IS_MAC_BUILD = false;
+    expect(mockSweep).toHaveBeenCalledTimes(2);
     expect(mockClearDiskCache).toHaveBeenCalledTimes(1);
   });
 
