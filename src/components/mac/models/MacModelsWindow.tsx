@@ -62,7 +62,11 @@ function ModelsPage(): React.ReactElement {
           ...(hasSheet ? { isDisabled: true } : {}),
         },
       ],
-      segments: { items: SEGMENTS, selected: segment === "local" ? 0 : 1 },
+      segments: {
+        items: SEGMENTS,
+        selected: segment === "local" ? 0 : 1,
+        ...(hasSheet ? { isDisabled: true } : {}),
+      },
     }),
     [hasSheet, segment],
   );

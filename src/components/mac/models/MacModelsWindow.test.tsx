@@ -56,6 +56,17 @@ describe("the Models window", () => {
     expect(mockStartChatWith).toHaveBeenCalledWith(model);
   });
 
+  it("holds its whole toolbar while a sheet waits for an answer", () => {
+    const setToolbar = jest.spyOn(macShell, "setModelsToolbar");
+    render(<MacModelsWindow />);
+    expect(setToolbar.mock.lastCall?.[0].segments?.isDisabled).toBeUndefined();
+    let letGo = (): void => undefined;
+    act(() => void (letGo = useMacWindowStore.getState().holdSheet("models")));
+    expect(setToolbar.mock.lastCall?.[0]).toMatchObject({ segments: { isDisabled: true }, buttons: [{ isDisabled: true }] });
+    act(() => letGo());
+    expect(setToolbar.mock.lastCall?.[0].segments?.isDisabled).toBeUndefined();
+  });
+
   it("closes, with nothing in it, once the first run is back", () => {
     render(<MacModelsWindow />);
     expect(closeModels).not.toHaveBeenCalled();

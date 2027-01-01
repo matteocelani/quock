@@ -31,11 +31,11 @@ public class MacShellModule: Module {
 
     Function("setToolbar") { (json: String) in
       guard let state = MacMenuNode.decode(json, as: MacToolbarState.self) else { return }
-      DispatchQueue.main.async {
-        MacShell.shared.toolbarState = state
-        MacShell.shared.mainWindow?.followToolbarState()
-      }
+      DispatchQueue.main.async { MacShell.shared.setToolbar(state) }
     }
+
+    // What `onWindow` says at each change: the system can bring windows back before JS listens.
+    AsyncFunction("getWindows") { () -> [String: Any] in MacShell.shared.windows }.runOnQueue(.main)
 
     Function("setSidebarVisible") { (isVisible: Bool) in
       DispatchQueue.main.async { MacShell.shared.mainWindow?.setSidebar(isVisible: isVisible) }

@@ -55,8 +55,11 @@ extension MacShell {
   }
 
   func open(_ window: MacSideWindow) {
-    // The first run has one window.
-    if window == .models && toolbarState.isBare { return }
+    // The first run has one window. A link can ask before the page has said whether this is one.
+    if window == .models && toolbarState.isBare {
+      isModelsWanted = !isToolbarKnown
+      return
+    }
     // A second request before the window is up would open a second one.
     guard !opening.contains(window) else { return }
     if !window.isOpen { opening.insert(window) }
@@ -77,9 +80,15 @@ extension MacShell {
   }
 
   func openMain(then next: (() -> Void)? = nil) {
-    onMainInFront = next
-    let session = UIApplication.shared.openSessions.first { MacSideWindow.of($0) == nil }
+    // The newest one asked: a plain request does not take its place.
+    if let next { onMainInFront = next }
+    // A second request before the window is up would open a second one.
+    guard isMainOpen || !isMainOpening else { return }
+    isMainOpening = !isMainOpen
+    // The menu bar has a session too, which no window opens from.
+    let session = UIApplication.shared.openSessions.first { $0.role == .windowApplication && MacSideWindow.of($0) == nil }
     UIApplication.shared.requestSceneSessionActivation(session, userActivity: nil, options: onItsOwn) { error in
+      self.isMainOpening = false
       NSLog("MacShell: the main window did not open: %@", String(describing: error))
     }
   }
@@ -89,7 +98,10 @@ extension MacShell {
   func furnish(_ window: MacSideWindow, in scene: UIWindowScene) -> UIWindow {
     opening.remove(window)
     scene.session.userInfo = window.mark
+    // A link or a file belongs to the main window.
+    scene.activationConditions.canActivateForTargetContentIdentifierPredicate = NSPredicate(value: false)
     let view = UIWindow(windowScene: scene)
+    view.overrideUserInterfaceStyle = chosenStyle(besides: scene)
     let controller = UIViewController()
     view.rootViewController = controller
     whenSurfacesAreNamed { [weak self, weak controller] in
@@ -100,6 +112,22 @@ extension MacShell {
     }
     DispatchQueue.main.async { if self.mainWindow == nil { self.openMain() } }
     return view
+  }
+
+  // What the system brings to a side window all the same.
+  func passOn(_ contexts: Set<UIOpenURLContext>) {
+    guard !contexts.isEmpty else { return }
+    let app = UIApplication.shared
+    for context in contexts { _ = app.delegate?.application?(app, open: context.url, options: [:]) }
+    openMain()
+  }
+
+  func passOn(_ activity: NSUserActivity) {
+    // Each side window is opened with an activity of its own, and gets it again when it is brought forward.
+    guard !MacSideWindow.allCases.contains(where: { $0.activity == activity.activityType }) else { return }
+    let app = UIApplication.shared
+    _ = app.delegate?.application?(app, continue: activity, restorationHandler: { _ in })
+    openMain()
   }
 
   private func whenSurfacesAreNamed(_ run: @escaping () -> Void) {

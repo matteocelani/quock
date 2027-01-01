@@ -19,6 +19,11 @@ export interface MacAccent {
   dark: string;
 }
 
+export interface MacWindows {
+  front: AppWindow | "none";
+  open: readonly AppWindow[];
+}
+
 interface Subscription {
   remove: () => void;
 }
@@ -30,7 +35,7 @@ interface MacShellEvents {
   onSidebar: MacSidebar & { startedAt?: number };
   onSegment: { index: number };
   onPane: { id: string };
-  onWindow: { front: AppWindow | "none"; open: readonly AppWindow[] };
+  onWindow: MacWindows;
   // Quock went in front of the other apps, or behind them.
   onFront: { isFront: boolean };
   onAccent: { colors: MacAccent };
@@ -47,6 +52,7 @@ interface NativeMacShell {
   setToolbar: (json: string) => void;
   setSidebarVisible: (isVisible: boolean) => void;
   getSidebar: () => Promise<MacSidebar | null>;
+  getWindows?: () => Promise<MacWindows>;
   setSettingsPanes: (json: string, selected: string) => void;
   setSettingsHeight: (height: number) => void;
   surfacesAreNamed: () => void;
@@ -78,6 +84,7 @@ export const macShell = {
   setToolbar: (toolbar: MacToolbar): void => native?.setToolbar(JSON.stringify(toolbar)),
   setSidebarVisible: (isVisible: boolean): void => native?.setSidebarVisible(isVisible),
   getSidebar: (): Promise<MacSidebar | null> => native?.getSidebar() ?? Promise.resolve(null),
+  getWindows: (): Promise<MacWindows | null> => native?.getWindows?.() ?? Promise.resolve(null),
   setSettingsPanes: (panes: readonly MacMenuItem[], selected: string): void =>
     native?.setSettingsPanes(JSON.stringify(panes), selected),
   setSettingsHeight: (height: number): void => native?.setSettingsHeight(height),

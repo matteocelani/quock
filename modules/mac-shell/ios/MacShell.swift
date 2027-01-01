@@ -10,7 +10,10 @@ public final class MacShell: NSObject {
   public var makeSurface: ((String) -> UIView)?
   var onEvent: ((String, [String: Any]) -> Void)?
   var menuGroups: [MacMenuGroup] = []
-  var toolbarState = MacToolbarState()
+  private(set) var toolbarState = MacToolbarState()
+  // False until the page has said what its toolbar holds, and with that whether this is the first run.
+  private(set) var isToolbarKnown = false
+  var isModelsWanted = false
   // Kept while its window is closed: the page opens again as it was, and the menu bar still has who answers it.
   private(set) var mainWindow: MacMainController?
   // Kept past the window and the launch: the sidebar opens again as it was left.
@@ -24,15 +27,16 @@ public final class MacShell: NSObject {
   var waitingSurfaces: [() -> Void] = []
   // "main", a side window's name, or "none" while Quock runs without a window.
   private(set) var front = "main" {
-    didSet {
-      onEvent?("onWindow", ["front": front, "open": openWindows])
-    }
+    didSet { onEvent?("onWindow", windows) }
   }
-  private var isMainOpen = false
+  var windows: [String: Any] { ["front": front, "open": openWindows] }
+  private(set) var isMainOpen = false
+  var isMainOpening = false
   private var openWindows: [String] {
     (isMainOpen ? ["main"] : []) + MacSideWindow.allCases.filter(\.isOpen).map(\.rawValue)
   }
   private var mainPlace: MacWindowPlace?
+  private var lastStyle = UIUserInterfaceStyle.unspecified
   var onMainInFront: (() -> Void)?
   // UIKit calls an app active behind the others too, so AppKit says which app is in front. One just opened is.
   private(set) var isFront = true {
@@ -49,7 +53,12 @@ public final class MacShell: NSObject {
   }
 
   private func watchWindows() {
+    // A window is never a tab: the + of a tab bar, there where the person prefers tabs, would open a second main one.
+    (NSClassFromString("NSWindow") as AnyObject?)?.setValue(false, forKey: "allowsAutomaticWindowTabbing")
     let center = NotificationCenter.default
+    for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification] {
+      center.addObserver(self, selector: #selector(noteStyle(_:)), name: name, object: nil)
+    }
     // UIKit keeps a key window for each scene and says nothing on a change between two, so AppKit's word is taken.
     let cameToFront = Notification.Name("NSWindowDidBecomeKeyNotification")
     center.addObserver(self, selector: #selector(windowCame(_:)), name: cameToFront, object: nil)
@@ -59,6 +68,18 @@ public final class MacShell: NSObject {
         self?.isFront = isFront
       }
     }
+  }
+
+  @objc private func noteStyle(_ note: Notification) {
+    guard let window = (note.object as? UIWindowScene)?.windows.first else { return }
+    lastStyle = window.overrideUserInterfaceStyle
+  }
+
+  // Quock's own Light or Dark. React Native gives it only to the windows there are when it is chosen, so a new one takes
+  // it from the others, or from the last one that closed.
+  func chosenStyle(besides scene: UIWindowScene) -> UIUserInterfaceStyle {
+    let others = UIApplication.shared.connectedScenes.filter { $0 !== scene }.compactMap { $0 as? UIWindowScene }
+    return others.lazy.compactMap(\.windows.first).first?.overrideUserInterfaceStyle ?? lastStyle
   }
 
   // Menus act on the window in front, and JS has to know which that is.
@@ -104,11 +125,21 @@ public final class MacShell: NSObject {
 
   // MARK: The main window
 
+  func setToolbar(_ state: MacToolbarState) {
+    toolbarState = state
+    mainWindow?.followToolbarState()
+    isToolbarKnown = true
+    guard isModelsWanted else { return }
+    isModelsWanted = false
+    open(.models)
+  }
+
   // False at launch. Later the page of the closed window moves into the new one: a second React root would share the
   // router with the first.
   public func reopen(_ window: UIWindow, in scene: UIWindowScene) -> Bool {
     guard let main = mainWindow, main.viewIfLoaded?.window?.windowScene == nil else { return false }
     main.viewIfLoaded?.window?.rootViewController = nil
+    window.overrideUserInterfaceStyle = chosenStyle(besides: scene)
     main.isToolbarFilling = !toolbarState.isBare
     furnish(window, in: scene, with: main)
     window.makeKeyAndVisible()
@@ -142,6 +173,7 @@ public final class MacShell: NSObject {
       mainPlace = MacWindowPlace(
         scene, key: "MacShell.mainWindowFrame", first: MacMetrics.firstSize, minimum: MacMetrics.minimumSize)
       isMainOpen = true
+      isMainOpening = false
       // It took the keyboard before it was ours.
       front = "main"
     #endif

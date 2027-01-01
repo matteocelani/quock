@@ -26,6 +26,10 @@ final class MacSettingsSceneDelegate: UIResponder, UIWindowSceneDelegate {
     applyPanes()
   }
 
+  func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { MacShell.shared.passOn(contexts) }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) { MacShell.shared.passOn(userActivity) }
+
   func sceneDidDisconnect(_ scene: UIScene) {
     window = nil
     if Self.current === self { Self.current = nil }

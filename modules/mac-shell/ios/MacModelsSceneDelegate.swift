@@ -28,6 +28,10 @@ final class MacModelsSceneDelegate: UIResponder, UIWindowSceneDelegate {
     window.makeKeyAndVisible()
   }
 
+  func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { MacShell.shared.passOn(contexts) }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) { MacShell.shared.passOn(userActivity) }
+
   func sceneDidDisconnect(_ scene: UIScene) {
     window = nil
     if Self.current === self { Self.current = nil }
@@ -66,6 +70,7 @@ final class MacModelsSceneDelegate: UIResponder, UIWindowSceneDelegate {
         item = NSToolbarItemGroup(
           itemIdentifier: identifier, titles: titles, selectionMode: .selectOne, labels: titles, target: self,
           action: #selector(segmentChanged(_:)))
+        item.autovalidates = false
       } else {
         item = NSToolbarItem(itemIdentifier: identifier)
         item.target = self
@@ -81,6 +86,9 @@ final class MacModelsSceneDelegate: UIResponder, UIWindowSceneDelegate {
       let state = Self.toolbarState
       if let group = item as? NSToolbarItemGroup, let segments = state.segments {
         group.setSelected(true, at: segments.selected)
+        let isEnabled = segments.isDisabled != true
+        group.isEnabled = isEnabled
+        group.subitems.forEach { $0.isEnabled = isEnabled }
       } else if let button = state.buttons.first(where: { $0.id == item.itemIdentifier.rawValue }) {
         item.dress(as: button)
       }
