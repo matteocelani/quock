@@ -1,10 +1,13 @@
-// Clears every chat from local SQLite by iterating the list; drops every per-chat cache on success.
+// Clears every chat from local SQLite by iterating the list; drops every per-chat cache, whatever came of it.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
+import { runEveryStep } from "@/lib/eraseSteps";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { forgetAnswers } from "@/lib/notifications/answerNotification";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export interface UseClearAllChatsResult {
@@ -18,21 +21,19 @@ export function useClearAllChats(): UseClearAllChatsResult {
   const mutation = useMutation({
     mutationFn: async (): Promise<void> => {
       useStreamingStore.getState().abortAll();
-      const all = await db.chats.list();
-      for (const chat of all) {
-        await db.chats.delete(chat.id);
-      }
+      const deleteChats = async (): Promise<void> => {
+        for (const chat of await db.chats.list()) await db.chats.delete(chat.id);
+      };
       // Once, after the loop — never per chat: VACUUM rebuilds the whole file, so N of them would be N rewrites.
-      await db.chats.reclaimSpace();
+      const reclaimSpace = (): Promise<void> => db.chats.reclaimSpace();
+      await runEveryStep([deleteChats, reclaimSpace, forgetRequests, forgetAnswers]);
     },
-    onSuccess: () => {
+    // Also after a failure: the chats deleted before it are gone, and their files go with them.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.chats() });
       queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
       // Clearing this account's chats shrinks the device-wide total shown on the "clear all data" row.
       queryClient.invalidateQueries({ queryKey: queryKeys.deviceStorage() });
-    },
-    // Also after a failure: the chats deleted before it are gone, and their files go with them.
-    onSettled: () => {
       void sweepAttachmentFiles(db.attachments);
     },
   });
