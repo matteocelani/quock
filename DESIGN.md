@@ -64,7 +64,7 @@ beats a custom one. Restraint over decoration.
 | iPad mini | 744 × 1133 (new mini 756 × 1158) | Portrait: sidebar over the content. Landscape: sidebar tiled. |
 | iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
 | iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
-| Mac | 1280 × 800 window, min 520 × 480 | A design of its own at Mac idiom: floating sidebar 240, column 640, 52 toolbar, system menus and alerts, body 13 and replies 14. |
+| Mac | 1280 × 800 drawn; opens at 1080 × 760, min 520 × 440 | A design of its own at Mac idiom: floating sidebar 240, column 640, 52 toolbar, system menus and alerts, body 13 and replies 14. |
 
 Safe areas, measured in the iOS 27.2 simulator: Duo bottom 34, fold 455.5 to 495.5 (its 20 margins included, only while
 half open); iPad top 32, bottom 20. Still placeholders: keyboard heights.

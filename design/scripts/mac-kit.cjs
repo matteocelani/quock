@@ -228,7 +228,7 @@ function model(a) {
   const name = (extra) => col("name", mark + text(a.name) + extra);
   const cells = a.usage
     ? name(a.pro === "true" ? badge("Pro") : "") + col("good", text(a.good, "qm-row-title")) + col("images", eye) + col("context", text(a.context)) +
-      col("usage", tag("q-meter", "Usage", USAGE.map((_, i) => `<div class="q-meter-bar${i < Number(a.usage) ? " q-meter-on" : ""}"></div>`).join("")) + text(USAGE[a.usage - 1]))
+      col("usage", tag("q-meter", "Usage", USAGE.map((_, i) => `<div class="q-meter-bar${i < Number(a.usage) ? " q-meter-on" : ""}"${isFocused ? ` style="background: var(--q-on-accent); opacity: ${i < Number(a.usage) ? 1 : 0.35}"` : ""}></div>`).join("")) + text(USAGE[a.usage - 1]))
     : name((a.default === "true" ? badge("Default") : "") + eye) +
       col("params", text(a.params ?? "")) + col("quant", text(a.quant ?? "")) + col("size", text(a.size ?? "")) +
       col("memory", a.memory ? `<div class="qm-dot" id="In memory" style="background: var(--q-ok)"></div>${text(a.memory)}` : "");

@@ -145,7 +145,7 @@ what the tag takes. Lists are split by `|`. Anything that floats (menu, popover,
 | --- | --- |
 | `window` | `<kit-mac-window>` holds the sidebar and the content. `controls="close"` (only the red one live) · `style` (size and place, for a second or small window) |
 | `toolbar` | `title="New Chat" share="off"`. `actions="models" tab="local"` or `"cloud"` (the Models view) · `sidebar="hidden"` (window controls and toggle move here; the content takes `qm-content qm-content-full`) |
-| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `query="kyoto"` · `over="true"` (floats over the content) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
+| `sidebar` | `selected="Kyoto in April"`. `focus` (accent row) · `hover` · `unread` · `answering`: chat titles, or `Models` · `downloading="true"` · `query="kyoto"` · `over="true"` (floats over the content: write it after the content) · `status="Ollama isn't running" action="Open"` · `spinner="true"` |
 | `section`, `row` | inside `sidebar`, in place of its chats: `<kit-mac-section label="In Messages">` · `<kit-mac-row title="Weekly meal plan" snippet="…back from *Kyoto* on" state="selected unread">`; `*…*` is the match · `glyph` |
 | `status` | the sidebar's last row by itself: `text="Starting Ollama…" spinner="true"`. `action` · `glyph` |
 | `hero` | the bear on the aura with its greeting. `title` · `sub` |
