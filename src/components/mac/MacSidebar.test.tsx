@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { MacSidebar, type MacSidebarProps } from "@/components/mac/MacSidebar";
 import { placeTabStop } from "@/components/mac/tabOrder";
+import { DOUBLE_CLICK_MS } from "@/lib/constants/magic-numbers";
 import type { ChatSummary } from "@/lib/db/types";
 import { macWindow } from "@/lib/design/tokens/components/mac";
 import type { MacKey } from "@/lib/mac/MacKeys";
@@ -87,6 +88,26 @@ describe("the Mac's sidebar", () => {
     fireEvent(screen.getByTestId("sidebar-rename"), "submitEditing", { nativeEvent: { text: "Bergen" } });
     expect(mockRename).toHaveBeenCalledWith("Oslo", "Bergen");
     expect(mockList.keys).not.toHaveLength(0);
+  });
+
+  it("renames the open chat on a second click, never on the end of a double click", () => {
+    show("Rome");
+    const click = (id: string): void => void fireEvent.press(screen.getByTestId(`sidebar-chat-${id}`));
+    click("Oslo");
+    screen.rerender(
+      <MacSidebar
+        currentChatId={asChatId("Oslo")}
+        onOpenChat={onOpenChat}
+        onNewChat={jest.fn()}
+        onDeleteChat={onDeleteChat}
+      />,
+    );
+    click("Oslo");
+    expect(useMacWindowStore.getState().renamingId).toBeNull();
+    expect(onOpenChat).toHaveBeenCalledTimes(1);
+    act(() => void jest.advanceTimersByTime(DOUBLE_CLICK_MS));
+    click("Oslo");
+    expect(useMacWindowStore.getState().renamingId).toBe("Oslo");
   });
 
   it("keeps the list's keys when the chat to rename is not there", () => {

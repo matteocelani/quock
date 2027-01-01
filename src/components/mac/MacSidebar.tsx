@@ -18,6 +18,7 @@ import { useRestingRow } from "@/components/mac/useRestingRow";
 import { useTabStop } from "@/components/mac/useTabStop";
 import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
+import { DOUBLE_CLICK_MS } from "@/lib/constants/magic-numbers";
 import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
 import { useShellStore } from "@/lib/stores/shell.store";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
@@ -110,8 +111,14 @@ export function MacSidebar({
     },
     [onOpenChat, term],
   );
+  const lastPress = useRef<{ id: ChatId; at: number } | null>(null);
   const handlePress = useCallback(
     (chat: ChatSummary, hit: SearchHit | null): void => {
+      const at = Date.now();
+      const isDouble = lastPress.current?.id === chat.id && at - lastPress.current.at < DOUBLE_CLICK_MS;
+      lastPress.current = { id: chat.id, at };
+      // The end of a double click is not the second click that renames: what is typed next belongs to the composer.
+      if (isDouble) return;
       resting.stop();
       setCursor(null);
       // A second click on the open chat's title renames it, as in the Finder.
