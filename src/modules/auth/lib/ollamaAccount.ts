@@ -85,8 +85,8 @@ export function chooseDirectCloud(): void {
   const prefs = useOllamaPrefsStore.getState();
   const { phase, isAppInstalled } = useOllamaStore.getState();
   const isOllamaGone = phase !== "running" && isAppInstalled === false;
-  // Its switch is let go when the app is gone, or when the person said so, and is read again if an Ollama answers.
-  if (isOllamaGone && (prefs.hadApp || useOllamaSignInStore.getState().isTurningCloudOn)) prefs.setCloudOff(false);
+  // Its switch is let go only when the person said so, and is read again if an Ollama answers.
+  if (isOllamaGone && useOllamaSignInStore.getState().isTurningCloudOn) prefs.setCloudOff(false);
   prefs.setCloudBackend("direct");
 }
 

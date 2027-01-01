@@ -264,24 +264,23 @@ describe("the account on the Mac", () => {
     expect(useOllamaSignInStore.getState().phase).toBe("failed");
   });
 
-  it("lets go of a switch no Ollama can turn back on, once Quock signs in itself", () => {
-    useOllamaPrefsStore.setState({ cloudBackend: null, isCloudOff: true, hadApp: true });
-    useOllamaStore.setState({ phase: "running", isAppInstalled: false });
+  it("lets go of the switch of an Ollama that is gone only when the person said so", () => {
+    const isOff = (): boolean => useOllamaPrefsStore.getState().isCloudOff;
+    useOllamaPrefsStore.setState({ cloudBackend: null, isCloudOff: true });
+    useOllamaStore.setState({ phase: "stopped", isAppInstalled: false });
     chooseDirectCloud();
-    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
+    expect(useOllamaPrefsStore.getState()).toMatchObject({ cloudBackend: "direct", isCloudOff: true });
+    useOllamaSignInStore.setState({ isTurningCloudOn: true });
+    // One that came back while the browser was open answers for itself, and so does an app that can be opened.
+    useOllamaStore.setState({ phase: "running" });
+    chooseDirectCloud();
+    expect(isOff()).toBe(true);
     useOllamaStore.setState({ phase: "stopped", isAppInstalled: true });
     chooseDirectCloud();
-    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
+    expect(isOff()).toBe(true);
     useOllamaStore.setState({ isAppInstalled: false });
     chooseDirectCloud();
-    expect(useOllamaPrefsStore.getState()).toMatchObject({ cloudBackend: "direct", isCloudOff: false });
-    // From a command line there never was an app, so its switch goes only when the person said so.
-    useOllamaPrefsStore.setState({ isCloudOff: true, hadApp: false });
-    chooseDirectCloud();
-    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
-    useOllamaSignInStore.setState({ isTurningCloudOn: true });
-    chooseDirectCloud();
-    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(false);
+    expect(isOff()).toBe(false);
     useOllamaSignInStore.setState({ isTurningCloudOn: false });
   });
 });

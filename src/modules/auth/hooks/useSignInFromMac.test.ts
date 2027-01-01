@@ -19,7 +19,7 @@ describe("signing in past the switch of an Ollama that cannot be asked", () => {
     mockSignIn.mockImplementation(async () => useOllamaSignInStore.getState().isTurningCloudOn);
     useSettingsStore.getState().acceptAiConsent();
     useOllamaStore.setState({ phase: "stopped", isAppInstalled: false });
-    useOllamaPrefsStore.setState({ cloudBackend: null, isCloudOff: true, hadApp: false });
+    useOllamaPrefsStore.setState({ cloudBackend: null, isCloudOff: true });
   });
 
   async function signIn(answer: string | null): Promise<boolean | undefined> {
@@ -42,13 +42,16 @@ describe("signing in past the switch of an Ollama that cannot be asked", () => {
     expect(useOllamaSignInStore.getState().isTurningCloudOn).toBe(false);
   });
 
-  it("asks nothing when the app was there and is gone, or when Ollama signs in itself", async () => {
-    useOllamaPrefsStore.setState({ hadApp: true });
-    await expect(signIn(null)).resolves.toBe(false);
-    useOllamaPrefsStore.setState({ hadApp: false, cloudBackend: "ollama" });
+  it("asks when the sign-in goes around the Ollama that was chosen, and not when that one signs in itself", async () => {
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama" });
     await expect(signIn(null)).resolves.toBe(false);
     expect(alert).not.toHaveBeenCalled();
-    expect(mockSignIn).toHaveBeenCalledTimes(2);
+    expect(mockSignIn).toHaveBeenCalledTimes(1);
+    useOllamaSignInStore.setState({ isDirect: true });
+    await expect(signIn("Cancel")).resolves.toBe(false);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(mockSignIn).toHaveBeenCalledTimes(1);
+    useOllamaSignInStore.setState({ isDirect: false });
   });
 
   it("asks someone signed in already, and lets go of the switch only on a yes", async () => {
