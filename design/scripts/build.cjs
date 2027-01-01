@@ -151,12 +151,14 @@ const MAC_SYSTEM = {
   "#464647": "#a2a2a4", // Settings title
   "#c9c9cb": "#49494b", // window control that cannot act
   "#dcdcdc": "#414141", // and behind an alert
-  "#fffffe": "#363637", // popover
+  "#fffefe": "#363637", // popover
   "#eeeff0": "#191b1d", // alert
   "#fafbfb": "#323436", // alert rim
   "#dcdddd": "#2c2e31", // alert button
   "#f5c4c3": "#55282a", // alert button that erases
   "#aaaaaa": "#171717", // what an alert lays over the window
+  "#d4e8ff": "#20466d", // selected text
+  "#d4e8fe": "#284e76", // and in a field
 };
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
 // The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.
@@ -1150,6 +1152,11 @@ async function main() {
   };
   const macContent = { light: rgb(light["mac-content"]), dark: rgb(dark["mac-content"]) };
   const colors = sentinels(light);
+  // A system paint that equals a token's stand-in would be bound to that token and lose its own Dark twin.
+  for (const { r, g, b } of Object.values(colors)) {
+    const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    if (MAC_SYSTEM[hex]) throw new Error(`MAC_SYSTEM ${hex} is a token's stand-in; change it by one`);
+  }
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
   const css = path.join(work, "bundle.css");
   fs.writeFileSync(css, await compileCss(bundleHtml(sources), colors));

@@ -39,7 +39,9 @@
   --qm-settings-ink: #464647;
   --qm-light-off: #c9c9cb;
   --qm-light-held: #dcdcdc;
-  --qm-popover: #fffffe;
+  --qm-popover: #fffefe;
+  --qm-selection: #d4e8ff;
+  --qm-selection-field: #d4e8fe;
   --qm-alert: #eeeff0;
   --qm-alert-rim: #fafbfb;
   --qm-alert-button: #dcdddd;
@@ -382,8 +384,11 @@
 .qm-text-selection {
   position: absolute;
   inset: 0 -1px;
-  background: var(--q-accent);
-  opacity: 0.28;
+  z-index: -1;
+  background: var(--qm-selection);
+}
+.qm-rename .qm-text-selection {
+  background: var(--qm-selection-field);
 }
 .qm-dot {
   width: 7px;
@@ -595,8 +600,6 @@
 }
 .qm-cells-row {
   flex-direction: row;
-  height: 31px;
-  align-items: center;
 }
 .qm-cells-head {
   font-weight: 600;
@@ -621,8 +624,8 @@
 .qm-large .qm-bullet { gap: 13px; }
 .qm-large .qm-bullet-dot { width: 6px; height: 6px; margin: 13px 0 0 8px; }
 .qm-large .qm-meta { gap: 7px; font-size: 18px; line-height: 22px; letter-spacing: -0.44px; }
-.qm-large .qm-code-head { height: 36px; padding: 0 16px; font-size: 16px; line-height: 20px; letter-spacing: -0.31px; }
-.qm-large .qm-code-body { padding: 0 16px 16px; font-size: 18px; line-height: 27px; }
+.qm-large .qm-code-head { height: 35px; padding: 0 16px; font-size: 16px; line-height: 20px; letter-spacing: -0.31px; }
+.qm-large .qm-code-body { padding: 0 16px 15px; font-size: 18px; line-height: 27px; }
 .qm-large .qm-composer-text { font-size: 21px; line-height: 30px; letter-spacing: -0.36px; }
 .qm-large .qm-caret { height: 27px; }
 /* A notice above the composer, or a failed reply's card in the thread. */

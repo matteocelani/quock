@@ -84,14 +84,17 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- Everything a reply can hold, in one: three heading levels (18, 16 and 14), a list with dots and one with numbers, maths set on its own centred line, a table as wide as its columns, a code block and a quote. The pointer is on the code, so its head shows Copy. The question has gone up under the toolbar. -->
+    <!-- Everything a reply can hold, in one: three heading levels (18, 16 and 14), a list with dots and one with numbers, maths set on its own centred line, a table as wide as its columns, a code block and a quote. The pointer is on the code, so its head shows Copy and the question, gone up under the toolbar, shows its own actions. -->
     <section class="screen screen-mac q qm" id="Mac · Conversation · markdown">
       <kit-mac-window>
         <kit-mac-sidebar selected="Kepler's third law" newest="Kepler's third law"></kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="Kepler's third law"></kit-mac-toolbar>
-          <div class="qm-column qm-thread" id="Thread" style="padding-top: 26px">
-            <div class="qm-bubble" id="Your message"><span>Explain Kepler's third law with an example</span></div>
+          <div class="qm-column qm-thread" id="Thread" style="padding-top: 30px">
+            <div class="qm-turn" id="Turn · hovered">
+              <div class="qm-bubble" id="Your message"><span>Explain Kepler's third law with an example</span></div>
+              <kit-mac-actions for="user"></kit-mac-actions>
+            </div>
             <div class="qm-reply" id="Reply · markdown">
               <span class="qm-reply-h1" id="Heading 1">Kepler's third law</span>
               <span>A planet's year depends only on how far it is from the Sun. Square the period and you get the cube of the distance:</span>
@@ -411,7 +414,7 @@
             <div class="qm-reply" id="Reply · last">
               <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
               <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. Call the ball x:</span>
-              <div id="List" style="gap: 3px">
+              <div id="List" style="gap: 4px">
                 <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
                 <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
                 <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>

@@ -3015,7 +3015,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Conversation · markdown
 - **Key**: `20-conversation.mac.html#Mac · Conversation · markdown`
-- **Spec**: Everything a reply can hold, in one: three heading levels (18, 16 and 14), a list with dots and one with numbers, maths set on its own centred line, a table as wide as its columns, a code block and a quote. The pointer is on the code, so its head shows Copy. The question has gone up under the toolbar.
+- **Spec**: Everything a reply can hold, in one: three heading levels (18, 16 and 14), a list with dots and one with numbers, maths set on its own centred line, a table as wide as its columns, a code block and a quote. The pointer is on the code, so its head shows Copy and the question, gone up under the toolbar, shows its own actions.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/thread/MacCodeBlock.tsx`, `src/components/mac/thread/MacTable.tsx`
@@ -4827,7 +4827,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Sidebar · deleted with undo
 - **Key**: `40-sidebar.mac.html#Mac · Sidebar · deleted with undo`
-- **Spec**: “Ball and bat puzzle” was open and has just been deleted. Its row is gone at once, without a question, and the next chat in the list opens in its place. The toast above the composer, in the middle of the page, offers Undo for six seconds, as ⌘Z does; after that the deletion is final.
+- **Spec**: “Ball and bat puzzle” was open and has just been deleted. Its row is gone at once, without a question, and the next chat in the list opens in its place. The toast above the composer, in the middle of the page, offers Undo for six seconds, as Edit › Undo Delete Chat does; ⌘Z is left to the text. After that the deletion is final.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -5175,7 +5175,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Overlays · selected text
 - **Key**: `70-menus.mac.html#Mac · Overlays · selected text`
-- **Spec**: A selection in a reply and the menu a right-click opens on it. The system's items come first and are the system's: Look Up, Translate, Copy, Share, Speech, Services. Quock adds two at the end, and both send the words at once, with the instruction from Settings › Text Actions.
+- **Spec**: A selection in a reply and the menu a right-click opens on it. The system's items come first and are the system's: Look Up, Translate, Copy, Share, Speech, Services. Quock adds two of its own above Services, and both send the words at once, with the instruction from Settings › Text Actions.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
