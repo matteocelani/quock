@@ -97,6 +97,8 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     let behavior: UISplitViewController.SplitBehavior = isNarrow ? .overlay : .tile
     guard split.preferredSplitBehavior != behavior else { return }
     split.preferredSplitBehavior = behavior
+    // A first run that ends in a narrow window: a wide one will open with the sidebar.
+    if isNarrow, !MacShell.shared.isSidebarKnown { MacShell.shared.isSidebarWanted = true }
     if !isNarrow, MacShell.shared.isSidebarWanted {
       split.show(.primary)
     } else if isSidebarVisible {
@@ -159,6 +161,8 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
 
   // The sidebar leaves with the first run and comes back, as it was left, when that is over.
   func followToolbarState() {
+    // Until the page is ready the width is not followed, and a window opened narrow is never laid out again by itself.
+    followWidth()
     if MacShell.shared.toolbarState.isBare {
       if isSidebarVisible { split.hide(.primary) }
     } else if isSidebarDue {
