@@ -84,7 +84,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   // Sticky modes persisted per chat. Thinking is OPTIONAL: only an explicit on (and a thinking-capable model)
   // forces `think: true`; otherwise the flag is omitted so the model decides. Applied uniformly to every path.
   const { thinkEnabled, webSearchEnabled, thinkLevel } = useChatComposerModes(chatId, model?.name);
-  const forceThink = isMac() ? (thinkLevel ?? false) !== false : thinkEnabled && hasThinking;
+  const forceThink = hasThinking && (isMac() ? (thinkLevel ?? false) !== false : thinkEnabled);
   // Action references from the store are stable across renders (created once by `create`), so we read them via selectors without churning effect deps.
   const ctxAbort = useStreamingStore((s) => s.abort);
   const isStreaming = useStreamingStore((s) =>
