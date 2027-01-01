@@ -1,5 +1,6 @@
 import React from "react";
 import { useToast } from "@/lib/hooks/useToast";
+import { macShell } from "@/lib/mac/macShell";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -38,7 +39,11 @@ export function useOllamaPullToasts({ onUse, onShow }: OllamaPullToastActions): 
     if (isListShown || failed.failure === "ollamaStopped" || failed.failure === "connectionLost") return;
     const label = localModelLabel(failed.model);
     const { detail } = describePull(failed, { isOllamaRunning: status === "running", canOpen, version }, Date.now());
-    const editName = (): void => useMacModelsStore.getState().editDownloadName(label, failed.model, "main");
+    // The toast can be read in another window, with the main one closed.
+    const editName = (): void => {
+      macShell.openMain();
+      useMacModelsStore.getState().editDownloadName(label, failed.model, "main");
+    };
     toast({ ...ollamaPullFailedToast(label, failed.failure, detail, { onEditName: editName, onShow }), window: "main" });
   }, [failed, isListShown, status, canOpen, version, onShow, toast]);
 }

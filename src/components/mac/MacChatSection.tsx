@@ -1,4 +1,4 @@
-// The Mac's one window: the system's toolbar and sidebar panel, our list over that panel, and the page beside it. It
+// The Mac's main window: the system's toolbar and sidebar panel, our list over that panel, and the page beside it. It
 // stands above the router, so changing chat replaces the page and nothing else.
 
 import clsx from "clsx";
@@ -33,6 +33,7 @@ import { useDeleteEmptyChats } from "@/modules/chat/hooks/useDeleteEmptyChats";
 import { useStartChatWith } from "@/modules/chat/hooks/useStartChatWith";
 import { useSweepLeftoverFiles } from "@/modules/chat/hooks/useSweepLeftoverFiles";
 import { groupChats } from "@/modules/chat/lib/chatTimestamp";
+import type { CloudModel } from "@/modules/models/api/models";
 import { useKeepDefaultModel } from "@/modules/models/hooks/useKeepDefaultModel";
 import { useRefreshModelsOnReturn } from "@/modules/models/hooks/useOllamaModels";
 import { useOllamaPullToasts } from "@/modules/models/hooks/useOllamaPullToasts";
@@ -70,7 +71,15 @@ export function MacChatSection(): React.ReactElement {
     useMacModelsStore.getState().setSegment("local");
     macShell.openModels();
   }, []);
-  useOllamaPullToasts({ onUse: startChatWith, onShow: showDownloads });
+  // The toast can be read in another window, with this one closed.
+  const chatWith = useCallback(
+    (model: CloudModel): void => {
+      macShell.openMain();
+      startChatWith(model);
+    },
+    [startChatWith],
+  );
+  useOllamaPullToasts({ onUse: chatWith, onShow: showDownloads });
   useKeepDefaultModel();
   useRefreshModelsOnReturn();
   useSweepLeftoverFiles();
