@@ -116,9 +116,10 @@ function HomeScene({
         onToggleAttach={(): void => setIsOpen((v) => !v)}
         cardHeight={cardHeight}
         onCardHeightChange={setCardHeight}
-        panel={
+        panel={(room): React.ReactNode =>
           isOpen ? (
             <AttachPanelView
+              room={room}
               isFull={isPanelFull}
               hasThinking={isPanelThinkingAvailable}
               isThinkingOn={isThinking}

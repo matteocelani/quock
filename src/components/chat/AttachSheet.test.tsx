@@ -4,7 +4,6 @@ import * as ImagePicker from "expo-image-picker";
 import React from "react";
 import { ScrollView } from "react-native";
 import { AttachPanel } from "@/components/chat/AttachSheet";
-import { AttachPanelRoomProvider } from "@/components/chat/attachPanelRoom";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { asChatId } from "@/lib/types/ids";
 import type { CloudModel } from "@/modules/models/api/models";
@@ -66,9 +65,7 @@ describe("AttachPanel", () => {
 
   it("keeps within the room a tall composer leaves it, and scrolls there", () => {
     render(
-      <AttachPanelRoomProvider value={120}>
-        <AttachPanel isOpen onClose={jest.fn()} onAttach={jest.fn()} currentCount={8} chatId={asChatId("chat")} />
-      </AttachPanelRoomProvider>,
+      <AttachPanel isOpen onClose={jest.fn()} onAttach={jest.fn()} currentCount={8} chatId={asChatId("chat")} room={120} />,
     );
     const list = screen.UNSAFE_getByType(ScrollView);
     expect(list.props.style).toEqual({ maxHeight: 120 });

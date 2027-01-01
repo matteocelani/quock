@@ -26,7 +26,6 @@ import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { AttachTile, ThinkingRow } from "@/components/chat/AttachSheetRows";
-import { useAttachPanelRoom } from "@/components/chat/attachPanelRoom";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useHasThinkingCapability } from "@/modules/models/hooks/useModelCapabilities";
 import { formatModelName } from "@/modules/models/lib/formatModelName";
@@ -41,6 +40,8 @@ export interface AttachPanelProps {
   // Attachments already on the composer draft — handlers cap new picks against this so the running total never exceeds ATTACHMENT_SELECTION_LIMIT (selectionLimit only bounds a single pick session).
   currentCount: number;
   chatId: ChatId;
+  // The most height the composer leaves it under the header; past it the panel scrolls.
+  room?: number;
   // Over an inert composer: the glass dims what it holds rather than sitting under a faded parent.
   isDisabled?: boolean;
 }
@@ -51,6 +52,7 @@ export function AttachPanel({
   onAttach,
   currentCount,
   chatId,
+  room,
   isDisabled = false,
 }: AttachPanelProps): React.ReactElement | null {
   const toast = useToast();
@@ -222,6 +224,7 @@ export function AttachPanel({
       onPhotos={(): void => run(handlePhoto, "photo")}
       onFiles={(): void => run(handleFile, "file")}
       onToggleThinking={setThinkEnabled}
+      room={room}
       isDisabled={isDisabled}
     />
   );
@@ -237,6 +240,7 @@ export interface AttachPanelViewProps {
   onPhotos: () => void;
   onFiles: () => void;
   onToggleThinking: (next: boolean) => void;
+  room?: number;
   isDisabled?: boolean;
 }
 
@@ -253,13 +257,13 @@ export function AttachPanelView({
   onPhotos,
   onFiles,
   onToggleThinking,
+  room = Number.POSITIVE_INFINITY,
   isDisabled = false,
 }: AttachPanelViewProps): React.ReactElement {
   const panel = componentLayout.attachPanel;
   const { isLarge } = useTextScale();
   // Sized against the sheet region: on a tabletop the composer and this panel rest on the base.
   const roomHeight = useDevice().regions.sheet.height;
-  const room = useAttachPanelRoom();
   const maxHeight = isLarge ? Math.min(room, roomHeight * panel.ax.maxHeightRatio) : room;
   return (
     <GlassOrb variant="regular" borderRadius={panel.radius} isDisabled={isDisabled}>
