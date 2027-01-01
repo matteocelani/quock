@@ -86,14 +86,15 @@ export function FactField({ initialText, label, onSave, onClose }: FactFieldProp
     isLeaving.current = true;
     onClose(isByKey);
   };
-  const save = (isByKey: boolean): void => {
+  // Return brings the field's own text: on a fast one the last letter is not in the state yet.
+  const save = (isByKey: boolean, typed: string = text): void => {
     if (isLeaving.current) return;
-    if (text.trim() === "" || text === initialText) {
+    if (typed.trim() === "" || typed === initialText) {
       leave(isByKey);
       return;
     }
     isLeaving.current = true;
-    void onSave(text).then((isSaved) => {
+    void onSave(typed).then((isSaved) => {
       if (isSaved || !isByKey) {
         onClose(isByKey);
         return;
@@ -120,7 +121,7 @@ export function FactField({ initialText, label, onSave, onClose }: FactFieldProp
             ref={field}
             value={text}
             onChangeText={setText}
-            onSubmit={(): void => save(true)}
+            onSubmit={(typed): void => save(true, typed)}
             onFocus={(): void => setIsFocused(true)}
             onBlur={(): void => {
               setIsFocused(false);

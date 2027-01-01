@@ -51,25 +51,27 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
     [suggestions, installed],
   );
   const typed = name.trim();
-  const download = (): void => {
-    const { isDownloadOpen, replacedPull, setSegment } = useMacModelsStore.getState();
-    if (!isDownloadOpen || typed === "") return;
+  // From the store, or the field itself: on a fast Return this render has not seen the last letter yet.
+  const download = (text?: string): void => {
+    const { isDownloadOpen, downloadName, replacedPull, setSegment } = useMacModelsStore.getState();
+    const model = (text ?? downloadName).trim();
+    if (!isDownloadOpen || model === "") return;
     close();
     if (replacedPull !== null) cancel(replacedPull);
     // A cloud model has nothing to download: it is in the other list already.
-    if (isCloudSpelledName(typed)) {
+    if (isCloudSpelledName(model)) {
       setSegment("cloud");
       onShowModels();
       return;
     }
     setSegment("local");
-    void start(typed);
+    void start(model);
   };
   return (
     <MacSheet
       isOpen={isOpen}
       onClose={close}
-      {...(typed === "" ? {} : { onConfirm: download })}
+      {...(typed === "" ? {} : { onConfirm: (): void => download() })}
       initialFocus={field}
       width={S.width}
       testID="mac-download-sheet"
@@ -106,7 +108,7 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
         />
         <View className="flex-1" />
         <MacButton size="lg" label="Cancel" onPress={close} />
-        <MacButton size="lg" variant="primary" label="Download" isDisabled={typed === ""} onPress={download} />
+        <MacButton size="lg" variant="primary" label="Download" isDisabled={typed === ""} onPress={(): void => download()} />
       </HStack>
     </MacSheet>
   );
