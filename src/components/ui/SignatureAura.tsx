@@ -7,15 +7,19 @@ import { componentLayout } from "@/lib/design/tokens";
 import { useTheme, useThemeColors } from "@/lib/theme/ThemeContext";
 
 const AURA = componentLayout.emptyState;
-const SIZE = AURA.auraSize;
 
-export function SignatureAura(): React.ReactElement {
+export interface SignatureAuraProps {
+  // The Mac draws it smaller.
+  size?: number;
+}
+
+export function SignatureAura({ size = AURA.auraSize }: SignatureAuraProps): React.ReactElement {
   const colors = useThemeColors();
   const { resolved } = useTheme();
   const strength = AURA.auraStrength[resolved];
   return (
-    <View pointerEvents="none" className="absolute" style={{ width: SIZE, height: SIZE }}>
-      <Svg width={SIZE} height={SIZE}>
+    <View pointerEvents="none" className="absolute" style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
         <Defs>
           <RadialGradient id="aura" cx="50%" cy="50%" r="50%">
             {AURA.auraStops.map((stop) => (
@@ -23,7 +27,7 @@ export function SignatureAura(): React.ReactElement {
             ))}
           </RadialGradient>
         </Defs>
-        <Rect width={SIZE} height={SIZE} fill="url(#aura)" />
+        <Rect width={size} height={size} fill="url(#aura)" />
       </Svg>
     </View>
   );

@@ -8,6 +8,7 @@ import {
   type StyleProp,
   type TextStyle,
   type TextInputProps,
+  type TextInputSubmitEditingEvent,
   type ViewStyle,
 } from "react-native";
 import { GestureDetector, type NativeGesture } from "react-native-gesture-handler";
@@ -64,8 +65,11 @@ export interface TextFieldProps {
   /** Each increase focuses the multi-line input, e.g. when an edit drops its text into the composer. */
   focusSignal?: number;
   /** Return sends instead of adding a line, as a chat composer does; on one line the key reads Done. */
-  onSubmit?: () => void;
+  // Hands over what the field holds: Return can come before React has drawn the last letter.
+  onSubmit?: (text: string) => void;
   autoFocus?: boolean;
+  /** Single-line only: the text comes selected, for a field that renames what it holds. */
+  shouldSelectOnFocus?: boolean;
   /** Single-line only: false drops the capsule, its focus ring and padding, for a caller that draws the surface. */
   hasSurface?: boolean;
 }
@@ -98,6 +102,7 @@ export function TextField({
   focusSignal = 0,
   onSubmit,
   autoFocus,
+  shouldSelectOnFocus = false,
   hasSurface = true,
 }: TextFieldProps): React.ReactElement {
   const colors = useThemeColors();
@@ -131,6 +136,7 @@ export function TextField({
     setIsFocused(false);
     onBlur?.();
   };
+  const handleSubmit = (event: TextInputSubmitEditingEvent): void => onSubmit?.(event.nativeEvent.text);
   const animatedBorderStyle = useAnimatedStyle(() => ({
     borderColor: interpolateColor(
       focusProgress.value,
@@ -158,13 +164,14 @@ export function TextField({
         onFocus={handleFocus}
         onBlur={handleBlur}
         multiline={false}
+        {...(shouldSelectOnFocus ? { selectTextOnFocus: true } : {})}
         numberOfLines={1}
         // Belt-and-braces against any internal RN path that might toggle the text view to lay out as a multi-line measurer.
         scrollEnabled
         cursorColor={colors.primary}
         selectionColor={colors.primary}
         {...(onSubmit !== undefined
-          ? { returnKeyType: "done" as const, enablesReturnKeyAutomatically: true, onSubmitEditing: onSubmit }
+          ? { returnKeyType: "done" as const, enablesReturnKeyAutomatically: true, onSubmitEditing: handleSubmit }
           : {})}
         testID={testID}
         accessibilityLabel={accessibilityLabel}
@@ -244,7 +251,7 @@ export function TextField({
       placeholderTextColor={colors.labelTertiary}
       // The caret and the selection wear the accent, as the design draws them.
       selectionColor={colors.primary}
-      {...(onSubmit !== undefined ? { submitBehavior: "submit" as const, onSubmitEditing: onSubmit } : {})}
+      {...(onSubmit !== undefined ? { submitBehavior: "submit" as const, onSubmitEditing: handleSubmit } : {})}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       style={[

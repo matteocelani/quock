@@ -4,7 +4,9 @@
 import clsx from "clsx";
 import React, { createContext, useContext } from "react";
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import { scaledTextStyle } from "@/components/ui/readingType";
 import { textScaleCap, type TextScaleCap } from "@/lib/design/tokens/foundation";
+import { useReadingScale } from "@/lib/device/readingScale";
 import type { Tone } from "@/components/ui/vocabulary";
 
 export type TextVariant =
@@ -95,6 +97,7 @@ export function Text({
   ...rest
 }: TextProps): React.ReactElement {
   const isNested = useContext(NestedTextContext);
+  const readingScale = useReadingScale();
   const resolvedVariant = variant ?? (isNested ? undefined : "body");
   const resolvedTone = tone ?? (isNested ? undefined : "default");
   const resolvedWeight = weight ?? (resolvedVariant !== undefined ? VARIANT_WEIGHTS[resolvedVariant] : undefined);
@@ -102,6 +105,7 @@ export function Text({
   return (
     <RNText
       {...rest}
+      {...(readingScale === 1 ? {} : { style: scaledTextStyle(resolvedVariant, rest.style, readingScale) })}
       {...capProps(cap)}
       className={clsx(
         // Not both: font-sans outranks font-mono in NativeWind's class order. A nested span inherits the family unless mono.

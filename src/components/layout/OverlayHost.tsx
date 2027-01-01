@@ -8,6 +8,7 @@ import { ToastViewport, type WindowToasts } from "@/components/layout/ToastViewp
 interface OverlayHostApi {
   // Returns the release; a presentation holds one while its window is up.
   present: () => () => void;
+  isWindowOpen: boolean;
 }
 
 const OverlayHostContext = React.createContext<OverlayHostApi | null>(null);
@@ -21,22 +22,26 @@ export interface OverlayHostProps {
   // A page presented over the window hosts its own: its toasts anchor as a sheet's do, and leave while one is over it.
   isInSheet?: boolean;
   toastArea?: ToastArea | null;
+  // In place of the capsule under the header, where the window puts its toasts elsewhere (the Mac's).
+  viewport?: React.ReactNode;
+  // A Mac window takes along what is presented over it when it closes, while its page stays.
+  isWindowOpen?: boolean;
 }
 
-export function OverlayHost({ children, toasts, isDrawerOpen = false, isInSheet = false, toastArea = null }: OverlayHostProps): React.ReactElement {
+export function OverlayHost({ children, toasts, isDrawerOpen = false, isInSheet = false, toastArea = null, viewport, isWindowOpen = true }: OverlayHostProps): React.ReactElement {
   const [presentedCount, setPresentedCount] = useState<number>(0);
   const present = useCallback((): (() => void) => {
     setPresentedCount((count) => count + 1);
     return (): void => setPresentedCount((count) => Math.max(0, count - 1));
   }, []);
-  const api = useMemo<OverlayHostApi>(() => ({ present }), [present]);
+  const api = useMemo<OverlayHostApi>(() => ({ present, isWindowOpen }), [present, isWindowOpen]);
   const isSheetPresented = presentedCount > 0;
   return (
     <OverlayHostContext.Provider value={api}>
       <SheetPresentedContext.Provider value={isSheetPresented}>
         <WindowToastsContext.Provider value={toasts}>
           {children}
-          {isInSheet && isSheetPresented ? null : (
+          {viewport !== undefined ? viewport : isInSheet && isSheetPresented ? null : (
             <ToastViewport toasts={toasts} isInSheet={isInSheet} area={toastArea} isSheetOpen={isSheetPresented} isDrawerOpen={isDrawerOpen} />
           )}
         </WindowToastsContext.Provider>
