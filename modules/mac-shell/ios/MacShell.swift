@@ -63,14 +63,21 @@ public final class MacShell: NSObject {
 
   // Menus act on the window in front, and JS has to know which that is.
   @objc private func windowCame(_ note: Notification) {
+    guard let window = note.object as? NSObject, let surface = surface(of: window) else { return }
+    front = surface
+    guard front == "main", let next = onMainInFront else { return }
+    onMainInFront = nil
+    // A window just opened has its toolbar from the next turn on.
+    DispatchQueue.main.async(execute: next)
+  }
+
+  // "main" or a side window's name for an AppKit window; nil for alerts and the system's panels, which have no toolbar.
+  func surface(of window: NSObject) -> String? {
     #if targetEnvironment(macCatalyst)
-      // Alerts and the system's panels become key too, and have no toolbar.
-      guard let toolbar = (note.object as? NSObject)?.value(forKey: "toolbar") as? NSToolbar else { return }
-      front = MacSideWindow.allCases.first { toolbar.identifier.hasPrefix($0.rawValue) }?.rawValue ?? "main"
-      guard front == "main", let next = onMainInFront else { return }
-      onMainInFront = nil
-      // A window just opened has its toolbar from the next turn on.
-      DispatchQueue.main.async(execute: next)
+      guard let toolbar = window.value(forKey: "toolbar") as? NSToolbar else { return nil }
+      return MacSideWindow.allCases.first { toolbar.identifier.hasPrefix($0.rawValue) }?.rawValue ?? "main"
+    #else
+      return nil
     #endif
   }
 
@@ -145,6 +152,11 @@ public final class MacShell: NSObject {
   func setMenus(_ groups: [MacMenuGroup]) {
     menuGroups = groups
     UIMenuSystem.main.setNeedsRebuild()
+  }
+
+  // The id of the menu bar's command on this key, or nil while it is off.
+  func enabledCommand(key: String, modifiers: [String]) -> String? {
+    menuGroups.lazy.flatMap(\.items).compactMap { $0.enabledId(key: key, modifiers: modifiers) }.first
   }
 
   private static let systemMenus: [String: UIMenu.Identifier] = [
