@@ -43,6 +43,27 @@ describe("decodeAnyText", () => {
   });
 });
 
+describe("decodeAnyText on the bytes", () => {
+  it("leaves UTF-8 alone when it holds the replacement character itself", () => {
+    const text = "A lost letter shows as \ufffd.";
+    expect(decodeAnyText(utf8(text))).toBe(text);
+  });
+
+  it.each(["Citt\u00e0", "\u65e5\u672c", "ok \u{1f34b}"])("leaves %s alone when it is cut inside its last letter", (text) => {
+    const cut = utf8(text).subarray(0, -1);
+    expect(decodeAnyText(cut)).toBe(new TextDecoder("utf-8").decode(cut));
+  });
+
+  it("still reads a Western text whose only accent is its last letter", () => {
+    expect(decodeAnyText(latin1("caff\xe8"))).toBe("caffè");
+  });
+
+  it("lets a DOS end of file pass", () => {
+    expect(decodeAnyText(latin1("citt\xe0 e caff\xe8\r\n\x1a"))).toBe("città e caffè\r\n");
+    expect(decodeAnyText(Uint8Array.of(...utf8(TEXT), 0x1a))).toBe(TEXT);
+  });
+});
+
 describe("a text file on the Mac", () => {
   it("is sent whole when it is full of accents", () => {
     expect(textDocBlocks([{ filename: "a.txt", data: latin1("\xe0\xe8\xec\xf2\xf9") }])).toEqual([{ filename: "a.txt", text: "àèìòù" }]);
