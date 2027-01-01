@@ -15,5 +15,94 @@
         </div>
       </kit-mac-window>
     </section>
+    <!-- A draft of three lines: the card grows upward and its bar stays where it was, so the model button and Send never move under the pointer. Send turns solid with the first character. The greeting stays until the message is sent, and the chat is still “New Chat” with nothing to share. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · typing">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" send="on" text="Plan three days in Kyoto for two people in early April.|We like gardens, small museums and good noodles.|Keep one afternoon free, and group places we can walk between."></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Attachments stand inside the card, above the words: a picture is its thumbnail, a file its name with type and size. The remove button belongs to the chip under the pointer only. A refused file keeps its place and says why in red with a glyph; Send waits until it is removed. The model is one that reads images. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · attachments">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="gemma4:12b" note="true" text="Does this plan leave time for the lake?">
+            <div class="qm-chips" id="Attachments">
+              <kit-mac-chip name="lake.jpg"><div style="width: 44px; height: 44px; background: var(--color-cyan); overflow: hidden"><div style="position: absolute; left: 8px; top: 7px; width: 9px; height: 9px; border-radius: 999px; background: var(--color-yellow)"></div><div style="position: absolute; left: -16px; top: 21px; width: 52px; height: 40px; border-radius: 999px; background: var(--color-mint)"></div><div style="position: absolute; left: 12px; top: 26px; width: 52px; height: 40px; border-radius: 999px; background: var(--color-green)"></div></div></kit-mac-chip>
+              <kit-mac-chip name="Kyoto plan" detail="PDF · 1.2 MB" hover="true"></kit-mac-chip>
+              <kit-mac-chip name="Museum guide" error="Too large · 20 MB max"></kit-mac-chip>
+            </div>
+          </kit-mac-composer>
+          <kit-mac-pointer style="left: 360px; top: 686px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Two files from the Finder over the window. Anywhere in it is the target, so the composer answers even with the pointer far away: a ring in the accent and “Drop to attach” in place of the placeholder. Nothing dims. The stack, its count and the green plus are the system’s. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · drop files">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="gemma4:12b" note="true" caret="off" drop="true"></kit-mac-composer>
+        </div>
+        <div id="Dragged files · system" style="position: absolute; left: 944px; top: 424px; width: 112px; height: 92px; z-index: 90">
+          <div id="Kyoto plan.pdf" style="position: absolute; left: 44px; top: 0; width: 58px; height: 76px; padding: 12px 9px; gap: 5px; border-radius: 4px; overflow: hidden; background: var(--color-thumb-fill); box-shadow: var(--qm-glass)"><div style="width: 24px; height: 4px; border-radius: 2px; background: var(--color-gray2)"></div><div style="height: 2px; border-radius: 1px; background: var(--color-gray3)"></div><div style="height: 2px; border-radius: 1px; background: var(--color-gray3)"></div><div style="width: 30px; height: 2px; border-radius: 1px; background: var(--color-gray3)"></div></div>
+          <div id="lake.jpg" style="position: absolute; left: 0; top: 20px; border-radius: 5px; overflow: hidden; box-shadow: var(--qm-glass)"><div style="width: 88px; height: 66px; background: var(--color-cyan); overflow: hidden"><div style="position: absolute; left: 16px; top: 11px; width: 14px; height: 14px; border-radius: 999px; background: var(--color-yellow)"></div><div style="position: absolute; left: -26px; top: 32px; width: 98px; height: 62px; border-radius: 999px; background: var(--color-mint)"></div><div style="position: absolute; left: 26px; top: 39px; width: 98px; height: 62px; border-radius: 999px; background: var(--color-green)"></div></div></div>
+          <div id="Count" class="items-center justify-center" style="position: absolute; left: 78px; top: 76px; width: 18px; height: 18px; border-radius: 999px; background: var(--color-red)"><span class="text-subhead font-semibold" style="color: var(--q-on-accent)">2</span></div>
+        </div>
+        <div id="Copy badge · system" class="items-center justify-center" style="position: absolute; left: 1050px; top: 484px; width: 16px; height: 16px; border-radius: 999px; background: var(--color-green); color: var(--q-on-accent); z-index: 99"><i data-lucide="plus" data-size="11" data-stroke="3.2"></i></div>
+        <kit-mac-pointer style="left: 1037px; top: 470px"></kit-mac-pointer>
+      </kit-mac-window>
+    </section>
+    <!-- No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats and the name stay, because they are kept here. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · no model">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="Choose Model" where="none" search="none" thinking="none" note="true" notice="Choose where replies come from." notice-actions="Set Up…"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- ⌃⌘S hides the sidebar. Its button moves beside the window controls, the title follows it, and the greeting and the 640 column centre in the whole window. Nothing else changes size. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · sidebar hidden">
+      <kit-mac-window>
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off" sidebar="hidden"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The smallest width, 520. The sidebar hides by itself, the column keeps 20 at each side, and Search and Thinking keep their glyph and tooltip without the word. The model button keeps its name: it says where the message goes. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · narrow" style="width: 520px; height: 640px">
+      <kit-mac-window style="width: 520px; height: 640px">
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off" sidebar="hidden"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" narrow="true"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Under 736, ⌃⌘S brings the sidebar over the content: a shadow separates it, no scrim, and the page below does not move. A click outside or a chosen chat hides it. The list scrolls under the panel’s edge. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · narrow with sidebar" style="width: 640px; height: 640px">
+      <kit-mac-window style="width: 640px; height: 640px">
+        <div class="qm-content qm-content-full" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true"></kit-mac-composer>
+        </div>
+        <kit-mac-sidebar over="true"></kit-mac-sidebar>
+      </kit-mac-window>
+    </section>
   </body>
 </html>
