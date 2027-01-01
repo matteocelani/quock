@@ -7,6 +7,7 @@ import type { MessageId } from "@/lib/types/ids";
 import type { RewriteOptions } from "@/modules/chat/hooks/useSendMessage";
 import type { LaterTurnsKind } from "@/modules/chat/lib/laterTurnsCopy";
 import { rewriteScope } from "@/modules/chat/lib/messageVersions";
+import type { EditFiles } from "@/modules/chat/types";
 
 interface PendingChoice {
   kind: LaterTurnsKind;
@@ -14,6 +15,8 @@ interface PendingChoice {
   messageId: MessageId;
   // The edited text; empty for a retry.
   content: string;
+  // What was added to the edited turn.
+  files?: EditFiles | undefined;
 }
 
 export interface UseRewriteChoiceArgs {
@@ -22,18 +25,18 @@ export interface UseRewriteChoiceArgs {
   runEdit: (
     userMessageId: MessageId,
     content: string,
-    options?: RewriteOptions,
+    files?: EditFiles,
   ) => void;
-  // Branches the chat at `upToMessageId`; `resumeContent` is what the new chat sends as soon as it opens. False when
-  // the branch was refused.
-  runBranch: (upToMessageId: MessageId, resumeContent: string | null) => boolean;
+  // Branches the chat at `upToMessageId`; `resumeContent` and `files` are what the new chat sends as soon as it opens.
+  // False when the branch was refused.
+  runBranch: (upToMessageId: MessageId, resumeContent: string | null, files?: EditFiles) => boolean;
 }
 
 export interface UseRewriteChoiceResult {
   // Null while nothing is being asked.
   kind: LaterTurnsKind | null;
   requestRetry: (assistantMessageId: MessageId) => void;
-  requestEdit: (userMessageId: MessageId, content: string) => void;
+  requestEdit: (userMessageId: MessageId, content: string, files?: EditFiles) => void;
   confirmDeleteLater: () => void;
   // Whether the branch started.
   confirmBranch: () => boolean;
@@ -61,12 +64,12 @@ export function useRewriteChoice({
     [runRetry],
   );
   const requestEdit = React.useCallback(
-    (userMessageId: MessageId, content: string): void => {
+    (userMessageId: MessageId, content: string, files?: EditFiles): void => {
       if (rewriteScope(messagesRef.current, userMessageId) === "last") {
-        runEdit(userMessageId, content);
+        runEdit(userMessageId, content, files);
         return;
       }
-      setPending({ kind: "edit", messageId: userMessageId, content });
+      setPending({ kind: "edit", messageId: userMessageId, content, files });
     },
     [runEdit],
   );
@@ -79,7 +82,7 @@ export function useRewriteChoice({
     if (pending.kind === "retry") {
       runRetry(pending.messageId, { shouldDeleteLater: true });
     } else {
-      runEdit(pending.messageId, pending.content, { shouldDeleteLater: true });
+      runEdit(pending.messageId, pending.content, pending.files);
     }
   }, [pending, runEdit, runRetry]);
   const confirmBranch = React.useCallback((): boolean => {
@@ -87,7 +90,7 @@ export function useRewriteChoice({
     setPending(null);
     if (pending.kind === "edit") {
       // The branch holds the chat up to the edited turn; the new chat then sends the edit in place of it.
-      return runBranch(pending.messageId, pending.content);
+      return runBranch(pending.messageId, pending.content, pending.files);
     }
     // The branch holds the chat up to the prompt being re-asked, and the new chat answers it afresh.
     const turns = messagesRef.current;

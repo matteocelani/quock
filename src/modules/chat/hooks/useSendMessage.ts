@@ -2,14 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
-import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
+import type { EditFiles, FailedSendRestore, UiAttachment } from "@/modules/chat/types";
 import { useDb } from "@/lib/contexts/DbContext";
 import { isMac } from "@/lib/device/idiom";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
-import type { DbAttachment, DbMessage } from "@/lib/db/types";
-import type { AttachmentId, ChatId, MessageId } from "@/lib/types/ids";
+import type { DbMessage } from "@/lib/db/types";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import {
   useHasConfirmedToolsCapability,
   useHasThinkingCapability,
@@ -26,16 +26,13 @@ import {
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useCanSearchWeb } from "@/modules/chat/hooks/useSendBlock";
 import { useTurn, type Turn } from "@/modules/chat/hooks/useTurn";
+import { useStorePicks } from "@/modules/chat/hooks/useStorePicks";
 import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
 import { useRunReply } from "@/modules/chat/hooks/useRunReply";
-import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
-import { describePickFailures, topNotice, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
+import { appendTurnToCache, bumpSidebar, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
+import { topNotice, type SendNotice } from "@/modules/chat/lib/sendNotices";
 import { replayHistory, type ReplayedHistory } from "@/modules/chat/lib/chatOpening";
-import { extractPdfText, isPdf, type PdfTextResult } from "@/modules/chat/lib/pdfDocument";
-import { readFailure, serializePdfText } from "@/modules/chat/lib/attachmentText";
 import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
-import { readScans } from "@/modules/chat/lib/readScans";
-import { materializeImageAttachment } from "@/modules/chat/lib/imageUpload";
 import { useUpdateChatAutoTitle } from "@/modules/chat/hooks/useUpdateChatAutoTitle";
 
 // Full UiAttachment in (carries `uri` for the DB write); API send narrows below.
@@ -62,7 +59,8 @@ export interface UseSendMessageResult {
   // Resumes the last interrupted answer from its saved text instead of paying for it a second time.
   continueTurn: (assistantMessageId: MessageId) => Promise<void>;
   // Updates a user message's content, drops every message after it (the now-stale assistant replies), then re-runs the stream from the edited turn. Mirrors ChatGPT / Claude "edit message" semantics.
-  editAndResend: (userMessageId: MessageId, newContent: string) => Promise<void>;
+  // `files` were added to the message while it was edited; those it already had stay with it.
+  editAndResend: (userMessageId: MessageId, newContent: string, files?: EditFiles) => Promise<void>;
   abort: () => void;
   isStreaming: boolean;
 }
@@ -102,6 +100,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const rewriteAgainRef = React.useRef<RewriteAgain | null>(null);
   const runStreamWithContext = useRunReply({ chatId, thinkLevel, isMemoryEnabled, hasConfirmedTools, autoTitle });
   const { failPending, settleStopped } = useUnsentTurn(chatId);
+  const { store, readPages } = useStorePicks(chatId, hasVision);
   // What the model is asked behind: the given turns with their documents, saying and tagging any that had to be cut.
   const replay = React.useCallback(
     async (
@@ -122,11 +121,6 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       }
       await pinChatModel(chats, queryClient, chatId, model.name);
       const text = input.text;
-      // Strip image attachments when the active model lacks vision so the wire payload (and the optimistic DB write below) never carries unsupported blobs.
-      const inputAttachments = gateVisionAttachments(
-        input.attachments ?? [],
-        hasVision,
-      );
       // Phase 1: optimistic persistence of the user message and any attachments.
       // Stamp the modes active for this send so the bubble can show small read-only indicators.
       const userMessage = await messages.append({
@@ -140,57 +134,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         sentWithThink: forceThink,
         sentWithWebSearch: input.webSearch === true,
       });
-      const insertedAttachments: DbAttachment[] = [];
-      // Kept for this turn only: the render decision and the password toast are send-time concerns, while the wire
-      // content is rebuilt from the rows so a later turn needs no side channel.
-      const pdfResults = new Map<AttachmentId, PdfTextResult>();
-      // A failure is said the instant it happens — a locked document must not wait for another attachment's OCR — while
-      // the quieter outcomes are collected and said once, since the store keeps only the last and must not bury it.
-      let hasSaidFailure = false;
-      const pickFailures: PickFailure[] = [];
-      for (const att of inputAttachments) {
-        try {
-          // Optimistically-attached images carry no bytes yet (downscale + byte read were deferred off the attach
-          // path). Materialize now — only for what's being sent — to produce the 2048px JPEG bytes + uri the gateway wants.
-          const ready = await materializeImageAttachment(att);
-          if (ready.data === undefined) {
-            throw new Error("attachment has no data after materialize");
-          }
-          // Read BEFORE the insert so the row is written complete: that stored text is what every later turn replays.
-          const pdfResult = isPdf(ready.mimeType, ready.filename)
-            ? await extractPdfText(ready.uri)
-            : null;
-          const row = await attachments.add({
-            messageId: userMessage.id,
-            filename: ready.filename,
-            mimeType: ready.mimeType ?? null,
-            data: ready.data,
-            uri: ready.uri,
-            sizeBytes: ready.sizeBytes || ready.data.byteLength,
-            textContent:
-              pdfResult === null ? null : serializePdfText(pdfResult),
-          });
-          if (pdfResult !== null) pdfResults.set(row.id, pdfResult);
-          // A file that could not be read is empty at every layer, so say so: sending nothing in silence looks exactly
-          // like a model that ignored the attachment, and only the prompt would carry the reason.
-          const reason = readFailure(ready.filename, ready.mimeType, ready.data, pdfResult);
-          if (reason !== null) pickFailures.push({ filename: ready.filename, reason });
-          insertedAttachments.push(row);
-        } catch (err) {
-          // Best-effort so one bad blob cannot block the rest of the turn, but never silent: the file would otherwise
-          // vanish from its own bubble, and the question would be asked about a document the model never got.
-          console.warn("useSendMessage: attachment write failed:", err);
-          pickFailures.push({ filename: att.filename, reason: "write" });
-        }
-      }
-      // Said before the render phase, so a locked document is named the moment it is picked rather than after a scan's
-      // OCR, and said once, because a toast per file would leave only the last one on screen.
-      const pickNotice = describePickFailures(pickFailures);
-      if (pickNotice !== null && !turn.controller.signal.aborted) {
-        hasSaidFailure = true;
-        toast(pickNotice);
-      }
-
+      const { rows: insertedAttachments, pdfResults, hasSaidFailure } = await store(userMessage.id, input.attachments ?? [], turn.controller.signal);
       const placeholderAssistant = await messages
         .append({
           chatId,
@@ -225,25 +169,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       // The user message is persisted above, so clear the draft regardless of the cache-patch outcome — gating it
       // on a found chat row would strand an already-sent draft; useChat re-reads from SQLite anyway.
       input.onPersisted?.();
-      const { pageRows, notices } = await readScans(attachments, insertedAttachments, pdfResults, {
-        messageId: userMessage.id,
-        hasVision,
-        signal: controller.signal,
-      });
-      // Fresh array and Map: the first patch handed the previous ones to the cache, and mutating those in place
-      // changes a cached snapshot behind React's back, so the memoised rows never notice the pages arriving.
-      if (pageRows.length > 0) {
-        const withPages = [...insertedAttachments, ...pageRows];
-        queryClient.setQueryData<UseChatData>(queryKeys.chat(chatId), (prev) =>
-          prev === undefined
-            ? prev
-            : {
-                ...prev,
-                messages: [...prev.messages],
-                attachmentsByMessage: new Map(prev.attachmentsByMessage).set(userMessage.id, withPages),
-              },
-        );
-      }
+      const notices = await readPages(userMessage.id, insertedAttachments, pdfResults, controller.signal);
       if (controller.signal.aborted) return settleStopped(controller, placeholderAssistant.id, restore);
       // Replay the full history each send (`/api/chat` is stateless), read from SQLite because a cold cache (sending in a
       // just-opened chat) would replay EMPTY. Every user turn re-folds its own rows, so a PDF three questions back is there.
@@ -278,13 +204,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       failPending,
       forceThink,
       canSearchWeb,
-      hasVision,
       messages,
       model,
       queryClient,
+      readPages,
       replay,
       runStreamWithContext,
       settleStopped,
+      store,
       toast,
     ],
   );
@@ -500,7 +427,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   );
   // Edit a user turn in place, drop everything after it (now stale), then re-stream from the edited turn. Honors the chat's think preference like a fresh send.
   const runEdit = React.useCallback(
-    async (userMessageId: MessageId, newContent: string, turn: Turn): Promise<void> => {
+    async (userMessageId: MessageId, newContent: string, files: EditFiles | undefined, turn: Turn): Promise<void> => {
       if (!model) {
         throw new Error("No model selected");
       }
@@ -521,7 +448,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       });
       await deleteWithFiles(attachments, chatId, () => messages.deleteAfter(chatId, userMessageId));
       // Attachments stay bound to the user message; vision-gating mirrors `send`.
-      const persistedAttachments = await attachments.listByMessage(userMessageId);
+      const ownAttachments = await attachments.listByMessage(userMessageId);
       const placeholderAssistant = await messages.append({
         chatId,
         role: "assistant",
@@ -533,6 +460,11 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         status: "pending",
       });
       await bumpSidebar(chats, queryClient, chatId);
+      const { signal } = turn.controller;
+      // Last of the writes: an edit that fails before here is tried again whole, and would store them twice.
+      const { rows: added, pdfResults, hasSaidFailure } = await store(userMessageId, files?.attachments ?? [], signal);
+      files?.onStored();
+      const persistedAttachments = [...ownAttachments, ...added];
       // Patch the cache: head (unchanged) + edited user + new placeholder. The streaming reducer expects a stable tail row.
       const headSlice = dbMessages.slice(0, userIndex);
       const editedUser: DbMessage = {
@@ -565,11 +497,13 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         preservedAttachments,
       );
       turn.open();
+      const notices = await readPages(userMessageId, persistedAttachments, pdfResults, signal);
+      if (signal.aborted) return settleStopped(turn.controller, placeholderAssistant.id);
       // The edited turn goes THROUGH the builder rather than being appended by hand: hand-building it left its own
       // documents and images out, so editing a prompt that carried a PDF re-asked the question without the PDF.
       let history: ReplayedHistory;
       try {
-        history = await replay([...headSlice, editedUser]);
+        history = await replay([...headSlice, editedUser], (notice) => notices.push(notice));
       } catch (err) {
         await failPending(
           placeholderAssistant.id,
@@ -581,6 +515,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
         );
         return;
       }
+      const notice = hasSaidFailure ? null : topNotice(notices);
+      if (notice !== null) toast(notice);
       await runStreamWithContext(
         turn,
         model.name,
@@ -601,14 +537,18 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       messages,
       model,
       queryClient,
+      readPages,
       replay,
       runStreamWithContext,
+      settleStopped,
+      store,
+      toast,
       webSearchEnabled,
     ],
   );
   const editAndResend = React.useCallback(
-    (userMessageId: MessageId, newContent: string): Promise<void> =>
-      runTurn((turn) => runEdit(userMessageId, newContent, turn)),
+    (userMessageId: MessageId, newContent: string, files?: EditFiles): Promise<void> =>
+      runTurn((turn) => runEdit(userMessageId, newContent, files, turn)),
     [runEdit, runTurn],
   );
   rewriteAgainRef.current = { retry, editAndResend };

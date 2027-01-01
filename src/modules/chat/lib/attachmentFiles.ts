@@ -7,6 +7,7 @@ import { isMac } from "@/lib/device/idiom";
 import type { ChatId } from "@/lib/types/ids";
 import { ATTACHMENT_FILE_DIRS, FILES_PER_TURN } from "@/modules/chat/constants";
 import { iosAppUri, restoredFile, storedFile } from "@/modules/chat/lib/photoFile";
+import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
 type Attachments = Pick<AttachmentRepository, "listFiles">;
@@ -56,7 +57,8 @@ function isAttachmentFile(uri: string): boolean {
 
 function draftKeys(): string[] {
   const returned = useComposerRestoreStore.getState().pending?.attachments ?? [];
-  return [...[...heldUris.values()].flat(), ...returned.map(({ uri }) => uri)].map(keyOf);
+  const branching = useBranchResumeStore.getState().pending?.attachments ?? [];
+  return [...[...heldUris.values()].flat(), ...[...returned, ...branching].map(({ uri }) => uri)].map(keyOf);
 }
 
 // Every account's rows count: a branch shares its source's files, and so does a chat of the other account on this phone.

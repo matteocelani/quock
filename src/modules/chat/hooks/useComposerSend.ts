@@ -17,7 +17,7 @@ import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
 import { hasPendingRewrite, useHasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
-import type { UiAttachment } from "@/modules/chat/types";
+import type { EditFiles, UiAttachment } from "@/modules/chat/types";
 
 export interface UseComposerSendArgs {
   chatId: ChatId;
@@ -29,9 +29,12 @@ export interface UseComposerSendArgs {
   hasModel: boolean;
   // Already checked against the model (applyVisionGate): an invalid tile holds the send back.
   attachments: readonly UiAttachment[];
+  // What the edited message has already counts towards the total.
+  keptBytes?: number;
   isWebSearchOn: boolean;
-  onEditSend: (messageId: MessageId, content: string) => void;
-  onClearAttachments: () => void;
+  onEditSend: (messageId: MessageId, content: string, files?: EditFiles) => void;
+  // All of them, or only those that went with an edit.
+  onClearAttachments: (sent?: readonly UiAttachment[]) => void;
   // Where the Mac keeps what the field holds, absent elsewhere.
   draftKey?: string | undefined;
 }
@@ -61,6 +64,12 @@ function putBack(draftKey: string, text: string, files: readonly UiAttachment[])
   keep(draftKey, joined, [...files, ...(kept[draftKey] ?? [])]);
 }
 
+// A chat left right after an edit kept its files as a draft; they are the message's by now.
+function dropFromDraft(draftKey: string, sent: readonly UiAttachment[]): void {
+  const { texts, files, keep } = useChatDraftsStore.getState();
+  keep(draftKey, texts[draftKey] ?? "", (files[draftKey] ?? []).filter(({ id }) => !sent.some((file) => file.id === id)));
+}
+
 export function useComposerSend({
   chatId,
   text,
@@ -68,6 +77,7 @@ export function useComposerSend({
   editingId,
   hasModel,
   attachments,
+  keptBytes = 0,
   isWebSearchOn,
   onEditSend,
   onClearAttachments,
@@ -81,14 +91,17 @@ export function useComposerSend({
   const hasText = text.trim().length > 0;
   const hasInvalidAttachment = useMemo<boolean>(() => attachments.some((a) => a.status === "invalid"), [attachments]);
   const hasPreparingAttachment = useMemo<boolean>(() => attachments.some((a) => a.status === "preparing"), [attachments]);
-  const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(attachments), [attachments]);
+  const isOverTotal = useMemo<boolean>(() => isTotalTooLarge(attachments, keptBytes), [attachments, keptBytes]);
   const isStopMode = isStreaming && !isEditing;
   // The conversation's busy rule: a new turn would race the row a starting Continue resumes or a branch copies.
   const isRewritePending = useHasPendingRewrite(chatId);
   // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
-  const canSend = hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const canSend = hasModel && !hasInvalidAttachment && !isOverTotal;
   const isSendEnabled = hasText && canSend;
-  const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
+  // A queued send belongs to the message it was made for: another chat, or an edit begun or stopped, leaves it behind.
+  const turnKey = editingId ?? chatId;
+  const [queuedFor, setQueuedFor] = useState<ChatId | MessageId | null>(null);
+  const isSendQueued = queuedFor === turnKey;
   // `isStreaming` flips only deep inside the async send, after the DB writes; a second tap in that window would append
   // a duplicate turn.
   const isSendingRef = useRef<boolean>(false);
@@ -102,16 +115,30 @@ export function useComposerSend({
       return;
     }
     if (editingId !== null) {
-      if (!hasModel || content === "") return;
+      if (!canSend || content === "") return;
       haptics.light();
+      if (hasPreparingAttachment) {
+        setQueuedFor(turnKey);
+        return;
+      }
       // Editing ends once the edit is really sent: an older turn asks first, and Cancel keeps the edit in the field.
-      onEditSend(editingId, content);
+      if (attachments.length === 0) {
+        onEditSend(editingId, content);
+        return;
+      }
+      onEditSend(editingId, content, {
+        attachments,
+        onStored: () => {
+          onClearAttachments(attachments);
+          if (draftKey !== undefined) dropFromDraft(draftKey, attachments);
+        },
+      });
       return;
     }
     if (isSendingRef.current || !canSend || content === "" || hasPendingRewrite(chatId)) return;
     if (hasPreparingAttachment) {
       haptics.light();
-      setIsSendQueued(true);
+      setQueuedFor(turnKey);
       return;
     }
     haptics.light();
@@ -160,7 +187,6 @@ export function useComposerSend({
     chatId,
     draftKey,
     editingId,
-    hasModel,
     hasPreparingAttachment,
     haptics,
     isStopMode,
@@ -170,14 +196,14 @@ export function useComposerSend({
     sendMessage,
     setText,
     toast,
+    turnKey,
   ]);
   const send = useCallback((): void => sendDraft(text), [sendDraft, text]);
-  // A queued send belongs to the chat it was made in.
-  useEffect(() => setIsSendQueued(false), [chatId]);
+  useEffect(() => setQueuedFor(null), [turnKey]);
   // It also waits out a reply or a rewrite that started meanwhile: sending into a running reply would stop it.
   useEffect(() => {
     if (!isSendQueued || hasPreparingAttachment || isStopMode || isRewritePending) return;
-    setIsSendQueued(false);
+    setQueuedFor(null);
     send();
   }, [send, hasPreparingAttachment, isSendQueued, isStopMode, isRewritePending]);
   // Esc or ⌘. on a hardware keyboard closes what is open over the chat first, then stops the running reply, as the stop

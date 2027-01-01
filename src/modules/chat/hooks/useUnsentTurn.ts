@@ -25,7 +25,7 @@ interface UnsentTurn {
   settleStopped: (
     controller: AbortController,
     assistantId: MessageId,
-    restore: FailedSendRestore,
+    restore?: FailedSendRestore,
   ) => Promise<void>;
 }
 
@@ -98,11 +98,11 @@ export function useUnsentTurn(chatId: ChatId): UnsentTurn {
     [chatId, markReplyUnread, removeTurn, settleReply, toast],
   );
   // Stop before anything was sent: the message goes back into the field, as it was. With nobody there to take it, it
-  // stays in the chat as interrupted.
+  // stays in the chat as interrupted, as an edited message does.
   const settleStopped = useCallback(
-    async (controller: AbortController, assistantId: MessageId, restore: FailedSendRestore): Promise<void> => {
+    async (controller: AbortController, assistantId: MessageId, restore?: FailedSendRestore): Promise<void> => {
       try {
-        if (hasComposer(chatId) && !wasEndedForAll(controller)) {
+        if (restore !== undefined && hasComposer(chatId) && !wasEndedForAll(controller)) {
           await removeTurn(assistantId, restore.userId);
           useComposerRestoreStore.getState().set({ chatId, text: restore.text, attachments: restore.attachments });
           return;

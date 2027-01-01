@@ -4,18 +4,19 @@ import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
+import { ATTACHMENT_MAX_TOTAL_BYTES } from "@/modules/chat/constants";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
 import { useChatBusyStore, type PendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
-import type { UiAttachment } from "@/modules/chat/types";
+import type { EditFiles, UiAttachment } from "@/modules/chat/types";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
 const mockAbort = jest.fn<() => void>();
 const mockSetText = jest.fn<(text: string) => void>();
-const mockEditSend = jest.fn<(id: MessageId, content: string) => void>();
-const mockClear = jest.fn<() => void>();
+const mockEditSend = jest.fn<(id: MessageId, content: string, files?: EditFiles) => void>();
+const mockClear = jest.fn<(sent?: readonly UiAttachment[]) => void>();
 let mockIsStreaming = false;
 let mockKeyListener: ((command: KeyCommand) => void) | null = null;
 
@@ -238,6 +239,61 @@ describe("useComposerSend", () => {
       act(() => result.current.send());
       expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "reworded");
       expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("sends an edit with the files added to it, and lets go of those alone once they are the message's", () => {
+      const added = [attachment("a", "ready")];
+      const draft = attachment("b", "ready");
+      const { result } = render(args({ editingId: asMessageId(3), attachments: added, draftKey: "one" }));
+      act(() => result.current.send());
+      expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "hello", expect.objectContaining({ attachments: added }));
+      expect(mockClear).not.toHaveBeenCalled();
+      // The chat is left before they are stored: they stand in its kept draft by then.
+      useChatDraftsStore.getState().keep("one", "next question", [draft, ...added]);
+      mockEditSend.mock.calls[0]?.[2]?.onStored();
+      expect(mockClear).toHaveBeenCalledWith(added);
+      expect(useChatDraftsStore.getState().files).toEqual({ one: [draft] });
+      expect(useChatDraftsStore.getState().texts).toEqual({ one: "next question" });
+      useChatDraftsStore.getState().forgetAll();
+    });
+
+    it("holds an edit back for a bad file, and for files too large beside those the message has", () => {
+      const half = { ...attachment("a", "ready"), sizeBytes: ATTACHMENT_MAX_TOTAL_BYTES / 2 };
+      const cases: [Partial<UseComposerSendArgs>, boolean][] = [
+        [{ attachments: [attachment("a", "invalid")] }, false],
+        [{ attachments: [half], keptBytes: ATTACHMENT_MAX_TOTAL_BYTES / 2 + 1 }, false],
+        [{ attachments: [half], keptBytes: ATTACHMENT_MAX_TOTAL_BYTES / 2 }, true],
+        // Nothing added: the words alone can always be changed.
+        [{ keptBytes: ATTACHMENT_MAX_TOTAL_BYTES + 1 }, true],
+      ];
+      for (const [overrides, isAllowed] of cases) {
+        mockEditSend.mockClear();
+        const { result } = render(args({ editingId: asMessageId(3), ...overrides }));
+        expect(result.current.isSendEnabled).toBe(isAllowed);
+        act(() => result.current.send());
+        expect(mockEditSend).toHaveBeenCalledTimes(isAllowed ? 1 : 0);
+      }
+    });
+
+    it("waits for a photo added to an edit, and forgets the wait when the edit is stopped", () => {
+      const editing = (status: UiAttachment["status"]): UseComposerSendArgs => args({ editingId: asMessageId(3), attachments: [attachment("a", status)] });
+      const { result, rerender } = render(editing("preparing"));
+      act(() => result.current.send());
+      expect(mockEditSend).not.toHaveBeenCalled();
+      rerender(editing("ready"));
+      expect(mockEditSend).toHaveBeenCalledTimes(1);
+      rerender(editing("preparing"));
+      act(() => result.current.send());
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockEditSend).toHaveBeenCalledTimes(1);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("does not send an edit begun while the draft's send waits for its photo", () => {
+      const { result, rerender } = render(args({ attachments: [attachment("a", "preparing")] }));
+      act(() => result.current.send());
+      rerender(args({ editingId: asMessageId(3) }));
+      expect(mockEditSend).not.toHaveBeenCalled();
     });
   });
 

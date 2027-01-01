@@ -3,11 +3,14 @@
 
 import { create } from "zustand";
 import type { ChatId } from "@/lib/types/ids";
+import type { UiAttachment } from "@/modules/chat/types";
 
 export interface BranchResume {
   chatId: ChatId;
   // The user turn to send again in the branch: the retried prompt, or the edited text.
   content: string;
+  // What was added to the turn while it was edited.
+  attachments?: readonly UiAttachment[];
 }
 
 interface BranchResumeState {

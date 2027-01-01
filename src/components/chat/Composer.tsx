@@ -27,10 +27,11 @@ import { useKeptDraft } from "@/modules/chat/hooks/useKeptDraft";
 import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
 import { useComposerImageIntake } from "@/modules/chat/hooks/useComposerImageIntake";
 import { useComposerSend } from "@/modules/chat/hooks/useComposerSend";
+import { useEditTray } from "@/modules/chat/hooks/useEditTray";
 import { applyVisionGate } from "@/modules/chat/lib/attachmentDraft";
 import { COMPOSER_KEYBOARD_SETTLE_MS } from "@/modules/chat/constants";
 import type { ChatId, MessageId } from "@/lib/types/ids";
-import type { UiAttachment } from "@/modules/chat/types";
+import type { EditFiles, UiAttachment } from "@/modules/chat/types";
 
 export interface ComposerProps {
   chatId: ChatId;
@@ -40,7 +41,7 @@ export interface ComposerProps {
   onRemoveAttachment: (id: string) => void;
   onAttach: (file: UiAttachment) => boolean;
   // Sends an edited user message: the thread is rewritten from that turn. The owner stops the edit once it is sent.
-  onEditSend: (messageId: MessageId, content: string) => void;
+  onEditSend: (messageId: MessageId, content: string, files?: EditFiles) => void;
   // The one-line disclaimer sits under the composer on Home only.
   shouldShowDisclaimer?: boolean;
   // Clears all in-flight attachments once they've been handed to the send pipeline.
@@ -136,12 +137,14 @@ export const Composer = React.memo(function Composer({
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const openModelPicker = useCallback((): void => openPicker("current"), [openPicker]);
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
-  const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(attachments, hasVision), [attachments, hasVision]);
+  const { tray, keptBytes, count, attach } = useEditTray({ chatId, editingId, attachments, onAttach });
+  const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(tray, hasVision), [tray, hasVision]);
   // A sent turn takes the + panel down with its draft, or the panel would sit over the reply that streams in.
-  const handleSent = useCallback((): void => {
-    onClearAttachments();
+  const handleSent = useCallback((sent?: readonly UiAttachment[]): void => {
+    if (sent === undefined) onClearAttachments();
+    else sent.forEach(({ id }) => onRemoveAttachment(id));
     closeAttach();
-  }, [closeAttach, onClearAttachments]);
+  }, [closeAttach, onClearAttachments, onRemoveAttachment]);
   // Always null off the Mac.
   const sendBlock = useSendBlock(chatId);
   const composerSend = useComposerSend({
@@ -151,12 +154,13 @@ export const Composer = React.memo(function Composer({
     editingId,
     hasModel: model !== null && sendBlock === null,
     attachments: validatedAttachments,
+    keptBytes,
     isWebSearchOn: effectiveWebSearch,
     onEditSend,
     onClearAttachments: handleSent,
     draftKey,
   });
-  const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach, currentCount: attachments.length });
+  const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach: attach, currentCount: count });
   const noteFieldFocus = useFieldReturnAfterOverlay(useCallback((): void => setFocusSignal((n) => n + 1), []));
   const handleFieldFocusChange = useCallback(
     (isFocused: boolean): void => {
@@ -187,7 +191,7 @@ export const Composer = React.memo(function Composer({
     isAttachOpen,
     onToggleAttach: isAttachOpen ? closeAttach : openAttach,
     panel: IS_MAC_BUILD ? null : (
-      <AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />
+      <AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={attach} currentCount={count} chatId={chatId} isDisabled={isDisabled} />
     ),
     hasWebSearch,
     isSearchOn: webSearchEnabled,
@@ -214,5 +218,5 @@ export const Composer = React.memo(function Composer({
     cardHeight,
     isDisabled,
   };
-  return IS_MAC_BUILD ? <MacComposerView {...view} chatId={chatId} onAttach={onAttach} /> : <ComposerView {...view} />;
+  return IS_MAC_BUILD ? <MacComposerView {...view} chatId={chatId} onAttach={attach} /> : <ComposerView {...view} />;
 });

@@ -43,3 +43,10 @@ export interface FailedSendRestore {
   text: string;
   attachments: readonly UiAttachment[];
 }
+
+// What was added to a message while it was being edited.
+export interface EditFiles {
+  attachments: readonly UiAttachment[];
+  // They are the message's own now, or its branch's: the composer lets go of them.
+  onStored: () => void;
+}
