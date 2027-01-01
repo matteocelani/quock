@@ -3,6 +3,7 @@
 
 import type { ApiClient } from "@/lib/api/client";
 import { OLLAMA_ROUTES } from "@/lib/api/config";
+import type { ThinkLevel } from "@/lib/db/chatModesRepository";
 import { isCloudSpelledName } from "@/lib/ollama/modelNames";
 import type { OnDeviceModelInfo } from "@/lib/onDevice/onDeviceLLM";
 import type { CloudModel, ModelDetails } from "@/modules/models/api/models";
@@ -30,12 +31,9 @@ export interface LoadedModel {
   expiresAt: number | null;
 }
 
-// A level a model can think at: `false` is off, `true` is on, a word is how hard.
-export type ThinkValue = boolean | string;
-
 export interface OllamaModelDetails extends ModelDetails {
-  // Empty for a model that does not think.
-  thinking: readonly ThinkValue[];
+  // The levels the model accepts: `false` is off, `true` is on, a word is how hard. Empty when it cannot think.
+  thinking: readonly ThinkLevel[];
   // The instructions the model was built with. A system message of ours replaces them, so it has to carry them on.
   systemPrompt: string | null;
   // What Ollama gives the model on this Mac, which may be less than `contextLength`.
@@ -148,7 +146,7 @@ export function parseOllamaDetails(raw: unknown): OllamaModelDetails {
     capabilities: asStrings(body.capabilities),
     contextLength: asCount(context?.[1]),
     thinking: Array.isArray(values)
-      ? values.filter((v): v is ThinkValue => typeof v === "boolean" || (typeof v === "string" && v !== ""))
+      ? values.filter((v): v is ThinkLevel => typeof v === "boolean" || (typeof v === "string" && v !== ""))
       : [],
     systemPrompt: asText(body.system),
     servedContextLength: asCount(body.serving_context_length),

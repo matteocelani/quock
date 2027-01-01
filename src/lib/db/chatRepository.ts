@@ -261,7 +261,7 @@ export class ChatRepository {
     const now = Date.now();
     const userId = this.getUserId();
     const created = await this.db.runAsync(
-      "INSERT INTO chats (id, user_id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled, parent_chat_id, parent_message_id) SELECT ?, ?, ?, ?, ?, NULL, model, think_enabled, web_search_enabled, id, ? FROM chats WHERE id = ? AND user_id = ?",
+      "INSERT INTO chats (id, user_id, title, created_at, updated_at, synced_at, model, think_enabled, web_search_enabled, think_level, web_search_local, parent_chat_id, parent_message_id) SELECT ?, ?, ?, ?, ?, NULL, model, think_enabled, web_search_enabled, think_level, web_search_local, id, ? FROM chats WHERE id = ? AND user_id = ?",
       [id, FORK_IN_PROGRESS_USER, title, now, now, upToMessageId, sourceId, userId],
     );
     if (created.changes === 0) {

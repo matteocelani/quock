@@ -4,20 +4,32 @@
 import React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDb } from "@/lib/contexts/DbContext";
+import type { ThinkLevel } from "@/lib/db/chatModesRepository";
+import { isMac } from "@/lib/device/idiom";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { WEB_SEARCH_DEFAULT_ON } from "@/lib/constants/magic-numbers";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
 import type { ChatId } from "@/lib/types/ids";
 
 interface ComposerModes {
   thinkEnabled: boolean;
   webSearchEnabled: boolean;
+  // Read on the Mac only.
+  thinkLevel?: ThinkLevel | null;
+  isLocalSearchOn?: boolean;
 }
 
-export interface UseChatComposerModesResult extends ComposerModes {
+export interface UseChatComposerModesResult {
+  thinkEnabled: boolean;
+  // On the Mac, for the model named: search starts off for one that runs there.
+  webSearchEnabled: boolean;
+  // The Mac's choice in place of `thinkEnabled`; null leaves it to the model.
+  thinkLevel: ThinkLevel | null;
   // False while the modes still show the defaults, before the chat row is read.
   isLoaded: boolean;
   setThinkEnabled: (enabled: boolean) => void;
   setWebSearchEnabled: (enabled: boolean) => void;
+  setThinkLevel: (level: ThinkLevel | null) => void;
 }
 
 // Mirrors the row default, so the globe reads right before the chat row resolves and for a chat that has no row.
@@ -28,8 +40,10 @@ const MODES_DEFAULT: ComposerModes = {
 
 export function useChatComposerModes(
   chatId: ChatId,
+  modelName?: string,
 ): UseChatComposerModesResult {
-  const { chats } = useDb();
+  const { chats, chatModes } = useDb();
+  const isLocalSearch = isMac() && modelName !== undefined && isLocalModelName(modelName);
   const queryClient = useQueryClient();
   // staleTime Infinity (same guard as useChatModel): the setters below patch this cache, so a mount refetch
   // must not re-read the DB and revert an optimistic flip before its write commits.
@@ -40,6 +54,7 @@ export function useChatComposerModes(
       return {
         thinkEnabled: chat?.thinkEnabled ?? false,
         webSearchEnabled: chat?.webSearchEnabled ?? WEB_SEARCH_DEFAULT_ON,
+        ...(isMac() ? await chatModes.get(chatId) : {}),
       };
     },
     staleTime: Infinity,
@@ -64,6 +79,8 @@ export function useChatComposerModes(
       if (next.webSearchEnabled !== undefined) {
         revert.webSearchEnabled = before.webSearchEnabled;
       }
+      if (next.thinkLevel !== undefined) revert.thinkLevel = before.thinkLevel ?? null;
+      if (next.isLocalSearchOn !== undefined) revert.isLocalSearchOn = before.isLocalSearchOn ?? false;
       queryClient.setQueryData<ComposerModes>(key, (c) => ({
         ...(c ?? MODES_DEFAULT),
         ...next,
@@ -89,27 +106,43 @@ export function useChatComposerModes(
   );
   const setWebSearchEnabled = React.useCallback(
     (enabled: boolean): void => {
+      if (isLocalSearch) {
+        patch({ isLocalSearchOn: enabled }, () => chatModes.setLocalSearch(chatId, enabled));
+        return;
+      }
       patch({ webSearchEnabled: enabled }, () =>
         chats.setWebSearchEnabled(chatId, enabled),
       );
     },
-    [chatId, chats, patch],
+    [chatId, chatModes, chats, isLocalSearch, patch],
   );
+  const setThinkLevel = React.useCallback(
+    (level: ThinkLevel | null): void => {
+      patch({ thinkLevel: level }, () => chatModes.setThinkLevel(chatId, level));
+    },
+    [chatId, chatModes, patch],
+  );
+  const webSearchEnabled = isLocalSearch ? modes.isLocalSearchOn === true : modes.webSearchEnabled;
+  const thinkLevel = modes.thinkLevel ?? null;
 
   return React.useMemo<UseChatComposerModesResult>(
     () => ({
       thinkEnabled: modes.thinkEnabled,
-      webSearchEnabled: modes.webSearchEnabled,
+      webSearchEnabled,
+      thinkLevel,
       isLoaded,
       setThinkEnabled,
       setWebSearchEnabled,
+      setThinkLevel,
     }),
     [
       modes.thinkEnabled,
-      modes.webSearchEnabled,
+      webSearchEnabled,
+      thinkLevel,
       isLoaded,
       setThinkEnabled,
       setWebSearchEnabled,
+      setThinkLevel,
     ],
   );
 }

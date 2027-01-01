@@ -3,6 +3,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import React from "react";
 import { AttachmentRepository } from "@/lib/db/attachmentRepository";
+import { ChatModesRepository } from "@/lib/db/chatModesRepository";
 import { ChatRepository } from "@/lib/db/chatRepository";
 import { openDb } from "@/lib/db/client";
 import { MessageRepository } from "@/lib/db/messageRepository";
@@ -11,6 +12,7 @@ import { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 
 export interface DbContextValue {
   chats: ChatRepository;
+  chatModes: ChatModesRepository;
   messages: MessageRepository;
   attachments: AttachmentRepository;
   memory: MemoryRepository;
@@ -41,6 +43,7 @@ function buildRepositories(
 ): DbContextValue {
   return {
     chats: new ChatRepository(db, getUserId),
+    chatModes: new ChatModesRepository(db),
     messages: new MessageRepository(db),
     attachments: new AttachmentRepository(db),
     memory: new MemoryRepository(db, getUserId),

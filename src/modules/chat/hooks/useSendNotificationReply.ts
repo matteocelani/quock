@@ -15,7 +15,7 @@ export function useSendNotificationReply(
 ): void {
   const { send } = useSendMessage(reply.chatId);
   const { model, isResolved } = useChatModel(reply.chatId);
-  const { webSearchEnabled, isLoaded } = useChatComposerModes(reply.chatId);
+  const { webSearchEnabled, isLoaded } = useChatComposerModes(reply.chatId, model?.name);
   const isStreaming = useIsStreaming(reply.chatId);
   const isStarting = useHasPendingRewrite(reply.chatId);
   const isBusy = isStreaming || isStarting;
