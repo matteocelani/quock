@@ -11,6 +11,7 @@ import {
 } from "@/lib/markdown/displayMath";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
+import { breakLines, fenceIndent, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -35,13 +36,6 @@ const INDENTED_LIST_ITEM = /^\s+(?:[-*]|\d+\.) /;
 function isTableDelimiter(line: string): boolean {
   return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
 }
-// Splits a `|`-delimited row into trimmed cells, dropping the optional outer pipes.
-function splitTableRow(line: string): string[] {
-  let s = line.trim();
-  if (s.startsWith("|")) s = s.slice(1);
-  if (s.endsWith("|")) s = s.slice(0, -1);
-  return s.split("|").map((cell) => cell.trim());
-}
 // Thematic break: 3+ of the same -, * or _ (spaces allowed between), nothing else on the line.
 function isThematicBreak(line: string): boolean {
   return /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
@@ -49,7 +43,7 @@ function isThematicBreak(line: string): boolean {
 // True when a line opens a non-paragraph block, so the paragraph scanner stops before it instead of swallowing it.
 function isBlockStart(line: string, next: string | undefined): boolean {
   return (
-    line.startsWith("```") ||
+    fenceIndent(line) !== null ||
     openDisplayDelimiter(line) !== null ||
     /^(#{1,6})\s+/.test(line) ||
     /^\s*[-*] +/.test(line) ||
@@ -90,7 +84,6 @@ function paragraphLineEnd(lines: string[], start: number): number {
   return end;
 }
 
-/** Public entry point — accepts a markdown string and returns block nodes. */
 // What may not hold a line break of its own: code, a link's words, an equation.
 function flat(text: string): string {
   return text.replaceAll("\n", " ");
@@ -102,6 +95,7 @@ function joinLines(lines: readonly string[]): string {
   return lines.map((line, index) => (index < lines.length - 1 ? line.replace(/\\$/, "") : line).trim()).join("\n");
 }
 
+/** Public entry point — accepts a markdown string and returns block nodes. */
 export function parseMarkdown(source: string): BlockNode[] {
   const lines = source.split("\n");
   const blocks: BlockNode[] = [];
@@ -109,12 +103,13 @@ export function parseMarkdown(source: string): BlockNode[] {
   while (i < lines.length) {
     const line = lines[i];
     // Fenced code block — claims all lines until the closing fence.
-    if (line.startsWith("```")) {
-      const lang = line.slice(3).trim();
+    const indent = fenceIndent(line);
+    if (indent !== null) {
+      const lang = line.slice(indent + 3).trim();
       const codeLines: string[] = [];
       i += 1;
-      while (i < lines.length && !lines[i].startsWith("```")) {
-        codeLines.push(lines[i]);
+      while (i < lines.length && fenceIndent(lines[i]) === null) {
+        codeLines.push(outdent(lines[i], indent));
         i += 1;
       }
       // Robust to streaming partials: emit even if EOF arrives before the fence.
@@ -175,9 +170,9 @@ export function parseMarkdown(source: string): BlockNode[] {
     // Ordered list (1. 2. ...). `start` keeps the first number, so a list that goes on after an indented one counts right.
     const orderedMatch = /^(\s*)(\d+)\.\s+/.exec(line);
     if (orderedMatch !== null) {
-      const [, indent, start] = orderedMatch;
+      const [, listIndent, start] = orderedMatch;
       const items: InlineNode[][] = [];
-      while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === indent) {
+      while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === listIndent) {
         items.push(parseInline(lines[i].replace(/^\s*\d+\.\s+/, "")));
         i += 1;
       }
@@ -222,7 +217,7 @@ export function parseMarkdown(source: string): BlockNode[] {
       i = paragraphLineEnd(lines, i);
     }
     // Strip 2+ backtick runs (LLM noise that would render as empty chips) and collapse whitespace before inline parse.
-    const sanitised = joinLines(lines.slice(paraStart, i))
+    const sanitised = breakLines(joinLines(lines.slice(paraStart, i)))
       .replace(/`{2,}/g, "")
       .replace(/[^\S\n]{2,}/g, " ");
     for (const part of splitDisplayMath(sanitised)) {
