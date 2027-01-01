@@ -8,8 +8,8 @@ export function FinalCta(): ReactNode {
   return (
     <section aria-label="Download" className="reveal flex flex-col items-center gap-5 px-5 pt-24 sm:pt-32">
       <DownloadButton />
-      <Caption>
-        iOS/iPadOS {SITE.minimumIos}+ · {SITE.priceLabel} · {FINAL_CTA.account}
+      <Caption className="text-center text-balance">
+        iOS/iPadOS {SITE.minimumIos}+&nbsp;· macOS {SITE.minimumMacos}+&nbsp;· {SITE.priceLabel}&nbsp;· {FINAL_CTA.account}
       </Caption>
     </section>
   );

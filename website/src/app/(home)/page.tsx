@@ -4,6 +4,7 @@ import { FeatureGrid } from "@/components/home/feature-grid";
 import { FinalCta } from "@/components/home/final-cta";
 import { Hero } from "@/components/home/hero/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
+import { Mac } from "@/components/home/mac";
 import { Privacy } from "@/components/home/privacy";
 import { TabbedShowcase } from "@/components/home/tabbed-showcase";
 import { JsonLd } from "@/components/global/json-ld";
@@ -18,6 +19,7 @@ export default function HomePage(): ReactNode {
       <TabbedShowcase {...MODELS_SHOWCASE} />
       <Privacy />
       <TabbedShowcase {...THINKING_SHOWCASE} isAlternate />
+      <Mac />
       <Bento />
       <HowItWorks />
       <FeatureGrid />

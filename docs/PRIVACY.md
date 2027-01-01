@@ -1,11 +1,11 @@
 # Privacy Policy — Quock
 
-**Effective date**: 2026-12-30
-**Version**: 0.6 (alpha)
+**Effective date**: 2027-01-01
+**Version**: 0.7 (alpha)
 **Document language**: English (controlling).
 
 > [!IMPORTANT]
-> **Quock is an unofficial third-party mobile client for [Ollama Cloud](https://ollama.com).** It is not affiliated with, endorsed by, or sponsored by Ollama, Inc. This policy describes how **Quock the app** handles Your data on Your device. The Ollama Cloud service that Quock talks to is governed separately by [Ollama's own Privacy Policy](https://ollama.com/privacy).
+> **Quock is an unofficial third-party client for [Ollama Cloud](https://ollama.com).** It is not affiliated with, endorsed by, or sponsored by Ollama, Inc. This policy describes how **Quock the app** handles Your data on Your device. The Ollama Cloud service that Quock talks to is governed separately by [Ollama's own Privacy Policy](https://ollama.com/privacy).
 
 > [!NOTE]
 > This document is the maintainer's good-faith disclosure based on the technical reality of the app. It has not been reviewed by counsel. Before any commercial release or scaled distribution, qualified legal review is recommended.
@@ -15,10 +15,11 @@
 ## TL;DR
 
 - **There is no Quock server.** The Author does not operate any backend infrastructure that receives, stores, or processes Your personal data.
-- **All Your conversations stay on Your device** (an SQLite database in Your iOS or Android app sandbox). Your own iPhone or iPad backups, such as iCloud Backup if it is on, also include Your chats, remembered facts, preferences and account details.
+- **All Your conversations stay on Your device** (an SQLite database in Quock's own folder on Your iPhone, iPad, Android device or Mac). Your own backups, such as iCloud Backup or, on a Mac, Time Machine, if they are on, also include Your chats, remembered facts, preferences and account details.
 - **The only data that leaves Your device is what You actively send, with the context it needs, plus the on-device model registry requests described below.** Each message travels with the earlier turns of that chat and, while memory is on, the facts Quock remembers about You. It goes directly to Ollama Cloud over an HTTPS connection, signed with a per-device cryptographic key.
 - **Memory (Your choice).** You choose on the consent screen, where the memory switch starts off unless an earlier agreement of Yours is still in place. If You agreed in an earlier version, memory keeps its current setting, which is on if You never changed it, until You change it there or in **Settings → Memory**. With memory on, Quock can remember a short list of lasting facts You share (such as Your name, Your job or how You like answers) so later chats don't start from zero. The facts are stored on Your device and travel to Ollama Cloud with every message You send to a cloud model while memory is on; on-device models read them on the device (all but Qwen 3.5 0.8b and LFM3 1.7b, which are never given them). Turning memory off in **Settings → Memory** stops using them but keeps them; You can see, edit and forget each one there, and **Delete All Data deletes them**.
 - **On-device models stay on Your device.** Where You choose a small model that runs on the device itself, the conversation with it is not sent anywhere while the chat stays on that model (switching the chat to a cloud model sends its earlier turns to Ollama Cloud, like any cloud chat). Quock downloads the model file from Ollama's registry (`registry.ollama.ai`) and the download host it redirects to, with requests that carry no message, and from then on the model runs offline. On Apple devices the list of downloadable models is built into Quock, and that registry is asked about one model when You tap it to download; on Android, opening the list asks that registry which curated models exist. An unfinished download may carry on without another tap: when Quock next opens, unless You paused it, or when space frees up after the storage was full. Each time, the registry is asked about that model again.
+- **On a Mac, replies come from the Ollama installed there.** Messages to models on Your Mac stay on it. A cloud model or a web search goes to Ollama Cloud, through that Ollama and its account, and only after You agree on the consent screen. Section 2.1 has the details and what differs from the iPhone, iPad and Android app.
 - **We don't track You.** No analytics, no advertising, no crash reporters, no profiling for advertising or analytics. The only picture of You that Quock keeps is the remembered facts above, stored on Your device and used solely to shape the AI's replies to You. Today Quock makes zero outbound calls other than requests to Ollama on Your behalf, including the on-device model lookups and downloads described above, which go to Ollama's registry and the download host it redirects to.
 - Ollama, Inc. is a separate data controller for whatever they do server-side. **Read [Ollama's Privacy Policy](https://ollama.com/privacy)** for the cloud-side picture.
 
@@ -59,6 +60,20 @@ The answer-ready notification is off until You turn it on in **Settings → Chat
 
 Quock collects **no** advertising identifier, **no** crash reporting telemetry (today; see Section 8 on potential future inclusions), **no** behavioral analytics, **no** location data, **no** contacts, **no** photos beyond what You explicitly attach to a single message.
 
+### 2.1 Quock for Mac
+
+The Mac app works with **Ollama**, a separate app that You install Yourself and that Quock did not make. Everything in this policy applies to the Mac app too, with these differences:
+
+- **Models on Your Mac.** Quock hands Your message, the earlier turns of that chat, its attachments and, while memory is on, Your remembered facts to the Ollama running on the same Mac. Ollama answers there, and none of it leaves the Mac. Apple Intelligence, where You choose it, is macOS's own model and also answers on the Mac.
+- **Cloud models.** The same content goes to **Ollama Cloud**. Quock passes it to the Ollama on Your Mac, which sends it over HTTPS with the account signed in to Ollama, not with a key of Quock's. Where You signed in to Ollama Cloud from Quock instead, which it offers when no Ollama answers, requests go straight to `https://ollama.com`, signed with Quock's own key for that Mac, as on iPhone. Quock never moves from one to the other without asking You.
+- **Web search.** The words of a search, and the address of a page the AI opens, go to Ollama's servers **even when the model runs on Your Mac**, because Ollama's service does the searching. On a chat with a model on Your Mac, search is off until You turn it on. What comes back is read by the model on the Mac.
+- **Your choice.** Nothing above is sent to Ollama Cloud before You choose **Agree** on the consent screen. If You choose **Use This Mac Only**, cloud models and web search stay closed, no message, attachment, remembered fact or search leaves the Mac, and models on the Mac keep working. Quock asks again only when You want a cloud model or a web search, or when the wording of the consent changes.
+- **Account.** To show who is signed in, Quock asks the Ollama on Your Mac, which checks with `ollama.com`; without Ollama, Quock asks `ollama.com` itself. That request carries no message, chat or fact, and it happens whatever You chose on the consent screen. Quock keeps the account's id on the Mac, so Your chats stay listed when nobody is signed in. Signing in or out from Quock signs the Ollama app and the `ollama` command in or out too.
+- **Models and their lists.** When You download a model, Ollama downloads it from its registry; Quock only tells it the name. The list of cloud models is read from `https://ollama.com`, only after You agreed.
+- **Where Your data lives.** Chats, remembered facts, preferences and a message You have not sent yet are in Quock's own folder on Your Mac, and in Your Time Machine backup if You use one. Clearing chats and Delete All Data work as described below and never touch Ollama, its models or its account. Moving Quock to the Trash does not erase that folder, whatever Sections 5 and 6 say about uninstalling. Use **Delete All Data** first: it erases the chats, the remembered facts and, if Quock ever signed in by itself, its own key and account record. Preferences stay until You delete the folder `~/Library/Containers/com.matteocelani.quock`.
+
+What the Ollama app itself keeps or sends is up to Ollama; see [Ollama's Privacy Policy](https://ollama.com/privacy).
+
 ## 3. Legal basis for processing (GDPR Art. 6)
 
 For users in the European Economic Area, the United Kingdom, Switzerland, and other GDPR-aligned jurisdictions, the Author processes the limited data described in Section 2 on the following bases:
@@ -75,6 +90,7 @@ For users in the European Economic Area, the United Kingdom, Switzerland, and ot
 |---|---|---|---|
 | **Ollama, Inc.** | The message You send (text + any attached image/file), the earlier turns of that chat, and, while memory is on, the facts Quock remembers about You | Direct HTTPS POST from Your device to `https://ollama.com/api/chat`, signed with Your device public key | United States — Ollama's infrastructure |
 | **Ollama, Inc.** (model registry) | The name of the on-device model You choose to download (on Android, also the names of Quock's curated on-device models, to see which are available); no message, chat or remembered fact | Unsigned, unauthenticated HTTPS requests from Your device to `https://registry.ollama.ai` and the download host it redirects model files to, when You choose an on-device model to download (on Android, also when You open the list of them); an unfinished download keeps running in the background (on iOS it may relaunch Quock when it completes; on Android the system download manager runs it and shows its own notification), and Quock may ask about that model again when it next opens or when storage space frees up, to carry on a download You did not pause. These hosts see Your IP address | United States — Ollama's infrastructure |
+| **Ollama, Inc.** (from a Mac) | With a cloud model: the message, its attachments, the earlier turns of that chat and, while memory is on, the remembered facts. With web search, on any model: the words searched for and the pages opened. Nothing for a model on the Mac without web search | HTTPS, sent by the Ollama installed on that Mac with its own account, or by Quock directly where You signed in from Quock instead (see Section 2.1) | United States — Ollama's infrastructure |
 | **Apple / Google** | Platform-level telemetry that the OS collects for **all** apps (e.g. App Store usage stats, crash counts if You haven't disabled them in Settings) | Out of Quock's control | According to each platform's policy |
 | **Author** | Nothing | — | — |
 
@@ -125,8 +141,8 @@ If a future release of Quock introduces any of the above, the addition will be:
 
 The Author follows reasonable security practices for the limited surface Quock owns:
 
-- The Ed25519 secret key never leaves the device's hardware-backed secure element (`expo-secure-store` → iOS Keychain / Android Keystore).
-- All requests to Ollama Cloud are signed and transmitted over TLS 1.2+ (HTTPS).
+- The Ed25519 secret key never leaves the device's hardware-backed secure element (`expo-secure-store` → the Keychain on iOS and macOS / Android Keystore).
+- All requests to Ollama Cloud are signed, by Quock or by the Ollama on Your Mac (Section 2.1), and transmitted over TLS 1.2+ (HTTPS).
 - No password is ever stored or transmitted by Quock.
 - The source code is open and publicly auditable at [`github.com/matteocelani/quock`](https://github.com/matteocelani/quock); security issues can be reported by opening an issue tagged `security`.
 
