@@ -5,8 +5,9 @@ import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 
 const FENCE = "```";
 // Under a list item the whole block is set in as far as the item's text, so there is no limit to how far.
-const INDENTED_FENCE = /^(\s*)```/;
-const BARE_FENCE = /^(\s*)`{3,}\s*$/;
+// A fence is as long as it needs to be to hold another; backticks after it make the line prose.
+const INDENTED_FENCE = /^(\s*)(`{3,}(?=[^`]*$)|~{3,})/;
+const BARE_FENCE = /^(\s*)(`{3,}|~{3,})\s*$/;
 // Code comes first, so a tag inside it is passed over; a span still being written runs to the end of the text.
 const CODE_OR_BREAK_TAG = /`[^`]*(?:`|$)|[^\S\n]*<br\s*\/?>[^\S\n]*\n?/gi;
 // A bar that belongs to the cell is written `\|`, in code too.
@@ -17,17 +18,24 @@ export function linesOf(source: string): string[] {
   return source.split(IS_MAC_BUILD ? /\r?\n/ : "\n");
 }
 
-/** How far a fence is set in, or null when the line opens no code block. */
-export function fenceIndent(line: string): number | null {
-  if (!IS_MAC_BUILD) return line.startsWith(FENCE) ? 0 : null;
-  return INDENTED_FENCE.exec(line)?.[1].length ?? null;
+export interface Fence {
+  // How far it is set in.
+  indent: number;
+  mark: string;
 }
 
-/** A fence set in further than the block's own, or one that names a language, is part of the code it stands in. */
-export function closesFence(line: string, indent: number): boolean {
+/** The fence a line opens a code block with, or null when it opens none. */
+export function openFence(line: string): Fence | null {
+  if (!IS_MAC_BUILD) return line.startsWith(FENCE) ? { indent: 0, mark: FENCE } : null;
+  const found = INDENTED_FENCE.exec(line);
+  return found === null ? null : { indent: found[1].length, mark: found[2] };
+}
+
+/** A fence set in further than the block's own, a shorter one, or one that names a language, is part of the code. */
+export function closesFence(line: string, { indent, mark }: Fence): boolean {
   if (!IS_MAC_BUILD) return line.startsWith(FENCE);
-  const own = BARE_FENCE.exec(line)?.[1].length;
-  return own !== undefined && own <= indent;
+  const found = BARE_FENCE.exec(line);
+  return found !== null && found[1].length <= indent && found[2].startsWith(mark);
 }
 
 /** A line of a set-in code block as it stands in the block: a shorter indent than the fence's is all there is to cut. */

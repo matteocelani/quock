@@ -18,6 +18,15 @@ describe("what models write, on the Mac", () => {
     expect(parseMarkdown("  ```\n\nleft\n    right\n  ```")).toEqual([{ type: "code", value: "\nleft\n  right" }]);
   });
 
+  it("holds a fence inside a longer one, and takes tildes for a fence", () => {
+    expect(parseMarkdown("````markdown\n```js\ninner\n```\n````\nafter")).toEqual([
+      { type: "code", lang: "markdown", value: "```js\ninner\n```" },
+      { type: "paragraph", children: [{ type: "text", value: "after" }] },
+    ]);
+    expect(parseMarkdown("~~~js\nlet a = `x`;\n~~~")).toEqual([{ type: "code", lang: "js", value: "let a = `x`;" }]);
+    expect(parseMarkdown("```one``` line\nnext")[0].type).toBe("paragraph");
+  });
+
   it("breaks a line at <br>, in a cell and in prose", () => {
     const [table] = parseMarkdown("| a | b |\n|---|---|\n| one<br>two | three <br/> four |");
     expect(table).toMatchObject({

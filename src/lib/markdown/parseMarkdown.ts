@@ -11,7 +11,7 @@ import {
 } from "@/lib/markdown/displayMath";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
-import { breakLines, closesFence, fenceIndent, isTableDelimiter, isThematicBreak, linesOf, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
+import { breakLines, closesFence, isTableDelimiter, isThematicBreak, linesOf, openFence, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -35,7 +35,7 @@ const INDENTED_LIST_ITEM = /^\s+(?:[-*]|\d+\.) /;
 // True when a line opens a non-paragraph block, so the paragraph scanner stops before it instead of swallowing it.
 function isBlockStart(line: string, next: string | undefined): boolean {
   return (
-    fenceIndent(line) !== null ||
+    openFence(line) !== null ||
     openDisplayDelimiter(line) !== null ||
     /^(#{1,6})\s+/.test(line) ||
     /^\s*[-*] +/.test(line) ||
@@ -95,13 +95,13 @@ export function parseMarkdown(source: string): BlockNode[] {
   while (i < lines.length) {
     const line = lines[i];
     // Fenced code block — claims all lines until the closing fence.
-    const indent = fenceIndent(line);
-    if (indent !== null) {
-      const lang = line.slice(indent + 3).trim();
+    const fence = openFence(line);
+    if (fence !== null) {
+      const lang = line.slice(fence.indent + fence.mark.length).trim();
       const codeLines: string[] = [];
       i += 1;
-      while (i < lines.length && !closesFence(lines[i], indent)) {
-        codeLines.push(outdent(lines[i], indent));
+      while (i < lines.length && !closesFence(lines[i], fence)) {
+        codeLines.push(outdent(lines[i], fence.indent));
         i += 1;
       }
       // Robust to streaming partials: emit even if EOF arrives before the fence.
