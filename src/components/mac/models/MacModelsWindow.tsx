@@ -14,6 +14,7 @@ import { MacSignInSheet } from "@/components/mac/onboarding/MacSignInSheet";
 import { useChatInMainWindow } from "@/components/mac/useChatInMainWindow";
 import { macShell, onMacShell } from "@/lib/mac/macShell";
 import { openOllamaApp } from "@/lib/ollama/ollamaApp";
+import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { useMacTextScale } from "@/lib/stores/macPrefs.store";
 import { isModelsHeld, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import {
@@ -48,6 +49,8 @@ function ModelsPage(): React.ReactElement {
   const chatWith = useChatInMainWindow();
   const segment = useMacModelsStore((s) => s.segment);
   const hasSheet = useMacWindowStore(isModelsHeld);
+  // Only an Ollama that answers can download, as in the File menu.
+  const canAdd = useOllamaConnection().status === "running" && !hasSheet;
   const toolbar = useMemo(
     () => ({
       title: "Models",
@@ -58,7 +61,7 @@ function ModelsPage(): React.ReactElement {
           title: "Add Model",
           subtitle: "Add a model (⇧⌘D)",
           symbol: "plus",
-          ...(hasSheet ? { isDisabled: true } : {}),
+          ...(canAdd ? {} : { isDisabled: true }),
         },
       ],
       segments: {
@@ -67,7 +70,7 @@ function ModelsPage(): React.ReactElement {
         ...(hasSheet ? { isDisabled: true } : {}),
       },
     }),
-    [hasSheet, segment],
+    [canAdd, hasSheet, segment],
   );
   useEffect(() => macShell.setModelsToolbar(toolbar), [toolbar]);
   useEffect(

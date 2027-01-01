@@ -11,7 +11,7 @@ import type { TextFieldHandle } from "@/components/ui/TextField";
 import { macDownloadSheet } from "@/lib/design/tokens/components/macModels";
 import { macShell } from "@/lib/mac/macShell";
 import { useMacWindowName } from "@/lib/mac/MacWindowName";
-import { isCloudSpelledName } from "@/lib/ollama/modelNames";
+import { isCloudSpelledName, pastedModelName } from "@/lib/ollama/modelNames";
 import { OLLAMA_LIBRARY_URL } from "@/modules/models/constants";
 import { useCreateOllamaModel } from "@/modules/models/hooks/useCreateOllamaModel";
 import { useListOllamaModels, useListOllamaSuggestions } from "@/modules/models/hooks/useOllamaModels";
@@ -43,7 +43,7 @@ export function MacDownloadSheet(): React.ReactElement {
   const download = (text?: string): void => {
     const { downloads, setSegment } = useMacModelsStore.getState();
     const { isOpen: isAsking, name: stored, replacedPull } = downloads[window];
-    const model = (text ?? stored).trim();
+    const model = pastedModelName(text ?? stored);
     if (!isAsking || model === "") return;
     close();
     if (replacedPull !== null) cancel(replacedPull);

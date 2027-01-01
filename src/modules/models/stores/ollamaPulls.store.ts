@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { isMac } from "@/lib/device/idiom";
 import { EMPTY_TALLY, type PullTally } from "@/modules/models/lib/pullTally";
-import { readUnfinishedPulls } from "@/modules/models/lib/unfinishedPulls";
+import { readUnfinishedPulls, statusAtLaunch } from "@/modules/models/lib/unfinishedPulls";
 
 export type OllamaPullStatus =
   | "starting"
@@ -54,10 +54,11 @@ interface OllamaPullsState {
 function leftByLastLaunch(): ReadonlyMap<string, OllamaPull> {
   if (!isMac()) return new Map();
   return new Map(
-    readUnfinishedPulls().map(({ model, completed, total, failure = null, neededVersion = null }) => {
+    readUnfinishedPulls().map((left) => {
+      const { model, completed, total, failure = null, neededVersion = null } = left;
       const fraction = total > 0 ? completed / total : null;
       const tally = { ...EMPTY_TALLY, completed, total, fraction };
-      return [model, { model, status: failure === null ? "stoppedByQuit" : "failed", tally, failure, neededVersion }];
+      return [model, { model, status: statusAtLaunch(left), tally, failure, neededVersion }];
     }),
   );
 }

@@ -6,10 +6,14 @@ import { HStack } from "@/components/ui/HStack";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { macModelDetails } from "@/lib/design/tokens/components/macModels";
+import type { MacKey } from "@/lib/mac/MacKeys";
 import type { Rect } from "@/lib/device/types";
 import type { OllamaModel } from "@/modules/models/api/ollamaModels";
 import { useGetOllamaModel } from "@/modules/models/hooks/useOllamaModels";
 import { localModelLabel, modelFacts } from "@/modules/models/lib/macModelWords";
+
+// Space opened it, so Space closes it too, as in Quick Look.
+const CLOSING_KEYS: readonly MacKey[] = ["space"];
 
 export interface MacModelDetailsProps {
   // Stays set while the popover fades, so its words do not vanish first.
@@ -24,7 +28,15 @@ export function MacModelDetails({ model, anchor, onClose }: MacModelDetailsProps
   const { data: details } = useGetOllamaModel(anchor === null ? undefined : model?.model);
   const { width, maxHeight, padX, padTop, padBottom, gap, headGap, headBottom, labelWidth, labelGap } = macModelDetails;
   return (
-    <MacPopover anchor={anchor} onClose={onClose} width={width} maxHeight={maxHeight} testID="mac-model-details">
+    <MacPopover
+      anchor={anchor}
+      onClose={onClose}
+      keys={CLOSING_KEYS}
+      onKey={onClose}
+      width={width}
+      maxHeight={maxHeight}
+      testID="mac-model-details"
+    >
       {model === null ? null : (
         <ScrollView>
           <Stack style={{ gap, paddingHorizontal: padX, paddingTop: padTop, paddingBottom: padBottom }}>

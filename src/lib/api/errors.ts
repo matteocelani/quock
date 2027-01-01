@@ -1,5 +1,6 @@
 import { MS_PER_SECOND } from "@/lib/constants/magic-numbers";
 import type { MessageErrorCode } from "@/lib/db/types";
+import { isMac } from "@/lib/device/idiom";
 
 // Hook layer keys off `instanceof` here so React components never need try/catch (see 11.1/11.2).
 export type CloudErrorCode =
@@ -140,7 +141,7 @@ const OLLAMA_REPLY_CODES: Readonly<Partial<Record<OllamaFailureReason, MessageEr
 };
 // The failed reply's own card explains it, so a toast would only say it twice.
 export function isSaidOnReply(err: unknown): boolean {
-  return onDeviceRefusal(err) !== null || err instanceof OllamaError;
+  return onDeviceRefusal(err) !== null || err instanceof OllamaError || (isMac() && CloudAPIError.isCloudAPIError(err));
 }
 // The other side did answer, and said no: the cloud with a status, or the on-device model with a reason.
 export function isRefusal(err: unknown): boolean {

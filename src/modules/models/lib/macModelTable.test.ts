@@ -79,6 +79,13 @@ describe("cloudRows", () => {
     ]);
   });
 
+  it("keeps two sizes of one model in the same order whatever the server answers", () => {
+    const sizes = ["gpt-oss:120b-cloud", "gpt-oss:20b-cloud"].map((name) => describeCloudModel({ name }, undefined));
+    const names = (list: typeof sizes): string[] => cloudRows(list, "", CLOUD_SORT).map((e) => e.model.name);
+    expect(names(sizes)).toEqual(["gpt-oss:20b-cloud", "gpt-oss:120b-cloud"]);
+    expect(names([...sizes].reverse())).toEqual(names(sizes));
+  });
+
   it("does not match the suffix that is not shown", () => {
     expect(cloudRows(entries, "cloud", CLOUD_SORT)).toEqual([]);
   });
