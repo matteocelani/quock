@@ -251,6 +251,30 @@
 .qm-hover {
   background: var(--color-mac-hover);
 }
+/* The row a context menu belongs to, ringed by the system. */
+.qm-row-target {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--q-accent);
+  border-radius: 8px;
+}
+/* A title being renamed: the field's inset keeps the words where they were. */
+.qm-rename {
+  flex: 1;
+  height: 22px;
+  margin: 0 -7px;
+  padding: 0 7px;
+  border-radius: 5px;
+  align-items: flex-start;
+  justify-content: center;
+  background: var(--color-mac-composer);
+}
+.qm-text-selection {
+  position: absolute;
+  inset: 0 -1px;
+  background: var(--q-accent);
+  opacity: 0.28;
+}
 .qm-dot {
   width: 7px;
   height: 7px;
@@ -409,6 +433,86 @@
   justify-content: center;
   color: var(--q-label-2);
 }
+/* Thinking, opened: its steps hang under the words of the line above, on one rail. */
+.qm-steps {
+  margin: -2px 0 4px 15px;
+}
+.qm-step {
+  flex-direction: row;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--q-label-2);
+}
+.qm-step-rail {
+  width: 14px;
+  align-items: center;
+}
+.qm-step-mark {
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+.qm-step-line {
+  flex: 1;
+  width: 1px;
+  min-height: 8px;
+  background: var(--color-separator-opaque);
+}
+.qm-step-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+}
+.qm-step-text {
+  gap: 4px;
+  padding: 2px 0 10px;
+}
+.qm-steps .qm-step + .qm-step {
+  margin-top: 2px;
+}
+/* A table in a reply is as wide as its columns. */
+.qm-cells {
+  align-self: flex-start;
+  border: 1px solid var(--q-sep);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+}
+.qm-cells-row {
+  flex-direction: row;
+}
+.qm-cells-head {
+  font-weight: 600;
+  background: var(--color-fill-quaternary);
+}
+.qm-cell {
+  width: 128px;
+  padding: 6px 10px;
+}
+/* A picture you sent: 160 on its longer side. */
+.qm-image {
+  width: 120px;
+  height: 160px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* The largest text size (21): the words of the thread and the composer grow, and the column with them; controls do not. */
+.qm-large .qm-column { max-width: 860px; }
+.qm-large .qm-thread { gap: 32px; }
+.qm-large .qm-bubble { max-width: 590px; padding: 10px 16px; border-radius: 20px; font-size: 21px; line-height: 30px; letter-spacing: -0.36px; }
+.qm-large .qm-reply { gap: 15px; font-size: 21px; line-height: 32px; letter-spacing: -0.36px; }
+.qm-large .qm-bullet { gap: 13px; }
+.qm-large .qm-bullet-dot { width: 6px; height: 6px; margin: 13px 0 0 8px; }
+.qm-large .qm-meta { gap: 7px; font-size: 18px; line-height: 22px; letter-spacing: -0.44px; }
+.qm-large .qm-code-head { height: 36px; padding: 0 16px; font-size: 16px; line-height: 20px; letter-spacing: -0.31px; }
+.qm-large .qm-code-body { padding: 0 16px 16px; font-size: 18px; line-height: 27px; }
+.qm-large .qm-composer-text { font-size: 21px; line-height: 30px; letter-spacing: -0.36px; }
+.qm-large .qm-caret { height: 27px; }
 /* A notice above the composer, or a failed reply's card in the thread. */
 .qm-notice {
   flex-direction: row;
@@ -418,6 +522,16 @@
   border-radius: 12px;
   background: var(--color-mac-group);
   color: var(--q-label);
+}
+
+/* Text on its way under the composer; build.cjs paints the fade. */
+.qm-edge-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 132px;
+  z-index: 20;
 }
 
 /* ── Composer: one card, 24 above the window's edge in every chat, so it never moves; on an empty one the note sits under it. */
@@ -455,6 +569,55 @@
   height: 18px;
   border-radius: 999px;
   background: var(--q-accent);
+}
+/* Files over the window: the ring sits on the card's border. */
+.qm-drop {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--q-accent);
+  border-radius: 19px;
+}
+.qm-chips {
+  flex-direction: row;
+  gap: 8px;
+  padding: 10px 10px 0;
+}
+.qm-chip {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 10px;
+  border-radius: 10px;
+  background: var(--q-fill);
+  white-space: nowrap;
+  color: var(--q-label);
+}
+.qm-chip-picture {
+  width: 44px;
+  padding: 0;
+}
+.qm-chip-image {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.qm-chip-error {
+  border: 1px solid var(--q-danger);
+}
+.qm-chip-remove {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  background: var(--q-label);
+  border: 2px solid var(--color-mac-composer);
+  color: var(--color-mac-composer);
 }
 .qm-composer-bar {
   flex-direction: row;
@@ -797,6 +960,74 @@
 .qm-col-usage { width: 124px; padding-left: 28px; }
 /* The trailing slot every row keeps for the button that shows on hover. */
 .qm-col-action { width: 30px; justify-content: flex-end; }
+/* A maker without a logo. */
+.qm-monogram {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  align-items: center;
+  justify-content: center;
+  background: var(--q-fill-2);
+  font-size: 8px;
+  line-height: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--q-label-2);
+}
+/* A table longer than the window scrolls behind the foot bar. */
+.qm-table-clip {
+  flex: 1;
+  margin-bottom: 28px;
+  overflow: hidden;
+}
+/* Downloads stand above the table, on its columns. */
+.qm-downloads {
+  margin: 0 12px 16px;
+}
+.qm-download:last-child .qm-hairline {
+  display: none;
+}
+.qm-download {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.qm-progress {
+  width: 200px;
+  height: 4px;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: var(--q-fill-2);
+}
+.qm-download-controls {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 46px;
+}
+.qm-download-glyph {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label-2);
+}
+/* A model's details: labels end where values begin. */
+.qm-fact {
+  flex-direction: row;
+  gap: 10px;
+  white-space: nowrap;
+}
+.qm-fact-label {
+  width: 104px;
+  text-align: right;
+  color: var(--q-label-2);
+}
 .qm-foot {
   position: absolute;
   left: 0;
@@ -883,6 +1114,41 @@
 .qm-setting:first-child .qm-hairline {
   display: none;
 }
+/* A bordered list that scrolls inside the pane, and a text view. */
+.qm-list {
+  height: 220px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--color-mac-content);
+  border: 1px solid var(--q-sep);
+  overflow: hidden;
+}
+.qm-list-row {
+  flex: none;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.qm-list-row:nth-child(odd) {
+  background: var(--color-mac-row-alt);
+}
+.qm-list-thumb {
+  position: absolute;
+  right: 3px;
+  top: 4px;
+  width: 6px;
+  border-radius: 999px;
+  background: var(--q-label-3);
+}
+.qm-textview {
+  height: 84px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--color-mac-content);
+  border: 1px solid var(--q-sep);
+}
 
 /* ── Menu bar: the screen's, not the window's. */
 .qm-menubar {
@@ -906,4 +1172,101 @@
 }
 .qm-menubar-open {
   background: var(--q-fill-2);
+}
+
+/* ── First run: one column of 440 in the middle of the window. */
+.qm-first {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+}
+.qm-bear-lg {
+  width: 64px;
+  height: 64px;
+}
+.qm-bear-lg .qm-bear-tile {
+  border-radius: 18px;
+}
+.qm-first-body {
+  width: 440px;
+  margin: 28px 0;
+}
+.qm-first-buttons {
+  flex-direction: row;
+  gap: 8px;
+}
+.qm-first-buttons .qm-btn {
+  width: 200px;
+}
+.qm-first-foot {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.06px;
+  color: var(--q-label-2);
+}
+.qm-finding {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  margin: 0 14px;
+}
+.qm-finding:first-child .qm-hairline {
+  display: none;
+}
+.qm-promise {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* ── A view with nothing to show, centred under the toolbar. */
+.qm-blank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52px;
+  bottom: 52px;
+  align-items: center;
+  justify-content: center;
+}
+.qm-blank-actions {
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* ── Where the words or the buttons do not fit on one line, the action goes under them. */
+.qm-status-tall {
+  align-items: flex-start;
+  height: 47px;
+  padding-top: 8px;
+}
+.qm-notice-stack {
+  align-items: flex-start;
+}
+
+/* ── Boards: every form of one piece side by side, on the page's ground. */
+.qm-board {
+  position: absolute;
+  inset: 0;
+  background: var(--color-mac-content);
+  color: var(--q-label);
+}
+.qm-caption {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06px;
+  color: var(--q-label-2);
+}
+.qm-foot-sample {
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--color-mac-sidebar);
 }

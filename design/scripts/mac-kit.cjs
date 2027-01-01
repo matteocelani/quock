@@ -25,6 +25,7 @@ const CHATS = [
 const WHERE = { mac: "laptop", cloud: "cloud", apple: "sparkles", none: null };
 const PANES = [["General", "settings"], ["Ollama", "cpu"], ["Memory", "brain"], ["Text Actions", "text-cursor"], ["Privacy", "hand"]];
 const MENUS = ["File", "Edit", "View", "Chat", "Model", "Window", "Help"];
+const FINDER_MENUS = ["File", "Edit", "View", "Go", "Window", "Help"];
 const COLUMNS = {
   local: [["Name", "name"], ["Parameters", "params"], ["Quantization", "quant"], ["Size", "size"], ["Memory", "memory"]],
   cloud: [["Name", "name"], ["Good For", "good"], ["Images", "images"], ["Context", "context"], ["Usage", "usage"]],
@@ -45,11 +46,11 @@ function button(label, size) {
 }
 const buttons = (value, size) => list(value).map((label) => button(label, size)).join("");
 
-function lights(isCloseOnly) {
+function lights(isCloseOnly, isBehind) {
   const light = (id, color, isOff) =>
     tag(`qm-light${isOff ? " qm-light-off" : ""}`, id, "", isOff ? "" : `background: var(--color-${color})`);
   return tag("qm-lights", "Window controls",
-    light("Close", "red") + light("Minimize", "yellow", isCloseOnly) + light("Zoom", "green", isCloseOnly));
+    light("Close", "red", isBehind) + light("Minimize", "yellow", isCloseOnly) + light("Zoom", "green", isCloseOnly));
 }
 
 const sidebarToggle = (left, top) => tag("qm-toggle-sidebar", "Show or hide sidebar", icon("panel-left", 17, 1.9), `left: ${left}px; top: ${top}px`);
@@ -64,7 +65,9 @@ function row({ title, glyph, snippet, state = "", trailing = "" }) {
       ? tag("flex-row items-center", "Answering · animated",
         [1, 0.6, 0.3].map((opacity) => `<div style="width: 4px; height: 4px; border-radius: 999px; background: var(--q-live); opacity: ${opacity}"></div>`).join(""), "gap: 2px")
       : trailing;
-  const name = text(title, `qm-row-title${states.has("unread") ? " font-semibold" : ""}`);
+  const name = states.has("rename")
+    ? tag("qm-rename", "Title field", `<div class="qm-focus" style="border-radius: 8px"></div>` + tag("", "Selected text", `<div class="qm-text-selection"></div>${text(title)}`))
+    : text(title, `qm-row-title${states.has("unread") ? " font-semibold" : ""}`);
   // "…back from *Kyoto* on Sunday": the match is a semibold run of its own.
   const runs = (snippet ?? "").split("*").map((run, i) =>
     `<span class="text-subhead${i % 2 ? " font-semibold" : ""}" style="white-space: pre${isFocused ? "" : "; color: var(--q-label-2)"}">${run.replace(/^ | $/g, "&nbsp;")}</span>`).join("");
@@ -73,12 +76,15 @@ function row({ title, glyph, snippet, state = "", trailing = "" }) {
     : name;
   const lead = glyph ? `<div style="color: ${isFocused ? "var(--q-on-accent)" : "var(--q-label-2)"}">${icon(glyph, 14)}</div>` : "";
   return tag(`qm-row${snippet ? " qm-row-tall" : ""}${background ? ` qm-${background}` : ""}`, `Row · ${title}`,
-    lead + body + (dot ? tag("qm-row-slot", "", dot) : ""));
+    lead + body + (dot ? tag("qm-row-slot", "", dot) : "") + (states.has("target") ? `<div class="qm-row-target" id="Menu target"></div>` : ""));
 }
 
 const section = (label) => text(label, "qm-section");
 
-function status({ text: words, action, spinner, glyph = "circle-alert" }) {
+function status({ text: words, action, spinner, stack, glyph = "circle-alert" }) {
+  if (stack === "true")
+    return tag("qm-status qm-status-tall", "Ollama status",
+      `<div>${icon(glyph, 14)}</div>` + tag("flex-1", "", text(words) + text(action, "qm-link"), "gap: 2px"));
   return tag("qm-status", "Ollama status",
     `<div>${icon(spinner === "true" ? "loader" : glyph, 14)}</div>${text(words, "flex-1")}${action ? text(action, "qm-link") : ""}`);
 }
@@ -86,9 +92,11 @@ function status({ text: words, action, spinner, glyph = "circle-alert" }) {
 function sidebar(a, content) {
   const named = (key, title) => list(a[key]).includes(title);
   const stateOf = (title) =>
-    [["focused", "focus"], ["selected", "selected"], ["hover", "hover"], ["unread", "unread"], ["answering", "answering"]]
+    [["focused", "focus"], ["selected", "selected"], ["hover", "hover"], ["unread", "unread"], ["answering", "answering"], ["target", "target"], ["rename", "rename"]]
       .filter(([, key]) => named(key, title)).map(([state]) => state).join(" ");
-  const chats = CHATS.map(([label, titles]) => section(label) + titles.map((title) => row({ title, state: stateOf(title) })).join("")).join("");
+  // A chat that is not in the list joins it as the newest of today.
+  const withNewest = (label, titles) => (label === "Today" ? [...list(a.newest), ...titles] : titles);
+  const chats = CHATS.map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
   const arc = (path, style) => `<div style="position: absolute; left: 0; top: 0; ${style}"><svg width="14" height="14" viewBox="0 0 14 14"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>`;
   const ring = tag("", "Downloading",
     arc("M7 1.5 A5.5 5.5 0 1 1 6.99 1.5", "color: var(--color-separator-opaque)") + arc("M7 1.5 A5.5 5.5 0 0 1 9.5 11.9", "color: var(--q-accent)"), "width: 14px; height: 14px");
@@ -99,7 +107,7 @@ function sidebar(a, content) {
     sidebarToggle(198, 4) +
     tag("qm-search", "Search", `<div>${icon("search", 13, 2.2)}</div>${field}`) +
     row({ title: "Models", glyph: "cpu", state: stateOf("Models"), trailing: a.downloading === "true" ? ring : "" }) +
-    tag("flex-1", "Chats", content.trim() || chats, "overflow: hidden; margin-bottom: 8px") +
+    tag("flex-1", "Chats", content.trim() || chats, `overflow: hidden; margin-bottom: ${a.over === "true" ? 0 : 8}px`) +
     (a.status ? tag("qm-sidebar-foot", "Foot", hairline("top") + status({ text: a.status, action: a.action, spinner: a.spinner })) : ""));
 }
 
@@ -109,7 +117,7 @@ function toolbar(a) {
   const segment = (label, isOn) => tag(`qm-seg-item${isOn ? " qm-seg-on" : ""}`, label, `<span>${label}</span>`);
   const tools = isModels
     ? tag("qm-seg", "Models shown", segment("On This Mac", a.tab !== "cloud") + segment("Ollama Cloud", a.tab === "cloud")) +
-      tag("qm-glass qm-glass-round", "Add model", icon("plus", 18, 1.9))
+      tag(`qm-glass qm-glass-round${a.add === "off" ? " qm-tool-off" : ""}`, `Add model${a.add === "off" ? " · disabled" : ""}`, icon("plus", 18, 1.9))
     : tag("qm-glass", "Share · New chat",
       tag(`qm-tool${a.share === "off" ? " qm-tool-off" : ""}`, `Share${a.share === "off" ? " · disabled" : ""}`, icon("share", 17, 1.9)) +
       tag("qm-tool", "New chat", icon("square-pen", 17, 1.9)));
@@ -127,11 +135,14 @@ function hero({ title = "Good morning, Alex", sub = "What can I help with?" }) {
     text(sub, "text-body text-label-secondary", "margin-top: 4px"));
 }
 
-const notice = ({ glyph = "circle-alert", title, detail, actions }) =>
-  tag("qm-notice", "Notice",
+const notice = ({ glyph = "circle-alert", title, detail, actions, stack }) => {
+  const isStacked = stack === "true";
+  const row = tag("flex-row", "", buttons(actions), `gap: 8px${isStacked ? "; margin-top: 8px" : ""}`);
+  return tag(`qm-notice${isStacked ? " qm-notice-stack" : ""}`, "Notice",
     `<div style="color: var(--q-label-2)">${icon(glyph, 16)}</div>` +
-    tag("flex-1", "", (title ? text(title, "text-headline font-semibold") : "") + (detail ? `<span class="text-callout${title ? " text-label-secondary" : ""}">${detail}</span>` : ""), "gap: 2px") +
-    tag("flex-row", "", buttons(actions), "gap: 8px"));
+    tag("flex-1", "", (title ? text(title, "text-headline font-semibold") : "") + (detail ? `<span class="text-callout${title ? " text-label-secondary" : ""}">${detail}</span>` : "") + (isStacked ? row : ""), "gap: 2px") +
+    (isStacked ? "" : row));
+};
 
 function toast({ title, detail, action, glyph = "circle-check" }) {
   return tag("qm-toast", "Toast",
@@ -142,7 +153,7 @@ function toast({ title, detail, action, glyph = "circle-check" }) {
 function composer(a, content) {
   const isNarrow = a.narrow === "true";
   const toggle = (name, glyph, label, isOn, chevron) =>
-    tag(`qm-pill${isOn ? " qm-pill-on" : ""}`, `${name} · ${isOn ? "on" : "off"}`,
+    tag(`qm-pill${isOn ? " qm-pill-on" : ""}${a.pressed === name.toLowerCase() ? " qm-hover" : ""}`, `${name} · ${isOn ? "on" : "off"}`,
       `<div>${icon(glyph, 14)}</div>${isNarrow ? "" : `<span>${label}</span>`}${chevron ? `<div>${icon("chevron-down", 9, 2.6)}</div>` : ""}${isOn ? WASH : ""}`);
   const thinking = a.thinking ?? "auto";
   const isSet = thinking !== "auto";
@@ -150,7 +161,9 @@ function composer(a, content) {
   const hasCaret = a.caret !== "off";
   const lines = list(a.text);
   const caret = hasCaret ? `<div class="qm-caret" id="Caret" style="${lines.length ? "right: -2px" : "left: -2.5px"}"></div>` : "";
-  const words = lines.length
+  const words = a.drop === "true"
+    ? tag("flex-row items-center", "Drop to attach", `<div>${icon("paperclip", 15, 2)}</div>${text("Drop to attach", "font-medium")}`, "gap: 6px; color: var(--q-accent)")
+    : lines.length
     ? lines.map((line, i) => `<div class="flex-row"><div>${text(line)}${i === lines.length - 1 ? caret : ""}</div></div>`).join("")
     : `<div class="flex-row"><div>${text("Ask anything", "q-placeholder")}${caret}</div></div>`;
   const send = a.send === "stop"
@@ -168,19 +181,49 @@ function composer(a, content) {
     (a.jump === "true" ? tag("qm-glass qm-glass-round self-center", "Jump to latest", icon("arrow-down", 15), "width: 32px; height: 32px") : "") +
     (a.toast ? toast({ title: a.toast, detail: a["toast-detail"], action: a["toast-action"], glyph: a["toast-glyph"] }) : "") +
     (a.notice ? tag("qm-column", "", notice({ detail: a.notice, actions: a["notice-actions"] })) : "") +
-    tag("qm-column", "", tag("qm-composer", "Composer", content.trim() + tag("qm-composer-text", "Text", words) + tag("qm-composer-bar", "Bar", bar))) +
+    tag("qm-column", "", tag("qm-composer", "Composer", content.trim() + tag("qm-composer-text", "Text", words) + tag("qm-composer-bar", "Bar", bar) + (a.drop === "true" ? `<div class="qm-drop" id="Drop ring"></div>` : ""))) +
     (a.note === "true" ? text("Quock can make mistakes. Check important info.", "qm-note text-subhead text-label-secondary") : ""));
+}
+
+// An attachment in the composer: a picture when the tag holds one, else a file with its name and one line under it.
+function chip(a, content) {
+  const isPicture = content.trim() !== "";
+  const remove = a.hover === "true" ? tag("qm-chip-remove", "Remove", icon("x", 10, 3)) : "";
+  const ink = a.error ? "var(--q-danger)" : "var(--q-label-2)";
+  const file = `<div style="color: ${ink}">${icon(a.error ? "circle-alert" : a.glyph ?? "file-text", 18, 1.8)}</div>` +
+    tag("", "", text(a.name, "text-callout font-medium") + text(a.error ?? a.detail ?? "", "text-subhead", `color: ${ink}`), "gap: 1px");
+  return tag(`qm-chip${isPicture ? " qm-chip-picture" : ""}${a.error ? " qm-chip-error" : ""}`, `Attachment · ${a.name}`,
+    (isPicture ? tag("qm-chip-image", "Picture", content) : file) + remove);
+}
+
+// A step of the model's thinking on its rail: a check, or a dot in the live colour while it runs. Text inside it is unfolded.
+function step(a, content) {
+  const isLive = a.state === "live";
+  const isOpen = content.trim() !== "";
+  const mark = isLive
+    ? `<div class="qm-dot" id="Running · animated" style="background: var(--q-live)"></div>`
+    : icon("check", 11, 2.8);
+  return tag("qm-step", `Step · ${a.title}`,
+    tag("qm-step-rail", "", tag("qm-step-mark", isLive ? "Running" : "Done", mark) + (a.last === "true" ? "" : `<div class="qm-step-line" id="Rail"></div>`)) +
+    tag("flex-1", "",
+      tag("qm-step-head", "", text(a.title, "font-medium text-foreground") + (a.time ? text(a.time) : "") + `<div>${icon(isOpen ? "chevron-down" : "chevron-right", 9, 2.8)}</div>`) +
+      (isOpen ? tag("qm-step-text", "Text", content.trim()) : "")));
 }
 
 function actions(a) {
   const isUser = a.for === "user";
-  const names = isUser ? [["Copy", "copy"], ["Edit", "pencil"]] : [["Copy", "copy"], ["Retry", "rotate-cw"], ["Branch", "git-branch"], ["Share", "share"]];
+  const names = isUser ? [["Copy", "copy"], ["Edit", "pencil"]] : [["Copy", "copy"], ["Retry", "rotate-cw"], ["Branch", "git-branch"], ["Share", "share"]].filter(([name]) => name !== "Retry" || a.retry !== "off");
   const pager = a.versions
     ? tag("qm-meta", "Versions", `<div>${icon("chevron-left", 12)}</div><span>${a.versions}</span><div>${icon("chevron-right", 12)}</div>`, "align-self: center; margin: 0 6px")
     : "";
   return tag(`qm-actions${isUser ? " qm-actions-user" : ""}`, isUser ? "Message actions" : "Reply actions",
     pager + names.map(([name, glyph]) => tag(`qm-action${a.hover === name ? " qm-hover" : ""}`, name, icon(glyph, 14, 1.9))).join(""));
 }
+
+// Inter draws Control as a small caret, so that sign is an icon.
+const keys = (value, style) => value.startsWith("⌃")
+  ? tag("flex-row items-center", "Keys", `<div>${icon("chevron-up", 11, 2.2)}</div>${text(value.slice(1))}`, style)
+  : text(value, "", style);
 
 function menuItem(a) {
   const [isOn, isOff, isDanger] = ["on", "off", "danger"].map((state) => a.state === state);
@@ -190,15 +233,15 @@ function menuItem(a) {
     (a.column === "none" ? `<div style="width: 4px"></div>` : tag("qm-menu-check", "", a.check === "true" ? icon("check", 13, 2.6) : "", "padding-left: 3px")) +
     (a.icon ? tag("qm-menu-icon", "", icon(a.icon, 14)) : "") +
     tag("flex-1", "", text(a.label) + (a.sub ? text(a.sub, "text-subhead", `color: ${quiet}`) : ""), "gap: 1px") +
-    (a.key ? text(a.key, "", `margin-left: 24px; color: ${quiet}`) : "") +
+    (a.key ? keys(a.key, `margin-left: 24px; color: ${quiet}`) : "") +
     (a.submenu === "true" ? `<div style="margin-left: 16px; color: ${quiet}">${icon("chevron-right", 12, 2.4)}</div>` : ""),
-    [isOn && "background: var(--q-accent)", ink && `color: ${ink}`].filter(Boolean).join("; "));
+    [isOn && "background: var(--q-accent)", a.state === "open" && "background: var(--color-mac-selection)", ink && `color: ${ink}`].filter(Boolean).join("; "));
 }
 
 const bear = `<div class="qm-alert-icon" id="Quock icon"><i data-asset="Quock" data-size="28"></i></div>`;
 const alert = (a) =>
   tag("qm-alert", "Alert",
-    bear + `<span class="text-headline font-semibold">${a.title}</span><span class="text-subhead" style="margin-top: 6px">${a.message}</span>` +
+    bear + `<span class="text-headline font-semibold">${a.title}</span>${a.message ? `<span class="text-subhead" style="margin-top: 6px">${a.message}</span>` : ""}` +
     tag(`qm-alert-buttons${a.stack === "true" ? " qm-alert-stack" : ""}`, "Buttons", buttons(a.buttons, "lg")), a.style);
 
 function popover(a, content) {
@@ -217,13 +260,17 @@ function table(a, content) {
     tag("qm-table-head", "Table head", head + tag("qm-col-action", "", "") + hairline("bottom")) + tag("", "Rows", content, "padding-top: 4px"));
 }
 
+// The maker's logo; `monogram` for a maker without one, `glyph` for what has no maker.
+function makerMark(a, ink = "var(--q-label-2)") {
+  if (a.monogram) return tag("qm-monogram", "Maker", `<span>${a.monogram}</span>`);
+  return a.glyph ? `<div style="color: ${ink}">${icon(a.glyph, 16, 1.9)}</div>` : `<div><i data-asset="providers/${a.mark}" data-size="16"></i></div>`;
+}
+
 function model(a) {
   const isFocused = a.state === "focused";
   const badge = (label) => tag("qm-tag", label, `<span>${label}</span>`, isFocused ? "color: var(--q-on-accent); background: transparent; border: 1px solid var(--q-on-accent)" : "");
-  const mark = a.glyph
-    ? `<div style="color: ${isFocused ? "var(--q-on-accent)" : "var(--q-label-2)"}">${icon(a.glyph, 16, 1.9)}</div>`
-    : `<div><i data-asset="providers/${a.mark}" data-size="16"></i></div>`;
-  const eye = a.images === "true" ? `<div style="color: var(--q-label-2)">${icon("eye", 14)}</div>` : "";
+  const mark = makerMark(a, isFocused ? "var(--q-on-accent)" : "var(--q-label-2)");
+  const eye = a.images === "true" ? `<div style="color: ${isFocused ? "var(--q-on-accent)" : "var(--q-label-2)"}">${icon("eye", 14)}</div>` : "";
   const col = (key, content) => tag(`qm-col qm-col-${key}`, "", content, isFocused ? "color: var(--q-on-accent)" : "");
   const name = (extra) => col("name", mark + text(a.name) + extra);
   const cells = a.usage
@@ -233,12 +280,29 @@ function model(a) {
       col("params", text(a.params ?? "")) + col("quant", text(a.quant ?? "")) + col("size", text(a.size ?? "")) +
       col("memory", a.memory ? `<div class="qm-dot" id="In memory" style="background: var(--q-ok)"></div>${text(a.memory)}` : "");
   const action = a.action ? tag("qm-action qm-hover", "Row action", icon(a.action, 14)) : "";
-  return tag(`qm-table-row${a.state ? ` qm-${a.state}` : ""}`, a.name, cells + tag("qm-col-action items-end", "", action));
+  return tag(`qm-table-row${a.state ? ` qm-${a.state}` : ""}`, a.name, cells + tag("qm-col-action items-end", "", action) + (a.state === "target" ? `<div class="qm-row-target" id="Menu target" style="border-radius: 6px"></div>` : ""));
 }
+
+// A download above the table: `progress` is the bar, in percent; the accent is for the one that moves.
+function download(a) {
+  const isRunning = a.state === "running";
+  const bar = a.progress
+    ? tag("qm-progress", "Progress", `<div style="width: ${a.progress}%; height: 4px; border-radius: 999px; background: var(--${isRunning ? "q-accent" : "q-label-3"})"></div>`)
+    : "";
+  // Solid, as the system draws them; lucide has them in outline only.
+  const solid = (path) => `<svg width="12" height="12" viewBox="0 0 12 12"><path d="${path}" fill="currentColor"/></svg>`;
+  const glyphs = { Pause: solid("M2.5 1.5 H5 V10.5 H2.5 Z M7 1.5 H9.5 V10.5 H7 Z"), Resume: solid("M3 1.2 L10.6 6 L3 10.8 Z"), Stop: icon("x", 13, 2.2) };
+  const control = (name) => tag(`qm-download-glyph${a.hover === name ? " qm-hover" : ""}`, name, glyphs[name]);
+  return tag("qm-download", `Download · ${a.name}`,
+    makerMark(a) + tag("flex-1", "", text(a.name) + text(a.detail, "text-subhead text-label-secondary"), "gap: 1px") + bar +
+    tag("qm-download-controls", "Controls", buttons(a.button) + list(a.actions ?? "Resume").map(control).join("") + control("Stop")) + hairline("bottom"));
+}
+
+const fact = (a) => tag("qm-fact", a.label, text(a.label, "qm-fact-label") + text(a.value));
 
 const filter = (a) =>
   tag("qm-field qm-filter", "Filter", `<div style="color: var(--q-label-2)">${icon("list-filter", 13, 2.2)}</div>${a.text ? text(a.text) : text("Filter", "text-label-secondary")}`);
-const foot = (a) => tag("qm-foot", "Foot bar", hairline("top") + text(a.left) + text(a.right));
+const foot = (a) => tag("qm-foot", "Foot bar", hairline("top") + text(a.left) + text(a.right ?? ""));
 
 function settings(a, content) {
   const panes = PANES.map(([name, glyph]) => tag(`qm-pane${name === a.pane ? " qm-pane-on" : ""}`, name, icon(glyph, 20, 1.7) + `<span>${name}</span>`)).join("");
@@ -250,40 +314,78 @@ const group = (a, content) =>
   tag("", a.label ?? "Group",
     (a.label ? text(a.label, "qm-group-label") : "") + tag("qm-group", "Rows", content) + (a.footer ? `<span class="qm-group-footer">${a.footer}</span>` : ""));
 
+const toggleSwitch = (state) => tag(`qm-switch${state === "off" ? " qm-switch-off" : ""}`, `Switch · ${state}`, `<div class="qm-knob"></div>`);
+
 function setting(a) {
   const dot = a.dot ? `<div class="qm-dot" id="Dot" style="background: var(--${a.dot === "on" ? "q-ok" : a.dot === "warn" ? "color-orange" : "q-label-3"})"></div>` : "";
   const control =
     (a.popup ? tag("qm-popup", "Pop-up", text(a.popup) + `<div style="color: var(--q-label-2)">${icon("chevrons-up-down", 11, 2.4)}</div>`) : "") +
-    (a.switch ? tag(`qm-switch${a.switch === "off" ? " qm-switch-off" : ""}`, `Switch · ${a.switch}`, `<div class="qm-knob"></div>`) : "") +
+    (a.switch ? toggleSwitch(a.switch) : "") +
     buttons(a.buttons);
   return tag("qm-setting", a.label || "Row", hairline("top") + (a.label ? text(a.label) : "") + GROW + dot + (a.value ? text(a.value, "text-label-secondary") : "") + control);
 }
 
+// A first-run page: one centred column, no sidebar and no toolbar. "Your chats stay *yours*": the word between stars is set in serif.
+function firstRun(a, content) {
+  const title = a.title.split("*").map((run, i) =>
+    i % 2 ? `<span style="font-family: Georgia, 'New York', serif; font-style: italic; font-weight: 400">${run}</span>` : run).join("");
+  const foot = list(a.foot).map((words) => text(words)).join(`<div style="width: 2px; height: 2px; border-radius: 999px; background: var(--q-label-2)"></div>`);
+  return tag("qm-first", "First run",
+    (a.bear === "true" ? tag("qm-bear qm-bear-lg", "Bear", `<kit-aura size="220" left="-78" top="-78"></kit-aura>` + tag("qm-bear-tile", "Bear tile", `<i data-asset="Quock" data-size="36"></i>`)) : "") +
+    `<span class="text-title-1 font-semibold" style="white-space: nowrap">${title}</span>` +
+    (a.sub ? text(a.sub, "text-body text-label-secondary", "margin-top: 4px") : "") +
+    tag("qm-first-body", "Body", content) +
+    tag("qm-first-buttons", "Buttons", buttons(a.buttons, "lg")) +
+    (foot ? tag("qm-first-foot", "Foot", foot) : ""));
+}
+
+// What Quock found on this Mac: a row that reports, with a check when it is ready or the one button that helps.
+const finding = (a) =>
+  tag("qm-finding", a.label, hairline("top") +
+    `<div style="color: var(--q-label-2)">${icon(a.glyph, 20, 1.7)}</div>` +
+    tag("flex-1", "", text(a.label, "font-semibold") + text(a.value, "text-callout text-label-secondary"), "gap: 2px") +
+    (a.ready === "true" ? `<div id="Ready" style="color: var(--q-ok)">${icon("check", 16, 2.6)}</div>` : "") + buttons(a.button));
+
+const promise = (a) =>
+  tag("qm-promise", a.title,
+    `<div style="color: var(--q-label-2)">${icon(a.glyph, 20, 1.7)}</div>` +
+    tag("flex-1", "", text(a.title, "font-semibold") + `<span class="text-callout text-label-secondary" style="max-width: 366px">${a.text}</span>` + (a.link ? text(a.link, "text-callout qm-link", "margin-top: 2px") : ""), "gap: 2px") +
+    (a.switch ? toggleSwitch(a.switch) : ""));
+
+// A view with nothing to show: what it is for, and the one way on.
+const blank = (a) =>
+  tag("qm-blank", "Nothing here yet",
+    `<div style="opacity: 0.3; margin-bottom: 14px">${icon(a.glyph, 40, 1.4)}</div>` +
+    text(a.title, "text-title-2 font-semibold") + `<span class="text-body text-label-secondary" style="margin-top: 6px; text-align: center">${a.text}</span>` +
+    tag("qm-blank-actions", "Actions", buttons(a.button, "lg") + (a.link ? text(a.link, "qm-link") : "")));
+
 function menubar(a) {
   const item = (label, className = "") => tag(`qm-menubar-item${list(a.open).includes(label) ? " qm-menubar-open" : ""}`, label, `<span${className}>${label}</span>`);
   return tag("qm-menubar", "Menu bar",
-    item("Quock", ` class="font-bold"`) + MENUS.map((label) => item(label)).join("") + GROW +
+    item(a.app ?? "Quock", ` class="font-bold"`) + (a.app ? FINDER_MENUS : MENUS).map((label) => item(label)).join("") + GROW +
     tag("flex-row items-center", "System items", `<div>${icon("wifi", 15)}</div><div>${icon("battery-full", 18)}</div>${text("Fri 1 Jan  9:41")}`, "gap: 14px; padding-right: 8px"));
 }
 
 // name: [the attributes it takes, the markup it draws from them and from what it holds].
 const TAGS = {
-  window: ["controls style", (a, content) => tag("qm-window", "Window", lights(a.controls === "close") + content, a.style)],
-  toolbar: ["title share actions tab sidebar", toolbar],
-  sidebar: ["selected focus hover unread answering downloading query over status action spinner", sidebar],
+  window: ["controls style", (a, content) => tag("qm-window", "Window", lights(a.controls === "close" || a.controls === "off", a.controls === "off") + content, a.style)],
+  toolbar: ["title share actions tab sidebar add", toolbar],
+  sidebar: ["selected focus hover unread answering downloading query over status action spinner target rename without newest", sidebar],
   section: ["label", (a) => section(a.label)],
   row: ["title snippet glyph state", row],
-  status: ["text action spinner glyph", status],
+  status: ["text action spinner glyph stack", status],
   hero: ["title sub", hero],
-  composer: ["model where search thinking text send caret note narrow pressed jump notice notice-actions toast toast-detail toast-action toast-glyph", composer],
-  notice: ["glyph title detail actions", notice],
+  composer: ["model where search thinking text send caret note narrow pressed jump notice notice-actions toast toast-detail toast-action toast-glyph drop", composer],
+  chip: ["name detail glyph error hover", chip],
+  notice: ["glyph title detail actions stack", notice],
   toast: ["title detail action glyph", toast],
-  actions: ["for hover versions", actions],
+  actions: ["for hover versions retry", actions],
+  step: ["title time state last", step],
   menu: ["style", (a, content) => tag("qm-menu", "Menu", content, a.style)],
   "menu-title": ["label", (a) => text(a.label, "qm-menu-title")],
   "menu-item": ["label sub key icon check submenu state column", menuItem],
   "menu-rule": ["", () => `<div class="qm-menu-rule" id="Hairline"></div>`],
-  menubar: ["open", menubar],
+  menubar: ["open app", menubar],
   alert: ["title message buttons stack style", alert],
   sheet: ["style", (a, content) => tag("qm-sheet", "Sheet", content, a.style)],
   popover: ["arrow style", popover],
@@ -291,12 +393,18 @@ const TAGS = {
   pointer: ["kind style", (a) => tag("qm-pointer", "Pointer", POINTERS[a.kind ?? "arrow"], a.style)],
   button: ["label size", (a) => button(a.label, a.size)],
   table: ["view sort order", table],
-  model: ["name mark glyph params quant size memory default images good context usage pro state action", model],
+  model: ["name mark monogram glyph params quant size memory default images good context usage pro state action", model],
+  download: ["name mark monogram glyph detail progress state actions button hover", download],
+  fact: ["label value", fact],
   filter: ["text", filter],
   foot: ["left right", foot],
   settings: ["pane style", settings],
   group: ["label footer", group],
   setting: ["label value dot buttons switch popup", setting],
+  "first-run": ["title sub bear buttons foot", firstRun],
+  finding: ["glyph label value ready button", finding],
+  promise: ["glyph title text link switch", promise],
+  blank: ["glyph title text button link", blank],
 };
 
 // Innermost tags first, so a tag can hold others.

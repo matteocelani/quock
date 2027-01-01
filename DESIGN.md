@@ -124,7 +124,7 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | Design | Code |
 | --- | --- |
 | `kit-mac-window`, `kit-mac-toolbar`, `kit-mac-menubar`, `kit-mac-menu`, `kit-mac-alert`, `kit-mac-popover`, `kit-mac-tooltip` | drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React |
-| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-button` | `src/components/mac/`, over the same hooks and stores as the other devices |
+| `kit-mac-sidebar`, `kit-mac-composer`, `kit-mac-chip`, `kit-mac-hero`, `kit-mac-actions`, `kit-mac-step`, `kit-mac-notice`, `kit-mac-toast`, `kit-mac-table`, `kit-mac-filter`, `kit-mac-foot`, `kit-mac-download`, `kit-mac-fact`, `kit-mac-settings`, `kit-mac-group`, `kit-mac-sheet`, `kit-mac-button`, `kit-mac-first-run`, `kit-mac-finding`, `kit-mac-promise`, `kit-mac-blank` | `src/components/mac/`, over the same hooks and stores as the other devices |
 | `kit-mac-pointer` | no code: the pointer, drawn for reference |
 | `q-orb` | `GlassOrb` (glass only on floating controls) |
 | `q-btn` | `Button` (`q-btn-primary` → primary, `q-btn-danger` → secondary with `tone="destructive"`: a red label on the neutral fill; `q-btn-sm` → size `sm`; the borderless accent label and `q-link` as a button → plain; the pill on the card surface, Sign Out → card (with `tone="destructive"` for the red label); a leading glyph through `icon`) |
