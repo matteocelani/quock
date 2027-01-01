@@ -108,9 +108,11 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   #if targetEnvironment(macCatalyst)
     private static let openLinkTitle = "Open Link"
     private static func menuImage(_ name: String) -> UIImage? { nil }
+    private static func section(_ items: [UIMenuElement]) -> [UIMenuElement] { [UIMenu(options: .displayInline, children: items)] }
   #else
     private static let openLinkTitle = "Open"
     private static func menuImage(_ name: String) -> UIImage? { UIImage(systemName: name) }
+    private static func section(_ items: [UIMenuElement]) -> [UIMenuElement] { items }
   #endif
 
   required init(appContext: AppContext? = nil) {
@@ -295,7 +297,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     if range.length == 0, !emptyActions.isEmpty { return UIMenu(children: items(emptyActions, text: "")) }
     guard range.length > 0, !actions.isEmpty else { return UIMenu(children: suggestedActions) }
     // Quock's items come after the system ones; iOS pages the menu on its own.
-    return UIMenu(children: suggestedActions + items(actions, text: plainText(in: range)))
+    return UIMenu(children: suggestedActions + Self.section(items(actions, text: plainText(in: range))))
   }
 
   private func items(_ actions: [SelectableAction], text: String) -> [UIMenuElement] {
