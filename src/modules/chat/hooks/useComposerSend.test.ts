@@ -85,6 +85,14 @@ describe("useComposerSend", () => {
   });
 
   describe("send", () => {
+    it("sends what the field holds on Return, the letter React has not drawn yet included", () => {
+      const { result } = render(args({ text: "hell" }));
+      act(() => result.current.submit("  "));
+      expect(mockSend).not.toHaveBeenCalled();
+      act(() => result.current.submit("hello"));
+      expect(lastInput().text).toBe("hello");
+    });
+
     it("holds the files until the turn is stored, the chat left meanwhile or not, and no longer", async () => {
       mockSend.mockReturnValue(new Promise(() => undefined));
       const { result, unmount } = render(args({ attachments: [attachment("a", "ready")] }));

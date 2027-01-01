@@ -21,6 +21,14 @@ const CHATS = [
   ["Previous 7 days", ["Swift concurrency questions", "Budget spreadsheet formulas", "Bike chain keeps slipping", "Names for a small bakery"]],
   ["Older", ["Reading list on typography", "Sourdough starter schedule", "Learn Bézier curves"]],
 ];
+// The chats of the App Store slides and posters (`chats="store"`), the same people as on the iPhone's.
+const STORE_CHATS = [
+  ["Pinned", ["Questions for my doctor", "Savings plan for the house"]],
+  ["Today", ["Ask my boss for a raise", "Why can’t I sleep lately?"]],
+  ["Yesterday", ["Letter to my landlord", "How do I say sorry to Sam?"]],
+  ["Previous 7 days", ["Compare two job offers", "Help with my tax return", "Names for the baby", "What to ask a therapist"]],
+  ["Older", ["Cover letter, second try", "Birthday speech for Dad"]],
+];
 // Where a reply comes from: the glyph beside the model's name.
 const WHERE = { mac: "laptop", cloud: "cloud", apple: "sparkles", none: null };
 const PANES = [["General", "settings"], ["Ollama", "cpu"], ["Memory", "brain"], ["Text Actions", "text-cursor"], ["Privacy", "hand"]];
@@ -96,7 +104,7 @@ function sidebar(a, content) {
       .filter(([, key]) => named(key, title)).map(([state]) => state).join(" ");
   // A chat that is not in the list joins it as the newest of today.
   const withNewest = (label, titles) => (label === "Today" ? [...list(a.newest), ...titles] : titles);
-  const chats = CHATS.map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
+  const chats = (a.chats === "store" ? STORE_CHATS : CHATS).map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
   const arc = (path, style) => `<div style="position: absolute; left: 0; top: 0; ${style}"><svg width="14" height="14" viewBox="0 0 14 14"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>`;
   const ring = tag("", "Downloading",
     arc("M7 1.5 A5.5 5.5 0 1 1 6.99 1.5", "color: var(--color-separator-opaque)") + arc("M7 1.5 A5.5 5.5 0 0 1 9.5 11.9", "color: var(--q-accent)"), "width: 14px; height: 14px");
@@ -370,7 +378,7 @@ function menubar(a) {
 const TAGS = {
   window: ["controls style", (a, content) => tag("qm-window", "Window", lights(a.controls === "close" || a.controls === "off", a.controls === "off") + content, a.style)],
   toolbar: ["title share actions tab sidebar add", toolbar],
-  sidebar: ["selected focus hover unread answering downloading query over status action spinner target rename without newest", sidebar],
+  sidebar: ["chats selected focus hover unread answering downloading query over status action spinner target rename without newest", sidebar],
   section: ["label", (a) => section(a.label)],
   row: ["title snippet glyph state", row],
   status: ["text action spinner glyph stack", status],
