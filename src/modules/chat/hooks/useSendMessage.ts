@@ -3,9 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import type { FailedSendRestore, UiAttachment } from "@/modules/chat/types";
-import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
-import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
+import { isMac } from "@/lib/device/idiom";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useIsMemoryOn } from "@/modules/chat/hooks/useIsMemoryOn";
@@ -28,12 +27,10 @@ import {
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
 import { useTurn, type Turn } from "@/modules/chat/hooks/useTurn";
 import { useUnsentTurn } from "@/modules/chat/hooks/useUnsentTurn";
-import { useUpdateReplyUnread } from "@/modules/chat/hooks/useUpdateReplyUnread";
-import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
+import { useRunReply } from "@/modules/chat/hooks/useRunReply";
 import { appendTurnToCache, bumpSidebar, gateVisionAttachments, locateAssistantTurn, patchChatCache, pinChatModel, pruneAttachmentMap, recordTextTrim, withContinueInstruction } from "@/modules/chat/lib/sendHelpers";
 import { describePickFailures, topNotice, type PickFailure, type SendNotice } from "@/modules/chat/lib/sendNotices";
-import { addMemory, replayHistory, type ReplayedHistory } from "@/modules/chat/lib/chatOpening";
-import { chooseTools } from "@/modules/chat/lib/tools";
+import { replayHistory, type ReplayedHistory } from "@/modules/chat/lib/chatOpening";
 import { extractPdfText, isPdf, type PdfTextResult } from "@/modules/chat/lib/pdfDocument";
 import { serializePdfText } from "@/modules/chat/lib/attachmentText";
 import { deleteWithFiles } from "@/modules/chat/lib/attachmentFiles";
@@ -77,8 +74,7 @@ function warnTryAgain(err: unknown): void {
 }
 
 export function useSendMessage(chatId: ChatId): UseSendMessageResult {
-  const { client } = useApi();
-  const { chats, messages, attachments, memory, extras } = useDb();
+  const { chats, messages, attachments } = useDb();
   const { sendModel: model } = useChatModel(chatId);
   const hasVision = useHasVisionCapability(model?.name);
   const hasTools = useHasToolsCapability(model?.name);
@@ -87,21 +83,14 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   const hasThinking = useHasThinkingCapability(model?.name);
   // Sticky modes persisted per chat. Thinking is OPTIONAL: only an explicit on (and a thinking-capable model)
   // forces `think: true`; otherwise the flag is omitted so the model decides. Applied uniformly to every path.
-  const { thinkEnabled, webSearchEnabled } = useChatComposerModes(chatId);
-  const forceThink = thinkEnabled && hasThinking;
+  const { thinkEnabled, webSearchEnabled, thinkLevel } = useChatComposerModes(chatId, model?.name);
+  const forceThink = isMac() ? (thinkLevel ?? false) !== false : thinkEnabled && hasThinking;
   // Action references from the store are stable across renders (created once by `create`), so we read them via selectors without churning effect deps.
-  const setPausedReply = usePausedReplyStore((s) => s.set);
-  const endStream = useStreamingStore((s) => s.endStream);
-  const setToolActivity = useStreamingStore((s) => s.setToolActivity);
-  const setReasoning = useStreamingStore((s) => s.setReasoning);
-  const joinEngine = useStreamingStore((s) => s.joinEngine);
-  const leaveEngine = useStreamingStore((s) => s.leaveEngine);
   const ctxAbort = useStreamingStore((s) => s.abort);
   const isStreaming = useStreamingStore((s) =>
     s.streamingChatIds.has(chatId),
   );
   const queryClient = useQueryClient();
-  const markReplyUnread = useUpdateReplyUnread();
   const toast = useToast();
   const autoTitle = useUpdateChatAutoTitle();
   const runTurn = useTurn(chatId);
@@ -111,70 +100,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
   }, [ctxAbort, chatId]);
   // A failure toast's Try Again reruns the same rewrite; the callbacks are defined below, so it reaches them late.
   const rewriteAgainRef = React.useRef<RewriteAgain | null>(null);
-  // Thin wrapper: adds the memory block and the tool set, builds the RunStreamContext once per call, delegates to the pipeline.
-  const runStreamWithContext = React.useCallback(
-    async (
-      turn: Turn,
-      modelName: string,
-      assistantId: MessageId,
-      history: ReplayedHistory,
-      think: boolean | undefined,
-      isWebOn: boolean,
-      seed?: StreamSeed,
-    ): Promise<void> => {
-      const { messages: wireMessages, canEditMemory } = await addMemory(
-        history,
-        memory,
-        isMemoryEnabled,
-        hasConfirmedTools,
-      );
-      turn.handOver();
-      await runStream(
-        {
-          client,
-          chatId,
-          messages,
-          queryClient,
-          extras,
-          controller: turn.controller,
-          endStream,
-          setToolActivity,
-          setReasoning,
-          onReplyFinished: (): void => void markReplyUnread(chatId),
-          onReplyPaused: (hasText): void => setPausedReply(chatId, { id: assistantId, hasText }),
-          joinEngine,
-          leaveEngine,
-        },
-        modelName,
-        assistantId,
-        wireMessages,
-        think,
-        chooseTools(isWebOn, canEditMemory),
-        canEditMemory ? { store: memory, hasUntrustedContext: history.hasUntrustedContext } : undefined,
-        seed,
-      );
-      // Not awaited, and after every run so a first reply that landed on Retry or Continue gets titled too; the hook checks that a title is due.
-      void autoTitle.generate(chatId, modelName);
-    },
-    [
-      autoTitle,
-      chatId,
-      markReplyUnread,
-      setPausedReply,
-      client,
-      endStream,
-      hasConfirmedTools,
-      memory,
-      extras,
-      isMemoryEnabled,
-      joinEngine,
-      leaveEngine,
-      messages,
-      queryClient,
-      setReasoning,
-      setToolActivity,
-    ],
-  );
+  const runStreamWithContext = useRunReply({ chatId, thinkLevel, isMemoryEnabled, hasConfirmedTools, autoTitle });
   const { failPending, settleStopped } = useUnsentTurn(chatId);
   // What the model is asked behind: the given turns with their documents, saying and tagging any that had to be cut.
   const replay = React.useCallback(

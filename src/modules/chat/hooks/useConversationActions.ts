@@ -7,7 +7,7 @@ import {
   DEFAULT_DEEP_DIVE_INSTRUCTION,
   DEFAULT_WEB_SEARCH_INSTRUCTION,
 } from "@/lib/constants/excerptInstructions";
-import { onDeviceRefusal } from "@/lib/api/errors";
+import { isSaidOnReply, onDeviceRefusal } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import {
   branchFailedToast,
@@ -85,7 +85,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   const { retry, continueTurn, editAndResend, abort, send } = useSendMessage(chatId);
   const { model, sendModel, removedName } = useChatModel(chatId);
   const canWebSearch = useHasToolsCapability(model?.name);
-  const { webSearchEnabled } = useChatComposerModes(chatId);
+  const { webSearchEnabled } = useChatComposerModes(chatId, model?.name);
   // Null means the user never reworded it, so the shipped default applies.
   const deepDiveInstruction = useSettingsStore((s) => s.deepDiveInstruction);
   const webSearchInstruction = useSettingsStore((s) => s.webSearchInstruction);
@@ -117,7 +117,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isBusy()) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.warn("useConversationActions: retry failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return; // The reply's own card says so.
         toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },
@@ -195,7 +195,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isStreaming) abort();
       void editAndResend(userMessageId, newContent).catch((err: unknown) => {
         console.warn("useConversationActions: editAndResend failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return; // The reply's own card says so.
         toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
       });
     },
@@ -216,7 +216,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: deep dive failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return; // The reply's own card says so.
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.deepDive(excerpt)));
       });
       return true;
@@ -231,7 +231,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: web search failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return; // The reply's own card says so.
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.webSearch(excerpt)));
       });
       return true;

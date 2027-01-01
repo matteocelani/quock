@@ -9,7 +9,8 @@ import {
   resetAtFromError,
   StreamInterruptedError,
 } from "@/lib/api/errors";
-import type { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
+import type { ThinkLevel } from "@/lib/db/chatModesRepository";
+import type { MessageExtrasRepository, RunDetail } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import type { ChatSummary, DbMessage, MessageErrorCode, MessageStatus } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
@@ -21,6 +22,8 @@ import {
   type WireChatMessage,
 } from "@/modules/chat/api/chat";
 import { ReplyPausedError, sendOnDeviceChatMessage } from "@/modules/chat/api/onDeviceChat";
+import { failureDetail, isConnectionLost, replyErrorCode, sendOllamaChatMessage } from "@/modules/chat/lib/ollamaReply";
+import type { StreamBuffers } from "@/modules/chat/lib/streamBuffers";
 import { engineOf } from "@/lib/onDevice/localEngines";
 import { notifyAnswerReady } from "@/lib/notifications/answerNotification";
 import {
@@ -55,37 +58,6 @@ import {
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type { ToolActivity } from "@/modules/chat/stores/streaming.store";
 
-// Per-call mutable buffer held in a closure so it survives every flush micro-task.
-interface StreamBuffers {
-  // Visible answer (inline <think> stripped out); derived from `rawContent` on each chat event.
-  content: string;
-  // Raw content bytes as streamed, including any inline <think> tags — re-parsed each flush.
-  rawContent: string;
-  // Reasoning from the dedicated `thinking` stream channel.
-  thinking: string;
-  // Reasoning parsed out of inline <think> tags in the content stream (kimi-style models).
-  inlineThinking: string;
-  assistantId: MessageId | null;
-  pendingReactFlush: boolean;
-  lastDbFlushAt: number;
-  pendingDbTimer: ReturnType<typeof setTimeout> | null;
-  lastReactFlushAt: number;
-  pendingRaf: number | null;
-  // Deferred React-flush setTimeout (the pre-rAF wait, or the no-rAF test path); tracked so cancelPending can clear it and no stale flush lands post-abort.
-  pendingReactTimer: ReturnType<typeof setTimeout> | null;
-  // True once at least one `chat` event has landed, so we can flip the row from pending -> streaming exactly once.
-  hasStreamedToken: boolean;
-  // Set when a web tool call throws (auth/network) so the completed bubble can show a non-fatal "Web search unavailable" note. The model still answers from what it has.
-  webSearchFailed: boolean;
-  // A web tool ran in this reply: memory turns read-only for the rest of it, and the row keeps the chat read-only later.
-  hasReadWeb: boolean;
-  // When the first reasoning arrived and when the answer took over, for "Thought for 8s".
-  thinkingStart: number | null;
-  thinkingEnd: number | null;
-  // When each named reasoning step appeared; persisted once the reply settles.
-  stepStarts: number[];
-}
-
 // Everything the pipeline needs from the React side. Threading these as a context object (instead of a 9-arg signature) keeps `useSendMessage` readable when wiring the call.
 export interface RunStreamContext {
   client: ApiClient;
@@ -100,6 +72,7 @@ export interface RunStreamContext {
     | "addMemoryChange"
     | "setErrorResetAt"
     | "setStepStarts"
+    | "setRunDetail"
   >;
   // The turn's own, already in the streaming store when the run begins.
   controller: AbortController;
@@ -140,7 +113,7 @@ export async function runStream(
   modelName: string,
   assistantId: MessageId,
   wireMessages: WireChatMessage[],
-  think: boolean | undefined,
+  think: ThinkLevel | undefined,
   tools: readonly ToolDefinition[] | undefined,
   memory?: MemoryRun,
   seed?: StreamSeed,
@@ -234,6 +207,7 @@ export async function runStream(
   };
   // Epoch ms a usage limit lifts, when the failing response said so.
   let errorResetAt: number | null = null;
+  let runDetail = null as RunDetail | null;
   const closeThinking = (): void => {
     if (seed !== undefined) return;
     if (buffers.thinkingStart !== null && buffers.thinkingEnd === null) {
@@ -268,6 +242,8 @@ export async function runStream(
           }
         : {};
     if (isSettled) {
+      const detail = runDetail;
+      if (detail !== null) writeExtras("run detail", (store) => store.setRunDetail(id, detail));
       if (seed === undefined && buffers.stepStarts.length > 0) {
         writeExtras("step starts", (store) =>
           store.setStepStarts(id, buffers.stepStarts),
@@ -419,12 +395,15 @@ export async function runStream(
       roundRawStart = buffers.rawContent.length;
       const ask = { messages: turnMessages, model: modelName, think, signal: controller.signal };
       const events: AsyncGenerator<ChatEventUnion> = engine
-        ? sendOnDeviceChatMessage({ ...ask, isContinuation: seed !== undefined })
-        : sendChatMessage(client, {
+        ? sendOnDeviceChatMessage({ ...ask, think: think === true || undefined, isContinuation: seed !== undefined })
+        : (client.backend === "ollama" ? sendOllamaChatMessage : sendChatMessage)(client, {
             ...ask,
             chatId,
             // Once the execution cap is reached, the next request must synthesize the results already collected.
             tools: round < TOOL_MAX_ROUNDS ? tools : undefined,
+            onShortened: (droppedMessages) => {
+              runDetail = { droppedMessages };
+            },
           });
       for await (const event of events) {
         // An event arriving once the user is back proves the socket outlived the trip, so the next failure is a real
@@ -670,9 +649,13 @@ export async function runStream(
     }
     // Anything else: typed terminal state so the bubble renders the inline error chip + Retry.
     errorResetAt = resetAtFromError(err, Date.now());
-    await writeStatus("error", deriveMessageErrorCode(err));
+    const detail = failureDetail(err);
+    if (detail !== null) runDetail = { ...runDetail, ...detail };
+    // Ollama going away mid-answer leaves words worth going on from, which an error's Retry would throw away.
+    const isCut = client.backend === "ollama" && isConnectionLost(err) && hasVisibleText(buffers.content);
+    await writeStatus(isCut ? "interrupted" : "error", replyErrorCode(client, err));
     release();
-    throw err;
+    if (!isCut) throw err;
   } finally {
     ctx.leaveEngine(controller);
     foregroundWatch.remove();

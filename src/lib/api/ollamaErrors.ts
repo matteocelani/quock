@@ -12,7 +12,6 @@ import {
 const HTTP_PAYMENT = 402;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
 const HTTP_TOO_MANY = 429;
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_OK = 200;
@@ -97,11 +96,4 @@ export function ollamaErrorFromText(raw: string, status: number = HTTP_OK, retry
 export function describeOllamaFailure(status: number | null, text: string, retryAfter?: number): Error {
   if (status === null) return new OllamaError("stopped", {}, text);
   return ollamaErrorFromText(text, status, retryAfter);
-}
-
-// A route this version of Ollama does not have.
-export function isMissingRoute(err: unknown): boolean {
-  if (!(err instanceof OllamaError)) return false;
-  const cause = err.cause as { status?: unknown } | undefined;
-  return cause?.status === HTTP_NOT_FOUND;
 }

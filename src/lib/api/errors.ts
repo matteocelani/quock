@@ -138,8 +138,13 @@ const OLLAMA_REPLY_CODES: Readonly<Partial<Record<OllamaFailureReason, MessageEr
   connectionLost: "network",
   accountUnavailable: "network",
 };
+// The failed reply's own card explains it, so a toast would only say it twice.
+export function isSaidOnReply(err: unknown): boolean {
+  return onDeviceRefusal(err) !== null || err instanceof OllamaError;
+}
 // The other side did answer, and said no: the cloud with a status, or the on-device model with a reason.
 export function isRefusal(err: unknown): boolean {
+  if (err instanceof OllamaError) return err.reason !== "stopped" && err.reason !== "connectionLost";
   return CloudAPIError.isCloudAPIError(err) || onDeviceRefusal(err) !== null;
 }
 const TOO_LONG_HINTS = [

@@ -112,6 +112,8 @@ export const EXCERPT_GLOW_LAP_MS = 3200;
 // Longest gap between two chunks of one streamed answer before the connection is treated as dead. Deliberately under
 // the 60s URLSession applies on iOS: whichever fires first owns the error, and the platform's arrives unclassifiable.
 export const STREAM_READ_DEADLINE_MS = 45_000;
+// A model on the Mac still loading after this is a large one, and the line says so.
+export const OLLAMA_SLOW_LOAD_MS = 15_000;
 
 // Successful remember_fact calls per reply; forget is not counted so "forget everything about me" works in one go.
 export const MEMORY_MAX_SAVES_PER_TURN = 2;
