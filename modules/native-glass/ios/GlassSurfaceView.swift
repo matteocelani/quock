@@ -22,6 +22,8 @@ class GlassSurfaceView: ExpoView {
   private static let invisibleOpacity: CGFloat = 0.01
   private static let materializeSeconds = 0.35
   private let edgelessScrolls = NSHashTable<UIScrollView>.weakObjects()
+  // The ancestors this view was under while they drew nothing, see clearStaleHiding.
+  private let unseenAncestors = NSHashTable<UIView>.weakObjects()
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -49,7 +51,10 @@ class GlassSurfaceView: ExpoView {
       // React Native reuses its scroll views: the next owner gets the system's edges back.
       edgelessScrolls.allObjects.forEach { setScrollEdges(of: $0, isHidden: false) }
       edgelessScrolls.removeAllObjects()
+      unseenAncestors.removeAllObjects()
     } else {
+      // Noted here too: a fade can pass the threshold between this moment and the first layout.
+      _ = isVisibleOnScreen()
       setNeedsLayout()
     }
   }
@@ -70,7 +75,10 @@ class GlassSurfaceView: ExpoView {
     }
     stopWaiting()
     let isFirst = appliedKey.isEmpty
-    if isFirst { hideScrollEdges(in: effectView.contentView) }
+    if isFirst {
+      hideScrollEdges(in: effectView.contentView)
+      clearStaleHiding()
+    }
     appliedKey = key
     let effect = makeEffect()
     if isFirst {
@@ -103,13 +111,27 @@ class GlassSurfaceView: ExpoView {
 
   // Seen this frame: no ancestor hidden or at zero opacity, an in-flight opacity animation included.
   private func isVisibleOnScreen() -> Bool {
+    var isVisible = true
     var view: UIView? = self
     while let current = view {
       let shown = current.layer.presentation()?.opacity ?? current.layer.opacity
-      if current.isHidden || current.alpha <= Self.invisibleOpacity || CGFloat(shown) <= Self.invisibleOpacity { return false }
+      if current.isHidden || current.alpha <= Self.invisibleOpacity || CGFloat(shown) <= Self.invisibleOpacity {
+        unseenAncestors.add(current)
+        isVisible = false
+      }
       view = current.superview
     }
-    return true
+    return isVisible
+  }
+
+  // UIKit marks what enters the window under a see-through ancestor as hidden, and draws no glass there. React Native
+  // fades the layer, which never lifts the mark; hiding and showing that ancestor in one go does, with nothing seen.
+  private func clearStaleHiding() {
+    for ancestor in unseenAncestors.allObjects where !ancestor.isHidden {
+      ancestor.isHidden = true
+      ancestor.isHidden = false
+    }
+    unseenAncestors.removeAllObjects()
   }
 
   private func waitForVisibility() {
