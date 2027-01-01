@@ -176,6 +176,10 @@ p span {
   width: 2752px;
   height: 2064px;
 }
+.store-mac {
+  width: 2880px;
+  height: 1800px;
+}
 .store-line {
   flex-direction: row;
   gap: 38px;
@@ -190,9 +194,12 @@ p span {
   display: none;
 }
 .store-device-ipad .store-wide,
+.store-device-macbook .store-wide,
+.store-device-window .store-wide,
 .store-device-ipad .store-cut,
 .store-device-duo .store-cut,
-.store-device-duo-closed .store-cut {
+.store-device-duo-closed .store-cut,
+.store-device-window .store-cut {
   display: flex;
 }
 /* "No account needed" beside a sidebar: its profile row with nobody signed in. */
@@ -207,12 +214,17 @@ p span {
 .store-ipad .store-copy {
   top: 92px;
 }
+.store-mac .store-copy {
+  top: 72px;
+}
 .store-duo .store-sub,
-.store-ipad .store-sub {
+.store-ipad .store-sub,
+.store-mac .store-sub {
   margin-top: 18px;
 }
 .store-duo .store-glow,
-.store-ipad .store-glow {
+.store-ipad .store-glow,
+.store-mac .store-glow {
   width: 3200px;
   height: 3200px;
   left: -174px;
@@ -266,9 +278,46 @@ p span {
   top: 59px;
   border-radius: 30px;
 }
+.store-device-macbook {
+  width: 1930px;
+  height: 1270px;
+}
+.store-device-macbook > .screen {
+  left: 209px;
+  top: 144px;
+  border-radius: 18px 18px 0 0;
+}
+.store-device-window {
+  width: 1280px;
+  height: 800px;
+}
+.store-device-window > .screen {
+  left: 0;
+  top: 0;
+  border-radius: 16px;
+}
 /* One line on the iPad: the importer measures a two-weight line a little wide. */
 .store-device-ipad .q-reply .text-body {
   letter-spacing: -0.5px;
+}
+/* A 14-inch MacBook Pro's desktop, with a wallpaper of our own. */
+.store-desktop {
+  width: 1512px;
+  height: 982px;
+}
+.store-wallpaper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #a9d3d9;
+}
+.store-wallpaper-glow {
+  position: absolute;
+  left: -250px;
+  top: -500px;
+  width: 2000px;
+  height: 2000px;
+  background: #3f97a3;
 }
 /* Header, search results and universal assets: App Store Connect's sizes, the copy box is Apple's art safe area. */
 .store-art-header {

@@ -21,6 +21,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `scripts/check-tokens.cjs`  | Fails on a token in `src/lib/design/tokens/` that nothing reads; a CI gate. |
 | `scripts/load-tokens.cjs`   | Loads the app's TypeScript token modules for the other scripts, so the design reads the values the app renders. |
 | `scripts/device-frames.cjs` | Expands `<kit-frame>`: an iPhone frame redrawn on a Duo or an iPad. |
+| `scripts/mac-frames.cjs` | Expands `<kit-window>`: an iPhone store slide's chat or model sheet in the Mac window. |
 | `scripts/join-figs.cjs`    | Joins the parts of a full build, which is too large for one import. |
 
 ## Pages in `quock.fig`
@@ -33,7 +34,7 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`), one row per device: iPhone 6.9″, iPhone Duo open and closed, iPad 13″. Then the header and search results art. |
+| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`), one row per device: iPhone 6.9″, iPhone Duo open and closed, iPad 13″, Mac. Then the header and search results art. |
 | Posters               | One image per announcement, landscape, portrait and banner (`91-posters.html`). |
 
 ## Reading the file
@@ -174,7 +175,7 @@ frame. The first three show in search results. Captions state only what the app 
 guidelines want the device whole, upright, uncovered and without added shadows.
 
 Only the iPhone slides have their content written. The others take it from them: `<kit-frame from="90-app-store.html#iPhone
-6.9 / 1">` on iPhone Duo and iPad. `.store-wide` marks what only iPad shows.
+6.9 / 1">` on iPhone Duo and iPad, `<kit-window from="…">` on the Mac. `.store-wide` marks what only iPad and Mac show.
 
 ```bash
 node design/scripts/build.cjs --only 90-app-store.html,91-posters.html --bezels --out /tmp/store.fig
@@ -191,8 +192,10 @@ outside the repository: `quock.fig` is public and draws plain frames instead. Th
 | `iphone-duo`        | 2853 × 2007 | `iPhone Duo / <n>`        | 0.3.1   |
 | `iphone-duo-closed` | 1398 × 2034 | `iPhone Duo closed / <n>` | 0.3.1   |
 | `ipad-13`           | 2752 × 2064 | `iPad 13 / <n>`           | 0.3.1   |
+| `mac`               | 2880 × 1800 | `Mac / <n>`               | 0.3.2   |
 
-App Store Connect refuses transparency, so save them without an alpha channel.
+App Store Connect refuses transparency, so save them without an alpha channel. The Mac set is a draft: it follows
+`10-window.mac.html`, so export it again once the Mac app is final, before uploading it.
 
 ## Header and search results
 
@@ -217,6 +220,7 @@ when its release is live:
 | ------- | --------------------------------------------- |
 | `0.3.0` | `private-ai`, `your-chats`, `local-or-cloud`  |
 | `0.3.1` | `iphone-duo`, `ipad`, `iphone-duo-and-ipad`   |
+| `0.3.2` | `mac`, `every-device` (drafts)                |
 
 Their devices are copies of the store slides', named by the box they fill (`Copy of iPhone 6.9 / 1`), so a changed slide
 changes them too. Never promise that chats move between devices: they don't. Export each frame at 2× to
