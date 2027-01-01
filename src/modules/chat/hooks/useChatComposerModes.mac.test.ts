@@ -29,6 +29,7 @@ let mockRemoved: string | null = null;
 jest.mock("@/modules/models/hooks/useChatModel", () => ({
   useChatModel: (): object => ({ model: null, pinnedName: mockPinned, removedName: mockRemoved }),
 }));
+jest.mock("@/modules/models/hooks/useAvailableModels", () => ({ useAvailableModels: (): object => ({ isLoading: false }) }));
 jest.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: (): object => ({ isAuthenticated: true }) }));
 
 let client: QueryClient;

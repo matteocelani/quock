@@ -202,6 +202,17 @@ describe("the Settings window beside the main one", () => {
     expect(isSignedIn).toBe(true);
   });
 
+  it("stops sharing at once, under a label that promises no question", async () => {
+    act(() => useMacPrefsStore.getState().setSettingsPane("privacy"));
+    act(() => useSettingsStore.getState().acceptAiConsent());
+    const ask = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    render(<App hasSettings />);
+    fireEvent.press(await screen.findByText("Stop Sharing"));
+    expect(await screen.findByText("Off")).toBeTruthy();
+    expect(ask).not.toHaveBeenCalled();
+    expect(isSignedIn).toBe(true);
+  });
+
   it("signs out in both windows, and keeps whose chats are on screen", async () => {
     const ask = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     render(<App hasSettings />);

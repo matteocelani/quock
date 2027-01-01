@@ -71,7 +71,7 @@ export function PrivacyPane(): React.ReactElement {
       >
         <SettingsRow label="AI data sharing" value={!isSharing ? "Off" : agreedOn === null ? "On" : `On since ${agreedOn}`}>
           {isSharing ? (
-            <MacButton label="Stop Sharing…" onPress={stopSharing} testID="settings-stop-sharing" />
+            <MacButton label="Stop Sharing" onPress={stopSharing} testID="settings-stop-sharing" />
           ) : (
             <MacButton label="Review and Turn On…" onPress={reviewConsent} testID="settings-review-consent" />
           )}

@@ -2,11 +2,11 @@
 
 import React from "react";
 import { View } from "react-native";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
 import { macSettings } from "@/lib/design/tokens/components/macSettings";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
-import { macWindow } from "@/lib/design/tokens/components/mac";
 
 const { group, row } = macSettings;
 
@@ -27,9 +27,7 @@ export function SettingsGroup({ label, footer, footerAction, children }: Setting
       <View className="bg-mac-group" style={{ borderRadius: group.radius }}>
         {rows.map((child, index) => (
           <View key={index} style={{ marginHorizontal: group.inset }}>
-            {index > 0 ? (
-              <View className="absolute inset-x-0 top-0 bg-separator" style={{ height: macWindow.hairline }} />
-            ) : null}
+            {index > 0 ? <MacHairline edge="top" /> : null}
             {child}
           </View>
         ))}

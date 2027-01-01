@@ -49,7 +49,7 @@ export function MacPopupButton({
         <Text numberOfLines={1} tone={isDisabled ? "tertiary" : "default"}>
           {value}
         </Text>
-        <Icon icon={ChevronsUpDown} size={macPopup.chevron} color={colors.labelSecondary} />
+        <Icon icon={ChevronsUpDown} size={macPopup.chevron} stroke="max" color={colors.labelSecondary} />
       </HStack>
     </MacControl>
   );
