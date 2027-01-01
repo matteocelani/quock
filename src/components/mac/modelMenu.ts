@@ -70,6 +70,11 @@ function action(id: MacModelAction, title: string): MacMenuItem {
   return { id: `${ACTION_PREFIX}${id}`, title };
 }
 
+// Whether these items ask for a download already, as they do where no model is here yet.
+export function offersDownload(items: readonly MacMenuItem[]): boolean {
+  return items.some(({ id, children }) => id === `${ACTION_PREFIX}downloadModel` || offersDownload(children ?? []));
+}
+
 function appleItem({ apple, selectedName }: MacModelMenuInput): MacMenuItem[] {
   if (apple === "notEligible") return [];
   if (apple === "off") {

@@ -1,8 +1,9 @@
 // The Mac menu bar, built from what the windows can do now. Every command is always listed; one that cannot run is
 // dimmed, so the menus never change shape. The same ids come back from the toolbar and from MacShell's onCommand.
 
+import type { MacMenuState } from "@/components/mac/menuBarState";
+import { offersDownload } from "@/components/mac/modelMenu";
 import type { MacMenuGroup, MacMenuItem, MacModifier } from "@/lib/mac/types";
-import type { AppWindow } from "@/lib/stores/macWindow.store";
 
 export type MacCommandId =
   | "settings"
@@ -42,74 +43,6 @@ export type MacCommandId =
   | "privacyPolicy"
   | "terms";
 
-export interface MacMenuState {
-  // Nothing but Settings, Help and the system's own commands answers, and there is no Models window.
-  isFirstRun: boolean;
-  // What acts on a page waits for its window.
-  front: AppWindow | "none";
-  // A sheet has that window until it is answered.
-  isMainHeld: boolean;
-  isModelsHeld: boolean;
-  // An installed model is selected in the Models window.
-  canCommandRow: boolean;
-  isOllamaRunning: boolean;
-  isTyping: boolean;
-  canAttach: boolean;
-  hasText: boolean;
-  isStreaming: boolean;
-  hasUserMessage: boolean;
-  hasReply: boolean;
-  hasFinishedReply: boolean;
-  hasPreviousVersion: boolean;
-  hasNextVersion: boolean;
-  isPinned: boolean;
-  hasOtherChats: boolean;
-  canUndoDelete: boolean;
-  canEnlarge: boolean;
-  canShrink: boolean;
-  isDefaultSize: boolean;
-  // The composer's own menus, item for item.
-  modelItems: readonly MacMenuItem[];
-  thinkingItems: readonly MacMenuItem[];
-  canSearch: boolean;
-  isSearchOn: boolean;
-  // The chat's model while it is in memory and idle.
-  unloadName: string | null;
-  channelItems: readonly MacMenuItem[];
-}
-
-export function firstRunMenuState(channelItems: readonly MacMenuItem[]): MacMenuState {
-  return {
-    isFirstRun: true,
-    front: "main",
-    isMainHeld: false,
-    isModelsHeld: false,
-    canCommandRow: false,
-    isOllamaRunning: false,
-    isTyping: false,
-    canAttach: false,
-    hasText: false,
-    isStreaming: false,
-    hasUserMessage: false,
-    hasReply: false,
-    hasFinishedReply: false,
-    hasPreviousVersion: false,
-    hasNextVersion: false,
-    isPinned: false,
-    hasOtherChats: false,
-    canUndoDelete: false,
-    canEnlarge: false,
-    canShrink: false,
-    isDefaultSize: true,
-    modelItems: [],
-    thinkingItems: [],
-    canSearch: false,
-    isSearchOn: false,
-    unloadName: null,
-    channelItems,
-  };
-}
-
 const CMD: readonly MacModifier[] = ["cmd"];
 const CMD_SHIFT: readonly MacModifier[] = ["cmd", "shift"];
 
@@ -144,6 +77,8 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
   const isEitherReady = isModelsInFront ? isInModels : isReady;
   const canStepChat = isReady && !isModelsInFront && state.hasOtherChats;
   const canCommandRow = isInModels && state.canCommandRow;
+  const modelItems = isInChat ? state.modelItems : [];
+  const canDownload = isEitherReady && state.isOllamaRunning;
   const isIdle = isInChat && !state.isStreaming;
   return [
     { menu: "app", items: [command("settings", "Settings…", { key: "," })] },
@@ -160,7 +95,7 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
           command("downloadModel", "Download a Model…", {
             key: "d",
             modifiers: CMD_SHIFT,
-            isEnabled: isEitherReady && state.isOllamaRunning,
+            isEnabled: canDownload,
           }),
         ),
         section(command("shareChat", "Share Chat…", { isEnabled: isInChat && state.hasText })),
@@ -251,7 +186,7 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
       title: "Model",
       items: [
         command("openModelMenu", "Choose Model…", { key: "m", modifiers: CMD_SHIFT, isEnabled: isInChat }),
-        ...(isInChat ? state.modelItems : []),
+        ...modelItems,
         section(
           state.thinkingItems.length > 0 && isInChat
             ? { title: "Thinking", children: state.thinkingItems }
@@ -272,10 +207,13 @@ export function macMenuBar(state: MacMenuState): MacMenuGroup[] {
           // Of the row selected in the Models window, where ⌘⌫ is theirs.
           command("modelDetails", "Show Details", { key: "i", isEnabled: canCommandRow }),
           command("deleteModel", "Delete Model…", { ...(isInModels ? { key: "delete" } : {}), isEnabled: canCommandRow }),
+          // Its key is in File, and it is listed once.
+          ...(offersDownload(modelItems) ? [] : [command("downloadModel", "Download a Model…", { isEnabled: canDownload })]),
           command("manageModels", "Manage Models…", { isEnabled: !state.isFirstRun }),
         ),
       ],
     },
+    // design: 70-menus.mac.html#Mac · Menu bar · Window
     {
       menu: "window",
       isAtEnd: true,

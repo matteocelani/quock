@@ -3,7 +3,8 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import { Linking } from "react-native";
-import { firstRunMenuState, macMenuBar, type MacCommandId } from "@/components/mac/menuBar";
+import { macMenuBar, type MacCommandId } from "@/components/mac/menuBar";
+import { firstRunMenuState } from "@/components/mac/menuBarState";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";

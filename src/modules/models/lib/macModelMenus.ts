@@ -1,4 +1,4 @@
-// The right-click menus of the Models view, in the order of the design. One that cannot run is dimmed, not removed.
+// The right-click menus of the Models window, in the order of the design. One that cannot run is dimmed, not removed.
 
 import type { MacMenuItem } from "@/lib/mac/types";
 import type { PullAction } from "@/modules/models/lib/pullStatus";
@@ -33,7 +33,7 @@ export function installedModelMenu({ isDefault, isLoaded, isReplying, isDownload
       ...(isLoaded ? [item("unload", "Unload from Memory", !isReplying)] : []),
       item("update", "Update", !isDownloading),
     ),
-    section(item("delete", "Delete…")),
+    section({ ...item("delete", "Delete…"), isDestructive: true }),
   ];
 }
 

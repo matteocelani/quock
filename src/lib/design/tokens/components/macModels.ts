@@ -1,4 +1,4 @@
-// Measures of the Mac's Models view and its download sheet (design/v2/mac.css). Imported directly, never through the
+// Measures of the Mac's Models window and its download sheet (design/v2/mac.css). Imported directly, never through the
 // index: no other build carries them.
 
 import { iconSize, space } from "@/lib/design/tokens/foundation";
@@ -24,16 +24,16 @@ export const macModelsTable = {
   eye: iconSize.sm,
   dot: 7,
   column: {
-    nameMin: 180,
+    nameMin: 196,
     // Of the room the fixed columns leave, against one part for the name.
     goodForShare: 2,
     parameters: 92,
     quantization: 112,
     size: 84,
     memory: 148,
-    images: 64,
-    context: 84,
-    usage: 124,
+    images: 56,
+    context: 68,
+    usage: 116,
     usagePad: 28,
     action: 30,
   },

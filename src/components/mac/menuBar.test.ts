@@ -1,4 +1,5 @@
-import { macMenuBar, type MacMenuState } from "@/components/mac/menuBar";
+import { macMenuBar } from "@/components/mac/menuBar";
+import type { MacMenuState } from "@/components/mac/menuBarState";
 import type { MacMenuItem } from "@/lib/mac/types";
 
 const IDLE_CHAT: MacMenuState = {
@@ -100,6 +101,16 @@ describe("macMenuBar", () => {
     for (const id of ["newChat", "downloadModel", "searchChats", "openMain"]) expect([id, isOn(id, state)]).toEqual([id, true]);
     expect(commandsOf(state).get("searchChats")?.title).toBe("Filter Models");
     expect(commandsOf().get("searchChats")?.title).toBe("Search Chats");
+  });
+
+  it("offers a download in Model once, with its key left in File", () => {
+    const downloads = (modelItems: MacMenuState["modelItems"]): unknown[] => {
+      const model = macMenuBar({ ...IDLE_CHAT, modelItems }).find((group) => group.menu === "model");
+      return flat(model?.items ?? []).filter((item) => item.title === "Download a Model…").map((item) => item.key);
+    };
+    expect(downloads(IDLE_CHAT.modelItems)).toEqual([undefined]);
+    expect(downloads([{ isSection: true, children: [{ id: "modelAction:downloadModel", title: "Download a Model…" }] }])).toEqual([undefined]);
+    expect(commandsOf({ isOllamaRunning: false }).get("downloadModel")?.isDisabled).toBe(true);
   });
 
   it("commands a model only while one is selected in the Models window", () => {

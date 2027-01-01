@@ -116,7 +116,13 @@ export const macTag = { height: 16, padX: 5, radius: 5 } as const;
 
 export const macProgress = { width: 200, narrowWidth: 100, wideFrom: 580, height: 4 } as const;
 
-export const macPopover = { radius: 16, gap: space[8], edge: space[8] } as const;
+export const macPopover = {
+  radius: 16,
+  gap: space[8],
+  edge: space[8],
+  // Points at the middle of what it was opened from.
+  tip: { width: 24, height: 10 },
+} as const;
 
 export const macSheet = { radius: 20, pad: 20, shadow: "0 0 0 0.5px rgba(0,0,0,0.12), 0 16px 48px rgba(0,0,0,0.24)" } as const;
 
