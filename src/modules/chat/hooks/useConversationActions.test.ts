@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState } from "react-native";
-import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
+import { CloudAPIError, ContextTooLongError, markSaidOnReply, OnDeviceModelError } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
@@ -368,6 +368,52 @@ describe("useConversationActions", () => {
       lastToast().action?.onPress();
       expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
     });
+
+    it("puts an edit that was not sent back in the composer, as its toast says", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
+      useEditMessageStore.setState({ editing: { chatId: CHAT, messageId: asMessageId(3), content: "second prompt" } });
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      await flush();
+      expect(useEditMessageStore.getState().editing).toEqual({ chatId: CHAT, messageId: asMessageId(3), content: "reworded" });
+      expect(lastToast().description).toContain("back in the composer");
+      act(() => lastToast().action?.onPress());
+      expect(useEditMessageStore.getState().editing).toBeNull();
+    });
+
+    it("does not say an edit is back in a composer that is no longer there", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
+      const { result, unmount } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      unmount();
+      await flush();
+      expect(useEditMessageStore.getState().editing).toBeNull();
+      expect(lastToast().description).not.toContain("composer");
+    });
+  });
+
+  describe("a failure the reply's own card shows", () => {
+    it.each([429, 500])("a %i says nothing twice, whatever was being done", async (status) => {
+      const err = markSaidOnReply(new CloudAPIError(status));
+      for (const mock of [mockRetry, mockEditAndResend, mockContinue]) mock.mockRejectedValueOnce(err);
+      mockSend.mockRejectedValue(err);
+      const { result } = render();
+      for (const act_ of [
+        (): void => result.current.rewrite.requestRetry(asMessageId(4)),
+        (): void => result.current.rewrite.requestEdit(asMessageId(3), "reworded"),
+        (): void => result.current.continueTurn(asMessageId(4)),
+        (): void => void result.current.deepDive("the passage"),
+        (): void => void result.current.webSearch("the passage"),
+      ]) {
+        act(act_);
+        await flush();
+      }
+      expect(mockEditAndResend).toHaveBeenCalledTimes(1);
+      expect(mockContinue).toHaveBeenCalledTimes(1);
+      expect(mockSend).toHaveBeenCalledTimes(2);
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(useEditMessageStore.getState().editing).toBeNull();
+    });
   });
 
   describe("stop", () => {
@@ -470,8 +516,8 @@ describe("useConversationActions", () => {
     });
 
     it("leaves a retry or an edit too long for the model to the reply's own card", async () => {
-      mockRetry.mockRejectedValueOnce(new ContextTooLongError());
-      mockEditAndResend.mockRejectedValueOnce(new ContextTooLongError());
+      mockRetry.mockRejectedValueOnce(markSaidOnReply(new ContextTooLongError()));
+      mockEditAndResend.mockRejectedValueOnce(markSaidOnReply(new ContextTooLongError()));
       const { result } = render();
       act(() => result.current.rewrite.requestRetry(asMessageId(4)));
       act(() => result.current.rewrite.requestEdit(asMessageId(3), "long"));
@@ -506,7 +552,7 @@ describe("useConversationActions", () => {
     });
 
     it("leaves an on-device failure with a card of its own out of the toasts", async () => {
-      mockRetry.mockRejectedValueOnce(new OnDeviceModelError("lowMemory"));
+      mockRetry.mockRejectedValueOnce(markSaidOnReply(new OnDeviceModelError("lowMemory")));
       const { result } = render();
       act(() => result.current.rewrite.requestRetry(asMessageId(4)));
       await flush();
@@ -552,7 +598,7 @@ describe("useConversationActions", () => {
     });
 
     it("leaves a passage too long for the model to the reply's own card", async () => {
-      mockSend.mockRejectedValue(new ContextTooLongError());
+      mockSend.mockRejectedValue(markSaidOnReply(new ContextTooLongError()));
       const { result } = render();
       act(() => {
         result.current.deepDive("the passage");

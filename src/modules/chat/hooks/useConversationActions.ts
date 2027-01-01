@@ -7,7 +7,7 @@ import {
   DEFAULT_DEEP_DIVE_INSTRUCTION,
   DEFAULT_WEB_SEARCH_INSTRUCTION,
 } from "@/lib/constants/excerptInstructions";
-import { onDeviceRefusal } from "@/lib/api/errors";
+import { isSaidOnReply, onDeviceRefusal } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import {
   branchFailedToast,
@@ -117,7 +117,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isBusy()) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.warn("useConversationActions: retry failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return;
         toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },
@@ -168,6 +168,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("useConversationActions: continue failed", err);
+          if (isSaidOnReply(err)) return;
           const tryAgain = (): void =>
             void continueTurn(assistantMessageId).catch(warnRetry);
           toast(continueFailedToast(tryAgain, onDeviceRefusal(err)));
@@ -184,6 +185,8 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   useResumePausedReply(chatId, messages.at(-1), canResume, ({ id, hasText }) =>
     hasText ? runContinue(id) : runRetry(id),
   );
+  const startEdit = useEditMessageStore((st) => st.startEdit);
+  const runEditRef = useRef<(id: MessageId, content: string) => void>(() => undefined);
   const runEdit = useCallback(
     (userMessageId: MessageId, newContent: string): void => {
       // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
@@ -195,12 +198,15 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isStreaming) abort();
       void editAndResend(userMessageId, newContent).catch((err: unknown) => {
         console.warn("useConversationActions: editAndResend failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
-        toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
+        if (isSaidOnReply(err)) return;
+        const isStillHere = activeChatIdRef.current === chatId;
+        if (isStillHere) startEdit({ chatId, messageId: userMessageId, content: newContent });
+        toast(editFailedToast((): void => runEditRef.current(userMessageId, newContent), isStillHere));
       });
     },
-    [abort, editAndResend, isBusy, isStreaming, stopEdit, toast],
+    [abort, chatId, editAndResend, isBusy, isStreaming, startEdit, stopEdit, toast],
   );
+  runEditRef.current = runEdit;
   // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
   const excerptAgainRef = useRef<ExcerptAgain>({
     deepDive: () => undefined,
@@ -216,7 +222,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: deep dive failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return;
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.deepDive(excerpt)));
       });
       return true;
@@ -231,7 +237,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: web search failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return;
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.webSearch(excerpt)));
       });
       return true;

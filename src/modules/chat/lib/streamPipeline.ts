@@ -6,6 +6,7 @@ import type { ApiClient } from "@/lib/api/client";
 import {
   deriveMessageErrorCode,
   isRefusal,
+  markSaidOnReply,
   resetAtFromError,
   StreamInterruptedError,
 } from "@/lib/api/errors";
@@ -672,7 +673,7 @@ export async function runStream(
     errorResetAt = resetAtFromError(err, Date.now());
     await writeStatus("error", deriveMessageErrorCode(err));
     release();
-    throw err;
+    throw markSaidOnReply(err);
   } finally {
     ctx.leaveEngine(controller);
     foregroundWatch.remove();

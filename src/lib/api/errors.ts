@@ -87,6 +87,15 @@ export function onDeviceRefusal(err: unknown): OnDeviceRefusal | null {
   if (err instanceof ContextTooLongError) return "tooLong";
   return err instanceof OnDeviceModelError ? err.reason : null;
 }
+const saidOnReply = new WeakSet<object>();
+// Set once a failure is written on the reply's row: its card explains it, so a toast would only say it twice.
+export function markSaidOnReply<T>(err: T): T {
+  if (typeof err === "object" && err !== null) saidOnReply.add(err);
+  return err;
+}
+export function isSaidOnReply(err: unknown): boolean {
+  return typeof err === "object" && err !== null && saidOnReply.has(err);
+}
 // The other side did answer, and said no: the cloud with a status, or the on-device model with a reason.
 export function isRefusal(err: unknown): boolean {
   return CloudAPIError.isCloudAPIError(err) || onDeviceRefusal(err) !== null;
