@@ -174,6 +174,14 @@ public class AnswerNotificationModule: Module {
     AsyncFunction("takeReplies") { () -> [[String: String]] in
       AnswerNotificationTaps.takeReplies()
     }.runOnQueue(.main)
+
+    // With the chats gone: the banners still listed carry a chat's title and words, and a typed reply waits on disk.
+    AsyncFunction("forgetAnswers") {
+      UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+      _ = AnswerNotificationTaps.takeReplies()
+      AnswerNotificationTaps.pendingChatId = nil
+      AnswerNotificationTaps.pendingMessageId = nil
+    }.runOnQueue(.main)
   }
 
   private static func post(title: String, body: String, chatId: String, messageId: String?) async throws {

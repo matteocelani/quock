@@ -34,6 +34,11 @@ jest.mock("@/modules/chat/lib/imageUpload", () => ({
       mockFinishResize = (): void => resolve({ ...file, uri: "file:///APP/Library/Caches/ImageManipulator/small.jpg", data: new Uint8Array(1) });
     }),
 }));
+const mockForgetRequests = jest.fn();
+jest.mock("@/modules/chat/lib/backgroundAssertion", () => ({
+  ...jest.requireActual<object>("@/modules/chat/lib/backgroundAssertion"),
+  forgetRequests: (): void => mockForgetRequests(),
+}));
 let mockDb: { chats: ChatRepository; attachments: AttachmentRepository };
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 
@@ -113,6 +118,15 @@ describe("the files of deleted chats", () => {
     const { result } = renderHook(() => useClearAllChats(), { wrapper: Wrapper });
     await act(() => result.current.clearAll());
     await waitFor(() => expect([...disk.keys()]).toEqual([uriOf("theirs")]));
+  });
+
+  it("do not keep the system's copy of the last request when Clear chats fails halfway, and it says so", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    jest.spyOn(mockDb.chats, "reclaimSpace").mockRejectedValue(new Error("disk full"));
+    mockForgetRequests.mockClear();
+    const { result } = renderHook(() => useClearAllChats(), { wrapper: Wrapper });
+    await act(() => expect(result.current.clearAll()).rejects.toThrow("1 of 5 deletion steps failed"));
+    expect(mockForgetRequests).toHaveBeenCalledTimes(1);
   });
 
   it("go with the whole phone's chats, every account's", async () => {

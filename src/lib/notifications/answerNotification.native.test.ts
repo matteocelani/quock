@@ -11,6 +11,7 @@ const mockNative = {
   takeOpenedAnswer: jest.fn() as jest.Mock | undefined,
   takeOpenedChatId: jest.fn(),
   takeReplies: jest.fn() as jest.Mock | undefined,
+  forgetAnswers: jest.fn(async () => undefined) as jest.Mock | undefined,
   addListener: jest.fn(() => ({ remove: jest.fn() })),
 };
 
@@ -21,7 +22,7 @@ jest.mock("expo", () => ({
 // Required, not imported: the module reads its native side on load, and an import would run before the fake exists.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const notifications = require("@/lib/notifications/answerNotification") as typeof import("@/lib/notifications/answerNotification");
-const { notifyAnswerReady, takeNotificationReplies, takeOpenedChat } = notifications;
+const { forgetAnswers, notifyAnswerReady, takeNotificationReplies, takeOpenedChat } = notifications;
 
 const CHAT = asChatId("chat-1");
 
@@ -84,5 +85,14 @@ describe("takeNotificationReplies", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     await expect(takeNotificationReplies()).resolves.toEqual([]);
     warn.mockRestore();
+  });
+});
+
+describe("forgetAnswers", () => {
+  it("asks the system to drop the banners, and does nothing on a binary that cannot", async () => {
+    await forgetAnswers();
+    expect(mockNative.forgetAnswers).toHaveBeenCalledTimes(1);
+    mockNative.forgetAnswers = undefined;
+    await expect(forgetAnswers()).resolves.toBeUndefined();
   });
 });

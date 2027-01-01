@@ -9,6 +9,7 @@ import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { FILE_SWEEP_DELAY_MS } from "@/modules/chat/constants";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 const BUILD = `${Application.nativeApplicationVersion} (${Application.nativeBuildVersion})`;
@@ -30,6 +31,8 @@ export function useSweepLeftoverFiles(): void {
         setIsLaunchSwept(true);
       });
       if (isBuildSwept) return;
+      // Older builds left the last request, with its chat, in the system's cache.
+      forgetRequests();
       // Older builds let expo-image keep a copy of every photo drawn. Only here: the account picture goes with them.
       Image.clearDiskCache().catch((err: unknown) => {
         console.warn("useSweepLeftoverFiles: could not empty the image cache", err);
