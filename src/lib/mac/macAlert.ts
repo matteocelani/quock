@@ -31,20 +31,22 @@ function holdWindow(window: AppWindow, onUnanswered?: () => void): (button: Aler
 }
 
 // `onUnanswered` is for an alert that someone waits on: it ran out of a window before any button was pressed.
+// `target` is for one that belongs to a window just asked for, which comes to the front later than this runs.
 export function macAlert(
   title: string,
   message?: string,
   buttons: readonly AlertButton[] = OK,
   onUnanswered?: () => void,
+  target?: AppWindow,
 ): void {
   const { frontWindow, openWindows } = useMacWindowStore.getState();
-  const window = openWindows.find((open) => open === frontWindow) ?? openWindows[0];
+  const window = openWindows.find((open) => open === (target ?? frontWindow)) ?? (target === undefined ? openWindows[0] : undefined);
   if (window === undefined) {
     // With no window to sit in it would never be seen, so it waits for one.
     const stop = useMacWindowStore.subscribe((s) => {
-      if (s.openWindows.length === 0) return;
+      if (target === undefined ? s.openWindows.length === 0 : !s.openWindows.includes(target)) return;
       stop();
-      macAlert(title, message, buttons, onUnanswered);
+      macAlert(title, message, buttons, onUnanswered, target);
     });
     return;
   }

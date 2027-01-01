@@ -20,7 +20,8 @@ export function useSignInFromMac(): () => Promise<boolean> {
       return await (hasCurrentAiConsent(useSettingsStore.getState()) ? signInPastSwitch(signIn) : askMacConsent(window));
     } catch (err) {
       console.warn("useSignInFromMac: sign-in failed", err);
-      macAlert("Sign In", signInErrorMessage(err instanceof Error ? err : new Error(String(err))));
+      const message = signInErrorMessage(err instanceof Error ? err : new Error(String(err)));
+      macAlert("Sign In", message, undefined, undefined, useMacWindowStore.getState().askedIn);
       return false;
     }
   }, [signIn, window]);

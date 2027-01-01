@@ -11,6 +11,7 @@ import { getOllama, openOllamaApp, recheckOllama } from "@/lib/ollama/ollamaApp"
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { APPLE_INTELLIGENCE_MODEL } from "@/lib/onDevice/appleIntelligence";
 import { useCloudHold } from "@/modules/auth/hooks/useCloudHold";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useSignInFromMac } from "@/modules/auth/hooks/useSignInFromMac";
 import { turnCloudOn } from "@/modules/auth/lib/cloudSwitch";
@@ -84,8 +85,9 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
           macShell.openMain();
           useMacModelsStore.getState().openDownload("main");
         },
+        // An alert, so it is asked where the person is; the menu bar can ask with no window open.
         turnCloudOn: () => {
-          macShell.openMain();
+          if (useMacWindowStore.getState().openWindows.length === 0) macShell.openMain();
           void turnCloudOn();
         },
         switchAccount: askAboutOtherAccount,

@@ -3,10 +3,11 @@
 
 import { macAlert } from "@/lib/mac/macAlert";
 import { isSwitchUnanswered } from "@/lib/ollama/cloudAccess";
+import { type AppWindow, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
 
-function askToTurnCloudOn(): Promise<boolean> {
+function askToTurnCloudOn(window?: AppWindow): Promise<boolean> {
   return new Promise((resolve) => {
     macAlert(
       "Turn Cloud On in Quock?",
@@ -17,6 +18,7 @@ function askToTurnCloudOn(): Promise<boolean> {
       ],
       // Closing the window is not a yes.
       () => resolve(false),
+      window,
     );
   });
 }
@@ -32,7 +34,8 @@ export async function signInPastSwitch(signIn: () => Promise<boolean>): Promise<
   const { isDirect, setTurningCloudOn } = useOllamaSignInStore.getState();
   const isAroundOllama = isDirect || useOllamaPrefsStore.getState().cloudBackend !== "ollama";
   if (!isAroundOllama || !isSwitchUnanswered()) return signIn();
-  if (!(await askToTurnCloudOn())) return false;
+  // In the window whose sheets go on with it.
+  if (!(await askToTurnCloudOn(useMacWindowStore.getState().askedIn))) return false;
   setTurningCloudOn(true);
   try {
     return await signIn();

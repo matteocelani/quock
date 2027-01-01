@@ -66,4 +66,18 @@ describe("with two windows", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(useMacWindowStore.getState().openSheets.models).toBe(0);
   });
+
+  it("waits for the window it is meant for, whichever is in front", () => {
+    const alert = jest.spyOn(macShell, "alert").mockImplementation(() => new Promise(() => undefined));
+    alert.mockClear();
+    useMacWindowStore.setState({ frontWindow: "settings", openWindows: ["main", "settings"] });
+    macAlert("Sign In", undefined, undefined, undefined, "main");
+    expect(alert.mock.calls[0]?.[1]).toBe("main");
+    useMacWindowStore.setState({ frontWindow: "settings", openWindows: ["settings"] });
+    macAlert("Sign In", undefined, undefined, undefined, "main");
+    expect(alert).toHaveBeenCalledTimes(1);
+    useMacWindowStore.getState().setOpenWindows(["main", "settings"]);
+    expect(alert).toHaveBeenCalledTimes(2);
+    expect(alert.mock.calls[1]?.[1]).toBe("main");
+  });
 });
