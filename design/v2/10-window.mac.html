@@ -62,56 +62,56 @@
         <kit-mac-pointer style="left: 1037px; top: 470px"></kit-mac-pointer>
       </kit-mac-window>
     </section>
-    <!-- No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats and the name stay, because they are kept here. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. Profile is a person without a letter. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them. -->
+    <!-- No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats stay, because they are kept here; the greeting drops the name with the account. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. Profile is a person without a letter. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them. -->
     <section class="screen screen-mac q qm" id="Mac · Home · no model">
       <kit-mac-window>
         <kit-mac-sidebar></kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="New Chat" share="off" profile="signed-out"></kit-mac-toolbar>
-          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-hero title="Welcome to Quock" sub="Ask anything to get started."></kit-mac-hero>
           <kit-mac-composer model="Choose Model" where="none" search="none" thinking="none" note="true" notice="Choose where replies come from." notice-actions="Set Up…"></kit-mac-composer>
         </div>
       </kit-mac-window>
     </section>
-    <!-- Profile opens a menu, never a page: whose account this is, the two windows apart from this one, and the way out. The name says “Ollama account” because that is what it is, shared with the Ollama app and its command; it cannot be clicked. Manage Models… opens the Models window and Settings… its own. Sign Out… asks first. The button stays filled while its menu is open; its tooltip says Account. -->
-    <section class="screen screen-mac q qm" id="Mac · Home · profile menu">
+    <!-- Profile opens a menu, never a page: whose account this is, the two windows apart from this one, and the way out. The name says “Ollama account” because that is what it is, shared with the Ollama app and its command; it cannot be clicked. Manage Models… opens the Models window and Settings… its own. Sign Out… asks first. The system opens the menu from the button’s leading edge, so it runs past the window. The button stays filled while its menu is open; its tooltip says Account. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · profile menu" style="width: 1413px">
       <kit-mac-window>
         <kit-mac-sidebar></kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="New Chat" share="off" profile="open"></kit-mac-toolbar>
           <kit-mac-hero></kit-mac-hero>
           <kit-mac-composer model="qwen3:4b" note="true" caret="off"></kit-mac-composer>
-          <kit-mac-menu style="right: 8px; top: 50px; width: 220px">
-            <kit-mac-menu-item label="Alex Morgan" sub="Ollama account" state="off" column="none"></kit-mac-menu-item>
-            <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Manage Models…" key="⌘2" state="on" column="none"></kit-mac-menu-item>
-            <kit-mac-menu-item label="Settings…" key="⌘," column="none"></kit-mac-menu-item>
-            <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Sign Out…" column="none"></kit-mac-menu-item>
-          </kit-mac-menu>
-          <kit-mac-pointer style="left: 936px; top: 112px"></kit-mac-pointer>
         </div>
       </kit-mac-window>
+      <kit-mac-menu style="left: 1229px; top: 42px; width: 184px">
+        <kit-mac-menu-item label="Alex Morgan" sub="Ollama account" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Manage Models…" key="⌘2" state="on" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Settings…" key="⌘," column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Sign Out…" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-pointer style="left: 1322px; top: 108px"></kit-mac-pointer>
     </section>
     <!-- The same menu with nobody signed in: the letter becomes a person, the first line says so, and the last item signs in. Nothing else moves, because models on this Mac and Settings need no account. -->
-    <section class="screen screen-mac q qm" id="Mac · Home · profile menu, signed out">
+    <section class="screen screen-mac q qm" id="Mac · Home · profile menu, signed out" style="width: 1415px">
       <kit-mac-window>
         <kit-mac-sidebar></kit-mac-sidebar>
         <div class="qm-content" id="Content">
           <kit-mac-toolbar title="New Chat" share="off" profile="signed-out open"></kit-mac-toolbar>
           <kit-mac-hero title="Welcome to Quock" sub="Ask anything to get started."></kit-mac-hero>
           <kit-mac-composer model="qwen3:4b" note="true" caret="off"></kit-mac-composer>
-          <kit-mac-menu style="right: 8px; top: 50px; width: 220px">
-            <kit-mac-menu-item label="Not signed in" state="off" column="none"></kit-mac-menu-item>
-            <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Manage Models…" key="⌘2" column="none"></kit-mac-menu-item>
-            <kit-mac-menu-item label="Settings…" key="⌘," column="none"></kit-mac-menu-item>
-            <kit-mac-menu-rule></kit-mac-menu-rule>
-            <kit-mac-menu-item label="Sign In…" state="on" column="none"></kit-mac-menu-item>
-          </kit-mac-menu>
-          <kit-mac-pointer style="left: 868px; top: 157px"></kit-mac-pointer>
         </div>
       </kit-mac-window>
+      <kit-mac-menu style="left: 1231px; top: 42px; width: 184px">
+        <kit-mac-menu-item label="Not signed in" state="off" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Manage Models…" key="⌘2" column="none"></kit-mac-menu-item>
+        <kit-mac-menu-item label="Settings…" key="⌘," column="none"></kit-mac-menu-item>
+        <kit-mac-menu-rule></kit-mac-menu-rule>
+        <kit-mac-menu-item label="Sign In…" state="on" column="none"></kit-mac-menu-item>
+      </kit-mac-menu>
+      <kit-mac-pointer style="left: 1290px; top: 155px"></kit-mac-pointer>
     </section>
     <!-- The first chat on a Mac where Ollama runs but holds no model: the sheet that adds one opens by itself over the empty chat, in this window, and not in the Models window. The composer already answers with Apple Intelligence, so Cancel leaves a chat that works. The sheet is the one of the Models window; here no suggestion is on this Mac yet. -->
     <section class="screen screen-mac q qm" id="Mac · Home · first download">
@@ -141,7 +141,7 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- ⌃⌘S hides the sidebar. Its button moves beside the window controls, the title follows it, and the greeting and the 640 column centre in the whole window. Nothing else changes size. -->
+    <!-- ⌃⌘S hides the sidebar. Its button moves beside the window controls in a glass of its own, the title follows it, and the greeting and the 640 column centre in the whole window. Nothing else changes size. -->
     <section class="screen screen-mac q qm" id="Mac · Home · sidebar hidden">
       <kit-mac-window>
         <div class="qm-content qm-content-full" id="Content">
@@ -161,11 +161,11 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- Under 736, ⌃⌘S brings the sidebar over the content: a shadow separates it, no scrim, and the page below does not move. A click outside or a chosen chat hides it. The list scrolls under the panel’s edge. -->
+    <!-- Under 736, ⌃⌘S brings the sidebar over the content: a shadow separates it, no scrim, and the page below does not move, but the title steps aside. A click outside or a chosen chat hides it. The list scrolls under the panel’s edge. -->
     <section class="screen screen-mac q qm" id="Mac · Home · narrow with sidebar" style="width: 640px; height: 640px">
       <kit-mac-window style="width: 640px; height: 640px">
         <div class="qm-content qm-content-full" id="Content">
-          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-toolbar title="New Chat" share="off" sidebar="over"></kit-mac-toolbar>
           <kit-mac-hero></kit-mac-hero>
           <kit-mac-composer model="qwen3:4b" note="true"></kit-mac-composer>
         </div>

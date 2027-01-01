@@ -2382,14 +2382,14 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Home · no model
 - **Key**: `10-window.mac.html#Mac · Home · no model`
-- **Spec**: No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats and the name stay, because they are kept here. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. Profile is a person without a letter. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them.
+- **Spec**: No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats stay, because they are kept here; the greeting drops the name with the account. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. Profile is a person without a letter. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/composerNotice.ts`
 
 ### Mac · Home · profile menu
 - **Key**: `10-window.mac.html#Mac · Home · profile menu`
-- **Spec**: Profile opens a menu, never a page: whose account this is, the two windows apart from this one, and the way out. The name says “Ollama account” because that is what it is, shared with the Ollama app and its command; it cannot be clicked. Manage Models… opens the Models window and Settings… its own. Sign Out… asks first. The button stays filled while its menu is open; its tooltip says Account.
+- **Spec**: Profile opens a menu, never a page: whose account this is, the two windows apart from this one, and the way out. The name says “Ollama account” because that is what it is, shared with the Ollama app and its command; it cannot be clicked. Manage Models… opens the Models window and Settings… its own. Sign Out… asks first. The system opens the menu from the button’s leading edge, so it runs past the window. The button stays filled while its menu is open; its tooltip says Account.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -2410,7 +2410,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Home · sidebar hidden
 - **Key**: `10-window.mac.html#Mac · Home · sidebar hidden`
-- **Spec**: ⌃⌘S hides the sidebar. Its button moves beside the window controls, the title follows it, and the greeting and the 640 column centre in the whole window. Nothing else changes size.
+- **Spec**: ⌃⌘S hides the sidebar. Its button moves beside the window controls in a glass of its own, the title follows it, and the greeting and the 640 column centre in the whole window. Nothing else changes size.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -2424,7 +2424,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Home · narrow with sidebar
 - **Key**: `10-window.mac.html#Mac · Home · narrow with sidebar`
-- **Spec**: Under 736, ⌃⌘S brings the sidebar over the content: a shadow separates it, no scrim, and the page below does not move. A click outside or a chosen chat hides it. The list scrolls under the panel’s edge.
+- **Spec**: Under 736, ⌃⌘S brings the sidebar over the content: a shadow separates it, no scrim, and the page below does not move, but the title steps aside. A click outside or a chosen chat hides it. The list scrolls under the panel’s edge.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
@@ -4785,14 +4785,14 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Sidebar · states
 - **Key**: `40-sidebar.mac.html#Mac · Sidebar · states`
-- **Spec**: Every state of a row at once. The list has the keyboard, so the open chat is filled with the accent and the composer has no caret. “Regex for invoice numbers” is answering, “Explain the CAP theorem” has a reply not read yet, and the pointer rests on “Budget spreadsheet formulas”: a wash, no buttons. Pinned chats have their own section instead of a mark.
+- **Spec**: Every state of a row at once. The list has the keyboard, so the open chat is filled with the accent and the composer has no caret. “Regex for invoice numbers” is answering, so it stands first in Today, “Explain the CAP theorem” has a reply not read yet, and the pointer rests on “Budget spreadsheet formulas”: a wash, no buttons. Pinned chats have their own section instead of a mark.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/MacSidebarChatRow.tsx`
 
 ### Mac · Sidebar · row menu
 - **Key**: `40-sidebar.mac.html#Mac · Sidebar · row menu`
-- **Spec**: A right-click on a chat that is not open: the system rings the row the menu belongs to, and the open chat stays selected. The menu has the app’s four actions for a chat. It shows no shortcuts, as context menus on the Mac do not; the Chat menu in the menu bar teaches them.
+- **Spec**: A right-click on a chat that is not open: the system rings the row the menu belongs to, and the open chat stays selected. The menu has the app’s four actions for a chat, without symbols or shortcuts, and Delete Chat is in the same ink as the rest, as macOS draws it; the Chat menu in the menu bar teaches the keys.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: `src/components/mac/MacSidebarChatRow.tsx`
@@ -4827,7 +4827,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Sidebar · deleted with undo
 - **Key**: `40-sidebar.mac.html#Mac · Sidebar · deleted with undo`
-- **Spec**: “Ball and bat puzzle” was open and has just been deleted. Its row is gone at once, without a question, and a new chat takes its place. The toast above the composer offers Undo for six seconds, as ⌘Z does; after that the deletion is final.
+- **Spec**: “Ball and bat puzzle” was open and has just been deleted. Its row is gone at once, without a question, and the next chat in the list opens in its place. The toast above the composer, in the middle of the page, offers Undo for six seconds, as ⌘Z does; after that the deletion is final.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet
