@@ -2,12 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { Linking } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { User } from "@/gotypes";
 import { ApiClient } from "@/lib/api/client";
+import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
 import { pretendMac } from "@/lib/device/testMac";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { AuthProvider, useAuthContext } from "@/modules/auth/context/AuthContext";
-import { writeKnownAccount } from "@/modules/auth/lib/knownAccount";
+import { readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import {
   acceptOllamaAccount,
   cancelOllamaSignIn,
@@ -112,6 +115,24 @@ describe("the account on the Mac", () => {
     act(() => useOllamaStore.getState().applyProbe({ phase: "running", version: "0.40.25" }));
     await act(async () => auth.current.signOut());
     expect(useOllamaPrefsStore.getState().cloudBackend).toBe("ollama");
+  });
+
+  it("erases the sign-in Quock kept from before Ollama was chosen, and leaves Ollama's own", async () => {
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama" });
+    writeKnownAccount(new User({ id: "own", name: "Ada" }));
+    await SecureStore.setItemAsync(KEYPAIR_SEED_STORE_KEY, "seed");
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    await act(async () => auth.current.eraseOwnSignIn());
+    expect(asked.filter((url) => url.endsWith("/api/signout"))).toEqual(["https://ollama.com/api/signout"]);
+    expect(await SecureStore.getItemAsync(KEYPAIR_SEED_STORE_KEY)).toBeNull();
+    expect(readKnownAccount()).toBeNull();
+    expect(auth.current).toMatchObject({ status: "authenticated", accountId: "u1" });
+    expect(useOllamaPrefsStore.getState().cloudBackend).toBe("ollama");
+    // With nothing of its own left, Quock has nothing to ask of ollama.com.
+    asked = [];
+    await act(async () => auth.current.eraseOwnSignIn());
+    expect(asked).toEqual([]);
   });
 
   it("keeps the chats on screen when Ollama is signed out, stopped or cannot say", async () => {
