@@ -4462,7 +4462,7 @@ its key `file#id`; `/design-implement` (.agent/commands/design-implement.md) wor
 
 ### Mac · Models · smallest window
 - **Key**: `30-model.mac.html#Mac · Models · smallest window`
-- **Spec**: The window at its smallest, 560 × 400, on each of its sides. Columns leave by width, the least needed first: under 700 Parameters here and Images in the cloud, under 580 Quantization and Good For. Without its column, the eye stands by the name. Name keeps at least 196.
+- **Spec**: The window at its smallest, 560 × 400, on each of its sides. Columns leave by width, the least needed first: under 702 Parameters here and Images in the cloud, under 610 Quantization and Good For. Without its column, the eye stands by the name. Name keeps at least 196.
 - **Code target**: every Mac frame: `src/components/mac/`, over the same hooks and stores; toolbar, menus, alerts and the Settings and Models windows through `modules/mac-shell/`
 - **Builds with**: `src/components/mac/`, over the same hooks and stores as the other devices · drawn by the system, asked for through `modules/mac-shell/`; never rebuilt in React
 - **Built**: not yet

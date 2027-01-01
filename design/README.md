@@ -57,6 +57,16 @@ Write each screen in Light only, with colors from classes or `var(--color-<name>
 node design/scripts/build.cjs --only 20-conversation.html --png /tmp/preview
 ```
 
+That picture is a whole page at one pixel a point, or less when the page is large (the build prints the scale), and the small
+exports made for contact sheets are half a pixel a point: look at them, never measure on them. Measure on one frame at two
+pixels a point, as a Mac or iPad screenshot is:
+
+```bash
+node design/scripts/build.cjs --only 20-conversation.mac.html --out /tmp/preview.fig
+openpencil find /tmp/preview.fig --name "Mac · Conversation · complete"
+openpencil export /tmp/preview.fig --node <id> -s 2 -o /tmp/complete.png
+```
+
 The build rewrites the whole `quock.fig`, so edits made in the app are lost on the next build: change the HTML instead. A full build takes about seven minutes.
 
 ## Writing a screen
@@ -160,7 +170,7 @@ what the tag takes. Lists are split by `|`. Anything that floats (menu, popover,
 | `alert` | `title="Delete gemma4:12b?" message="…" buttons="Cancel|!Delete"`. `stack="true"` (the words do not fit side by side, or there are three: the way forward first, `Cancel` last) · `style`. Over a window it goes in `<div class="qm-dim qm-dim-alert">` |
 | `popover`, `sheet` | hold your markup. `arrow="top"` or `"bottom"` (popover), `arrow-at="139"` (its tip that far from the leading edge, where the window's side holds the popover back) · `style` |
 | `tooltip`, `pointer`, `button` | `text="Copy"` · `kind="text"` (I-beam, else the arrow) · `label="*Continue" size="lg"` |
-| `filter`, `table`, `model`, `foot` | the Models window: `<kit-mac-filter>` · `<kit-mac-table view="local" sort="Name">` (`order="down"`) around `<kit-mac-model name="qwen3:4b" mark="qwen-color" params quant size memory default="true" images="true" state="hover" action="eject">` (`glyph` or `monogram="TM"` in place of `mark`; `state="target"`: the row a context menu belongs to) · `<kit-mac-foot left right>`. Cloud rows take `good`, `images`, `context`, `usage="1"` to `"4"`, `pro="true"`; in a window under 700 wide, `narrow="true"`. A table longer than the window goes in `<div class="qm-table-clip">` |
+| `filter`, `table`, `model`, `foot` | the Models window: `<kit-mac-filter>` · `<kit-mac-table view="local" sort="Name">` (`order="down"`) around `<kit-mac-model name="qwen3:4b" mark="qwen-color" params quant size memory default="true" images="true" state="hover" action="eject">` (`glyph` or `monogram="TM"` in place of `mark`; `state="target"`: the row a context menu belongs to) · `<kit-mac-foot left right>`. Cloud rows take `good`, `images`, `context`, `usage="1"` to `"4"`, `pro="true"`; in a window under 702 wide, `narrow="true"`. A table longer than the window goes in `<div class="qm-table-clip">` |
 | `download` | a row of `<div class="qm-downloads">`, above the table: `name="gemma4:12b" mark="gemma-color" detail="1.2 of 8.1 GB · about 4 min" progress="15" state="running" actions="Pause"`. Without `state` the bar is gray; `actions` is `Resume` unless given, and may be empty · `button="Edit Name"` · `hover="Pause"` · `glyph` · `monogram` |
 | `suggestion` | a model in the Add Model sheet, inside a `qm-group`: `name="qwen3.5:4b" mark="qwen-color" memory="About 6 GB of memory" text="…"`. `here="true"` (on this Mac already) · `dim="true"` (too large for it) |
 | `fact` | a line of the details popover: `label="Format" value="GGUF"` |

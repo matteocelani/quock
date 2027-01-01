@@ -126,7 +126,7 @@ function sidebar(a, content) {
     label === "Today" ? [...list(a.newest), ...titles.filter((title) => named("answering", title)), ...titles.filter((title) => !named("answering", title))] : titles;
   const chats = (a.chats === "store" ? STORE_CHATS : CHATS).map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
   const field = a.query === undefined
-    ? text("Search", "flex-1 q-placeholder")
+    ? text("Search", "flex-1 text-label-secondary")
     : `<span class="text-foreground" style="white-space: nowrap">${a.query}</span><div class="qm-caret" style="position: relative; top: 0; height: 15px; margin-left: -5px"></div>${GROW}<div>${icon("circle-x", 13)}</div><div class="qm-focus"></div>`;
   return tag(`qm-sidebar${a.over === "true" ? " qm-sidebar-over" : ""}`, "Sidebar",
     (a.toggle === "none" ? "" : sidebarToggle(false)) +
@@ -358,7 +358,7 @@ const suggestion = (a) =>
 const fact = (a) => tag("qm-fact", a.label, text(a.label, "qm-fact-label") + text(a.value));
 
 const filter = (a) =>
-  tag("qm-field qm-filter", "Filter", `<div style="color: var(--q-label-2)">${icon("list-filter", 13, 2.2)}</div>${a.text ? text(a.text) : text("Filter", "q-placeholder")}`);
+  tag("qm-field qm-filter", "Filter", `<div style="color: var(--q-label-2)">${icon("list-filter", 13, 2.2)}</div>${a.text ? text(a.text) : text("Filter", "text-label-secondary")}`);
 const foot = (a) => tag("qm-foot", "Foot bar", hairline("top") + text(a.left) + text(a.right ?? ""));
 
 function settings(a, content) {
