@@ -34,7 +34,7 @@ The home page reads like a short conversation with someone deciding whether to t
 
 1. **Promise.** The H1 and the download, in the first screen.
 2. **Proof.** The stage: touch it, and it behaves like the app.
-3. **Depth.** Two showcases (models, then thinking). Each focuses on one capability and has tabs that play by themselves. Between them, privacy: a padlock, one claim and three short tiles.
+3. **Depth.** Two showcases (models, then thinking). Each focuses on one capability and has tabs that play by themselves. Between them, privacy: a padlock, one claim and three short tiles. After them, the Mac: its window on the wallpaper, then three tiles of the same kind.
 4. **Breadth.** "Every corner, covered.": small tiles for everything else, each with a tiny honest mock.
 5. **Ease.** How it works, in four steps, linked to the full guide.
 6. **Recap.** The icon grid: eight capabilities you can take in at a glance.
@@ -65,7 +65,7 @@ The inner pages (FAQ, changelog, guide, privacy) are for reading. They are dark 
   - `prefers-reduced-motion` stops all of it, including tab autoplay.
 - **Mock surfaces:** an opaque `surface` card with `shadow-card`, ink from the theme tokens, and the iOS Increase Contrast system colours (`system-red`, `system-yellow`, `system-green`) only where the real UI shows them, such as a PDF tag, a switch or window controls, so controls keep 3:1. `system-blue`, the app's own tint, is only for the live pills on the hero phone. Glass is for things floating over wallpaper, never over a card.
 - **Imagery:**
-  - the app's screens, exported from the design file, in the real iPhone frame;
+  - the app's screens, exported from the design file, in the real iPhone frame; the Mac app as its bare window, which on phones runs off the stage's edge so its text stays readable;
   - wallpapers drawn in CSS;
   - small mock surfaces in HTML (menus, notifications, tables) that describe real app behaviour, never invented features; their sample text lives in the home module like any other copy.
 
@@ -79,7 +79,7 @@ The inner pages (FAQ, changelog, guide, privacy) are for reading. They are dark 
 | Lead | One bold sentence, dark rather than muted. Used under home headlines and at the top of reading pages. | "Run a small model on your device, or pick any model on Ollama Cloud." |
 | Tile copy | A bold lead-in, then a muted line. | "**Never lose an answer.** A reply cut short continues…" |
 | Feature title | Two lines, no body text. | "Thinking / on demand" |
-| Caption | Small, faint, factual. | "iOS/iPadOS 17+ · Free · No account needed" |
+| Caption | Small, faint, factual. | "iOS/iPadOS 17+ · macOS 15+ · Free · No account needed" |
 | Aside | At most one playful line per page. | "Psst… it's interactive!" |
 
 "Ollama Cloud" is always what Quock connects to, never Quock itself. Model names are spelled exactly as the app shows them.
