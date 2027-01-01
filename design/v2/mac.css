@@ -54,6 +54,12 @@
   color: var(--q-label);
   box-shadow: var(--qm-float);
 }
+/* The Models window: a second one, with no sidebar. Its section takes the same size. */
+.qm-window-models,
+.screen.screen-mac-models {
+  width: 760px;
+  height: 560px;
+}
 .qm-lights {
   position: absolute;
   left: 20px;
@@ -105,6 +111,10 @@
 .qm-content-full .qm-title {
   left: 138px;
 }
+/* No sidebar button here: the title follows the window controls. */
+.qm-window-models .qm-title {
+  left: 96px;
+}
 .qm-tools {
   position: absolute;
   right: 8px;
@@ -139,6 +149,27 @@
 }
 .qm-tool-off {
   color: var(--q-label-3);
+}
+/* Profile: the letter in its disc, in a round hit area that is filled while the menu is open. */
+.qm-profile-hit {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  color: var(--q-label);
+}
+.qm-profile {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  background: var(--q-fill-2);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06px;
 }
 .qm-toggle-sidebar {
   position: absolute;
@@ -908,7 +939,7 @@
   white-space: nowrap;
 }
 
-/* ── Models table: inset 12, rows 32, every second row washed. */
+/* Models window: the table inset 12, so its words stand 20 from the edges; rows 32, every second row washed. */
 .qm-filter {
   width: 200px;
   margin: 60px 20px 8px;
@@ -949,16 +980,18 @@
   gap: 6px;
   color: var(--q-label-2);
 }
-.qm-col-name { flex: 1; min-width: 180px; gap: 8px; color: inherit; }
+.qm-col-name { flex: 1; min-width: 196px; gap: 8px; color: inherit; }
 .qm-col-params { width: 92px; }
 .qm-col-quant { width: 112px; }
 .qm-col-size { width: 84px; justify-content: flex-end; }
 .qm-col-memory { width: 148px; justify-content: flex-end; }
 .qm-col-good { flex: 2; }
-.qm-col-images { width: 64px; justify-content: center; }
-.qm-col-context { width: 84px; justify-content: flex-end; }
-.qm-col-usage { width: 124px; padding-left: 28px; }
+.qm-col-images { width: 56px; justify-content: center; }
+.qm-col-context { width: 68px; justify-content: flex-end; }
+.qm-col-usage { width: 116px; padding-left: 28px; }
 /* The trailing slot every row keeps for the button that shows on hover. */
+/* Under 700 wide Parameters and Images leave, under 580 Quantization and Good For too; the eye then stands by the name. */
+.qm-models-smallest :is(.qm-col-params, .qm-col-quant, .qm-col-good, .qm-col-images) { display: none; }
 .qm-col-action { width: 30px; justify-content: flex-end; }
 /* A maker without a logo. */
 .qm-monogram {
@@ -1015,6 +1048,24 @@
   border-radius: 6px;
   align-items: center;
   justify-content: center;
+  color: var(--q-label-2);
+}
+/* The Add Model sheet's suggestions. */
+.qm-suggestion {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+}
+.qm-suggestion .qm-hairline {
+  left: 38px;
+  right: 12px;
+}
+.qm-suggestion:last-child .qm-hairline {
+  display: none;
+}
+.qm-suggestion-dim {
   color: var(--q-label-2);
 }
 /* A model's details: labels end where values begin. */

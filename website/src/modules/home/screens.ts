@@ -23,12 +23,12 @@ export function screenSrc(screen: ScreenName): string {
   return `/screens/${screen}-${SHOT_WIDTH}.webp`;
 }
 
-// The Mac window, cut out of docs/store/mac/2.png by compose-assets.py, which reads the size from here.
+// The Mac windows, cut out of docs/store/mac/2.png by compose-assets.py, which reads the size from here.
 export const MAC_WINDOW = {
   src: "/screens/mac-models.webp",
   width: 2064,
   height: 1290,
-  alt: "Quock on a Mac: chats in a sidebar, and a table of the models on this Mac with their size and memory",
+  alt: "Quock on a Mac: a chat, and in front of it a window with the models on this Mac, their size and memory",
 } as const;
 
 // Alt text lives with the screen, so every place that shows a capture describes it the same way.

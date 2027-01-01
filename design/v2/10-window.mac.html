@@ -4,7 +4,7 @@
     <title>Window</title>
   </head>
   <body>
-    <!-- The window at rest: chats on the left, a greeting on the aura in the middle, one place to type. Nothing is selected in the sidebar because a new chat joins the list with its first message; Share is disabled until then. The caret waits in the composer, whose model button says where the reply will come from (a laptop: this Mac). Search starts off on a model of this Mac, and the note under the composer shows on empty chats only. Nothing mentions Ollama while it works. -->
+    <!-- The window at rest: chats on the left, a greeting on the aura in the middle, one place to type. The sidebar is search and chats only, and nothing is selected in it because a new chat joins the list with its first message. The toolbar ends the same way in every state: Share and New Chat in one glass, then Profile in a circle of its own, with the first letter of the account's name. Share is dimmed until there is something to share. The caret waits in the composer, whose model button says where the reply will come from (a laptop: this Mac). Search starts off on a model of this Mac, and the note under the composer shows on empty chats only. Nothing mentions Ollama while it works. -->
     <section class="screen screen-mac q qm" id="Mac · Home · empty">
       <kit-mac-window>
         <kit-mac-sidebar></kit-mac-sidebar>
@@ -62,14 +62,82 @@
         <kit-mac-pointer style="left: 1037px; top: 470px"></kit-mac-pointer>
       </kit-mac-window>
     </section>
-    <!-- No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats and the name stay, because they are kept here. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them. -->
+    <!-- No model can answer: Ollama is gone from this Mac, the account is signed out and Apple Intelligence is off. The chats and the name stay, because they are kept here. The notice says what to do once, above the composer, and Set Up… returns to the first page; the sidebar stays quiet so the sentence is not said twice. Profile is a person without a letter. The button reads “Choose Model” without a glyph, and Search and Thinking wait for a model that has them. -->
     <section class="screen screen-mac q qm" id="Mac · Home · no model">
       <kit-mac-window>
         <kit-mac-sidebar></kit-mac-sidebar>
         <div class="qm-content" id="Content">
-          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-toolbar title="New Chat" share="off" profile="signed-out"></kit-mac-toolbar>
           <kit-mac-hero></kit-mac-hero>
           <kit-mac-composer model="Choose Model" where="none" search="none" thinking="none" note="true" notice="Choose where replies come from." notice-actions="Set Up…"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Profile opens a menu, never a page: whose account this is, the two windows apart from this one, and the way out. The name says “Ollama account” because that is what it is, shared with the Ollama app and its command; it cannot be clicked. Manage Models… opens the Models window and Settings… its own. Sign Out… asks first. The button stays filled while its menu is open; its tooltip says Account. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · profile menu">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off" profile="open"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" caret="off"></kit-mac-composer>
+          <kit-mac-menu style="right: 8px; top: 50px; width: 220px">
+            <kit-mac-menu-item label="Alex Morgan" sub="Ollama account" state="off" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Manage Models…" key="⌘2" state="on" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Settings…" key="⌘," column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Sign Out…" column="none"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 936px; top: 112px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The same menu with nobody signed in: the letter becomes a person, the first line says so, and the last item signs in. Nothing else moves, because models on this Mac and Settings need no account. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · profile menu, signed out">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off" profile="signed-out open"></kit-mac-toolbar>
+          <kit-mac-hero title="Welcome to Quock" sub="Ask anything to get started."></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" caret="off"></kit-mac-composer>
+          <kit-mac-menu style="right: 8px; top: 50px; width: 220px">
+            <kit-mac-menu-item label="Not signed in" state="off" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Manage Models…" key="⌘2" column="none"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Settings…" key="⌘," column="none"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Sign In…" state="on" column="none"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 868px; top: 157px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The first chat on a Mac where Ollama runs but holds no model: the sheet that adds one opens by itself over the empty chat, in this window, and not in the Models window. The composer already answers with Apple Intelligence, so Cancel leaves a chat that works. The sheet is the one of the Models window; here no suggestion is on this Mac yet. -->
+    <section class="screen screen-mac q qm" id="Mac · Home · first download">
+      <kit-mac-window>
+        <kit-mac-sidebar>
+          <div class="flex-1 items-center justify-center" id="Empty" style="padding: 0 20px 76px">
+            <span class="text-body text-label-secondary text-center">Chats you start show up here.</span>
+          </div>
+        </kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="Apple Intelligence" where="apple" search="none" thinking="none" note="true" caret="off"></kit-mac-composer>
+        </div>
+        <div class="qm-dim" id="Dim">
+          <kit-mac-sheet style="width: 480px">
+            <span class="text-title-2 font-semibold">Download a Model</span>
+            <div class="qm-field" id="Name" style="margin-top: 14px; background: var(--color-mac-composer)"><div class="qm-focus"></div><div class="flex-row"><div><span class="q-placeholder" style="white-space: nowrap">Name, for example gemma4:12b</span><div class="qm-caret" id="Caret" style="left: -2.5px; top: 0; height: 16px"></div></div></div></div>
+            <span class="text-subhead font-semibold text-label-secondary" style="margin: 18px 0 6px">Suggested by Ollama</span>
+            <div class="qm-group" id="Suggestions">
+              <kit-mac-suggestion name="qwen3.5:4b" mark="qwen-color" memory="About 6 GB of memory" text="Compact multimodal reasoning and tool use"></kit-mac-suggestion>
+              <kit-mac-suggestion name="gemma4:12b" mark="gemma-color" memory="About 10 GB of memory" text="Agentic workflows and multimodal reasoning"></kit-mac-suggestion>
+              <kit-mac-suggestion name="qwen3.8:27b" mark="qwen-color" memory="Needs 28 GB. This Mac has 16 GB." dim="true" text="Coding, research, and long-horizon agentic tasks"></kit-mac-suggestion>
+            </div>
+            <div class="flex-row items-center" id="Buttons" style="gap: 8px; margin-top: 20px"><span class="qm-link">Browse the Ollama Library</span><div class="flex-1"></div><kit-mac-button label="Cancel" size="lg"></kit-mac-button><kit-mac-button label="-Download" size="lg"></kit-mac-button></div>
+          </kit-mac-sheet>
         </div>
       </kit-mac-window>
     </section>
@@ -83,7 +151,7 @@
         </div>
       </kit-mac-window>
     </section>
-    <!-- The smallest width, 520. The sidebar hides by itself, the column keeps 20 at each side, and Search and Thinking keep their glyph and tooltip without the word. The model button keeps its name: it says where the message goes. -->
+    <!-- The smallest width, 520. The sidebar hides by itself, the column keeps 20 at each side, the toolbar keeps its three controls and only a long title is cut, and Search and Thinking keep their glyph and tooltip without the word. The model button keeps its name: it says where the message goes. -->
     <section class="screen screen-mac q qm" id="Mac · Home · narrow" style="width: 520px; height: 640px">
       <kit-mac-window style="width: 520px; height: 640px">
         <div class="qm-content qm-content-full" id="Content">
