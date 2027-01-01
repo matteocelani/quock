@@ -31,7 +31,12 @@ jest.mock("@/lib/mac/MacKeys", () => ({
     return children;
   },
 }));
-jest.mock("@/lib/stores/shell.store", () => ({ useShellStore: (): number => 0 }));
+const mockAnswerSearch = jest.fn();
+let mockSearchSignal = 0;
+jest.mock("@/lib/stores/shell.store", () => ({
+  useShellStore: (select: (state: object) => unknown): unknown =>
+    select({ chatSearchFocusSignal: mockSearchSignal, answerChatSearch: mockAnswerSearch }),
+}));
 jest.mock("@/components/mac/MacOllamaStatus", () => ({ MacOllamaStatus: (): null => null }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
   useDevice: (): object => ({ sidebar: { mode: "beside", inset: 8, width: 240 } }),
@@ -76,6 +81,7 @@ describe("the Mac's sidebar", () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     useMacWindowStore.setState({ renamingId: null });
+    mockSearchSignal = 0;
   });
   afterEach(() => jest.useRealTimers());
 
@@ -115,6 +121,15 @@ describe("the Mac's sidebar", () => {
     act(() => useMacWindowStore.getState().setRenaming(asChatId("gone")));
     expect(useMacWindowStore.getState().renamingId).toBeNull();
     expect(mockList.keys).not.toHaveLength(0);
+  });
+
+  it("takes the keyboard for a search once, not each time it comes back", () => {
+    show("Rome");
+    expect(mockAnswerSearch).not.toHaveBeenCalled();
+    screen.unmount();
+    mockSearchSignal = 1;
+    show("Rome");
+    expect(mockAnswerSearch).toHaveBeenCalledTimes(1);
   });
 
   it("opens nothing once the list has lost the keyboard", () => {

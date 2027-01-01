@@ -98,10 +98,14 @@ export function MacSidebar({
     onClearSearch: clearSearch,
   });
   const searchSignal = useShellStore((s) => s.chatSearchFocusSignal);
+  const answerSearch = useShellStore((s) => s.answerChatSearch);
   const focusSearch = useCallback((): void => searchRef.current?.focus(), []);
   useEffect(() => {
-    if (searchSignal > 0) focusSearch();
-  }, [focusSearch, searchSignal]);
+    if (searchSignal === 0) return;
+    focusSearch();
+    // Left standing, it would take the keyboard from the composer each time a hidden sidebar comes back.
+    answerSearch();
+  }, [answerSearch, focusSearch, searchSignal]);
   useTabStop("chatSearch", focusSearch);
   useTabStop("chatList", useCallback((): void => listRef.current?.focus(), []), items.length > 0);
   const openItem = useCallback(

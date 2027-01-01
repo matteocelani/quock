@@ -20,6 +20,8 @@ export interface ShellState {
   closeSidebar: () => void;
   setSidebarHidden: (isHidden: boolean) => void;
   focusChatSearch: () => void;
+  // The field took the focus it was asked for, so one that mounts later does not take it again.
+  answerChatSearch: () => void;
   setActiveChat: (chatId: ChatId | null) => void;
   // Back to a fresh window, for the dev previews that must not inherit the last one's shell.
   reset: () => void;
@@ -53,6 +55,9 @@ export function createShellStore(): ShellStore {
     },
     focusChatSearch: (): void => {
       set((s) => ({ chatSearchFocusSignal: s.chatSearchFocusSignal + 1 }));
+    },
+    answerChatSearch: (): void => {
+      set({ chatSearchFocusSignal: 0 });
     },
     setActiveChat: (chatId): void => {
       set({ activeChatId: chatId });
