@@ -109,6 +109,7 @@ export function MacComposerBar({
           <MacIconButton
             icon={Plus}
             glyph={CARD.plus}
+            stroke="heavy"
             isRound
             label="Attach files"
             tooltip="Attach files (⇧⌘A)"
@@ -162,8 +163,9 @@ export function MacComposerBar({
           />
           <MacControl tooltip={isStopMode ? "Stop (⌘.)" : "Send (Return)"}>
             <MacPressable
-              isDisabled={!isArmed}
-              onPress={onSend}
+              // Without `isDisabled`: the fill and the ink already say so, and it would dim them twice.
+              {...(isArmed ? { onPress: onSend } : {})}
+              accessibilityState={{ disabled: !isArmed }}
               accessibilityLabel={isStopMode ? "Stop generation" : "Send message"}
               testID="composer-send"
             >

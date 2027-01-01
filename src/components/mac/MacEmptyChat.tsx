@@ -2,13 +2,12 @@
 
 import clsx from "clsx";
 import React, { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import QuockSvg from "@/assets/icons/Quock.svg";
 import { SignatureAura } from "@/components/ui/SignatureAura";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
-import { macHome } from "@/lib/design/tokens/components/mac";
-import { boxShadow } from "@/lib/design/tokens/foundation";
+import { macComposer, macHome } from "@/lib/design/tokens/components/mac";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { heroCopyFor } from "@/modules/chat/lib/greeting";
@@ -45,7 +44,7 @@ export function MacEmptyChat({ top, composerHeight }: MacEmptyChatProps): React.
           <SignatureAura size={macHome.aura} />
           <View
             className="items-center justify-center border-separator bg-mac-composer"
-            style={{ width: macHome.tile, height: macHome.tile, borderRadius: macHome.tileRadius, borderWidth: macHome.border, boxShadow: boxShadow.stateTile }}
+            style={{ width: macHome.tile, height: macHome.tile, borderRadius: macHome.tileRadius, borderWidth: StyleSheet.hairlineWidth, boxShadow: macComposer.shadow }}
           >
             <QuockSvg width={macHome.tileGlyph} height={macHome.tileGlyph} color={colors.foreground} />
           </View>

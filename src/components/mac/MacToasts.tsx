@@ -23,7 +23,7 @@ import type { ToastItem, ToastTone } from "@/lib/types/toast";
 
 const GLYPHS: Record<ToastTone, { icon: IconProps["icon"]; tone: NonNullable<IconProps["tone"]> }> = {
   info: { icon: Info, tone: "muted" },
-  success: { icon: CircleCheck, tone: "accent" },
+  success: { icon: CircleCheck, tone: "muted" },
   warning: { icon: TriangleAlert, tone: "default" },
   error: { icon: CircleAlert, tone: "destructive" },
 };

@@ -104,7 +104,7 @@ public class MacShellModule: Module {
     }
 
     View(MacControlView.self) {
-      Events("onItemPress", "onHover")
+      Events("onItemPress", "onHover", "onContextMenu")
       Prop("menu") { (view: MacControlView, json: String?) in view.setMenu(json) }
       Prop("contextMenu") { (view: MacControlView, json: String?) in view.setContextMenu(json) }
       Prop("tooltip") { (view: MacControlView, text: String?) in view.setTooltip(text) }

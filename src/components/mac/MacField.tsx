@@ -74,13 +74,15 @@ export function MacField({
           gap: macField.gap,
         }}
       >
-        {icon !== undefined ? <Icon icon={icon} size={macField.glyph} color={colors.labelSecondary} /> : null}
+        {icon !== undefined ? <Icon icon={icon} size={macField.glyph} stroke="heavy" color={colors.labelSecondary} /> : null}
         <View className="flex-1">
           <TextField
             {...(ref !== undefined ? { ref } : {})}
             value={value}
             onChangeText={onChangeText}
             {...(placeholder !== undefined ? { placeholder } : {})}
+            // Beside a glyph the word names the field, and wears the glyph's ink.
+            {...(icon !== undefined ? { placeholderColor: colors.labelSecondary } : {})}
             {...(onSubmit !== undefined ? { onSubmit } : {})}
             autoCapitalize="none"
             autoFocus={autoFocus}
@@ -94,7 +96,7 @@ export function MacField({
         </View>
         {hasClear && value.length > 0 ? (
           <MacPressable onPress={(): void => onChangeText("")} accessibilityLabel="Clear search">
-            <Icon icon={CircleX} size={macField.glyph} color={colors.labelTertiary} />
+            <Icon icon={CircleX} size={macField.glyph} color={colors.labelSecondary} />
           </MacPressable>
         ) : null}
       </HStack>

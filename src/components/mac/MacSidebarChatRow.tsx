@@ -22,6 +22,7 @@ function rowMenu(isPinned: boolean): MacMenuItem[] {
   ];
 }
 
+const ANSWERING = macSidebar.row.answering;
 const DOT = { width: macSidebar.row.dot, height: macSidebar.row.dot };
 
 export interface MacSidebarChatRowProps {
@@ -54,7 +55,7 @@ export const MacSidebarChatRow = React.memo(function MacSidebarChatRow({
       isStrong={isUnread}
       {...(isAnswering ? { state: "answering" } : isUnread ? { state: "unread" } : {})}
       {...(isAnswering
-        ? { trailing: <AnsweringDots /> }
+        ? { trailing: <AnsweringDots dot={ANSWERING.dot} gap={ANSWERING.gap} /> }
         : isUnread
           ? { trailing: <View className="rounded-full bg-primary" style={DOT} /> }
           : {})}
