@@ -30,16 +30,18 @@ const compact = {
   composerBleed: 4,
 };
 const regular = { ...compact, margin: 20, onboardingColumnMax: 540, bubbleMax: 480, toastMax: 420, attachPanelMax: size.phoneCard, railControlsTop: 136, composerBleed: 0 };
-// The Mac frames draw their own values (the iPad's × 0.77 with exceptions), not the iPad's.
+// The Mac window (design/v2/mac.css).
 const mac = {
   ...regular,
-  margin: 16,
-  columnMax: 520,
-  onboardingColumnMax: 416,
-  bubbleMax: 370,
-  toastMax: 323,
-  sidebarWidth: 246,
+  columnMax: 640,
+  onboardingColumnMax: 440,
+  bubbleMax: 460,
+  toastMax: 480,
+  sidebarWidth: 240,
 };
+
+// The Mac's reading column at its largest text.
+export const macColumnWidest = 820;
 
 // Values that change with the size class, resolved by useLayoutMetrics().
 export const layoutMetrics = { compact, regular, mac } as const;

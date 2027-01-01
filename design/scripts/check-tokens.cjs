@@ -35,6 +35,8 @@ function unwrap(node) {
   let current = node;
   while (ts.isAsExpression(current) || ts.isParenthesizedExpression(current) || ts.isSatisfiesExpression(current))
     current = current.expression;
+  // `forMac(tokens, macValues)`: the first argument names the tokens, the second only changes values.
+  if (ts.isCallExpression(current) && current.expression.getText() === "forMac") return unwrap(current.arguments[0]);
   return current;
 }
 
