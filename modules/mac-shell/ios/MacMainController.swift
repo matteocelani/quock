@@ -53,7 +53,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     (view as? MacPassthroughView)?.dividerView = split.view
     registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: MacMainController, _) in
       controller.applyToolbarState()
-      guard !controller.isTyingToolbar, controller.presentedViewController != nil else { return }
+      guard !controller.isTyingToolbar, controller.isCovered else { return }
       controller.isTyingToolbar = true
       controller.tieToolbarToSidebar()
     }
@@ -73,6 +73,9 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     let startedAt = Date().timeIntervalSince1970 * 1000
     DispatchQueue.main.async { self.reportSidebar(startedAt: startedAt) }
   }
+
+  // By a sheet or an alert, under which AppKit does not tie the sidebar to the toolbar.
+  private var isCovered: Bool { presentedViewController != nil || MacShell.shared.alertsOverMain > 0 }
 
   var isSidebarVisible: Bool { split.displayMode != .secondaryOnly }
 
@@ -146,7 +149,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
       if isSidebarVisible { split.hide(.primary) }
     } else if isSidebarDue {
       // Shown under a sheet on its way out, it is not tied to the toolbar, which then draws the title over it.
-      guard presentedViewController == nil else {
+      guard !isCovered else {
         DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in self?.followToolbarState() }
         return
       }
@@ -158,7 +161,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
   // Going Light or Dark under a sheet, AppKit lets the toolbar go of the sidebar and draws the title over the chats list.
   // Laying the sidebar out once the sheet has gone ties them again.
   private func tieToolbarToSidebar() {
-    guard presentedViewController == nil else {
+    guard !isCovered else {
       DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in self?.tieToolbarToSidebar() }
       return
     }

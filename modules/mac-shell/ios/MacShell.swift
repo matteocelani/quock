@@ -38,6 +38,8 @@ public final class MacShell: NSObject {
   private var mainPlace: MacWindowPlace?
   private var lastStyle = UIUserInterfaceStyle.unspecified
   var onMainInFront: (() -> Void)?
+  // Each is in a window of its own, so the main window does not present them.
+  var alertsOverMain = 0
   // UIKit calls an app active behind the others too, so AppKit says which app is in front. One just opened is.
   private(set) var isFront = true {
     didSet { onEvent?("onFront", ["isFront": isFront]) }

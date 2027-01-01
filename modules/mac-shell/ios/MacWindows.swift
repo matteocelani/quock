@@ -89,6 +89,7 @@ extension MacShell {
     let session = UIApplication.shared.openSessions.first { $0.role == .windowApplication && MacSideWindow.of($0) == nil }
     UIApplication.shared.requestSceneSessionActivation(session, userActivity: nil, options: onItsOwn) { error in
       self.isMainOpening = false
+      self.onMainInFront = nil
       NSLog("MacShell: the main window did not open: %@", String(describing: error))
     }
   }

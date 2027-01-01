@@ -26,7 +26,7 @@ struct MacAlert: Decodable {
     let stage = UIViewController()
     own.rootViewController = stage
     own.isHidden = false
-    let pending = PendingAnswer(answer, in: own)
+    let pending = PendingAnswer(answer, in: own, isOverMain: root === MacShell.shared.mainWindow)
     let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
     for (index, button) in buttons.enumerated() {
       let style: UIAlertAction.Style = button.style == "destructive" ? .destructive : button.style == "cancel" ? .cancel : .default
@@ -45,22 +45,34 @@ private final class PendingAnswer {
   private var answer: ((Int) -> Void)?
   private var window: UIWindow?
   private var closing: NSObjectProtocol?
+  private var isOverMain: Bool
 
-  init(_ answer: @escaping (Int) -> Void, in window: UIWindow) {
+  init(_ answer: @escaping (Int) -> Void, in window: UIWindow, isOverMain: Bool) {
     self.answer = answer
     self.window = window
+    self.isOverMain = isOverMain
+    if isOverMain { MacShell.shared.alertsOverMain += 1 }
     closing = NotificationCenter.default.addObserver(
       forName: UIScene.didDisconnectNotification, object: window.windowScene, queue: .main
-    ) { [weak self] _ in self?.window = nil }
+    ) { [weak self] _ in self?.leave() }
+  }
+
+  private func leave() {
+    window?.isHidden = true
+    window = nil
+    if isOverMain { MacShell.shared.alertsOverMain -= 1 }
+    isOverMain = false
   }
 
   func give(_ index: Int) {
+    leave()
     answer?(index)
     answer = nil
   }
 
   deinit {
     if let closing { NotificationCenter.default.removeObserver(closing) }
+    leave()
     answer?(MacAlert.unanswered)
   }
 }
