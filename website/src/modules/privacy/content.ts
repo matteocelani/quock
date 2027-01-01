@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from "react";
-import { EyeOffIcon, GlobeIcon, KeyIcon, LockIcon, MemoryIcon, PhoneIcon } from "@/components/ui/icons";
+import { EyeOffIcon, GlobeIcon, KeyIcon, LaptopIcon, LockIcon, MemoryIcon, PhoneIcon } from "@/components/ui/icons";
 
 interface Principle {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
@@ -25,7 +25,7 @@ export const PRINCIPLES: readonly Principle[] = [
   {
     icon: PhoneIcon,
     title: "Your chats live on your device.",
-    body: "Conversations are kept in a local database there, and you can clear them from Settings any time. If iCloud Backup is on, they are part of your own backup. The author runs no backend that receives, stores or processes your data.",
+    body: "Conversations are kept in a local database there, and you can clear them from Settings any time. If iCloud Backup is on, or Time Machine on a Mac, they are part of your own backup. The author runs no backend that receives, stores or processes your data.",
   },
   {
     icon: GlobeIcon,
@@ -33,9 +33,14 @@ export const PRINCIPLES: readonly Principle[] = [
     body: "Each message to a cloud model travels with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you, directly to Ollama Cloud over HTTPS. Ollama, Inc. handles it under its own privacy policy.",
   },
   {
+    icon: LaptopIcon,
+    title: "On a Mac, it works with your Ollama.",
+    body: "Quock hands each chat to the Ollama installed on the same Mac. A local model answers there. A cloud chat goes on to Ollama Cloud with the account signed in to Ollama. Web search is off for local models until you turn it on; then the words of the search, and the addresses of the pages it opens, go to Ollama's servers. Without Ollama, Quock connects to Ollama Cloud itself, as on iPhone.",
+  },
+  {
     icon: KeyIcon,
     title: "No password, or no account.",
-    body: "Local models need no account. For the cloud, Quock creates a key pair on your device and signs every request with it. The secret stays in the iOS Keychain and is never sent anywhere.",
+    body: "Local models need no account. For the cloud, Quock creates a key pair on your device and signs every request with it. The secret stays in the Keychain and is never sent anywhere.",
   },
   {
     icon: MemoryIcon,
