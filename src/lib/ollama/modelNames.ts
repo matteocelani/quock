@@ -28,14 +28,15 @@ export function withTag(name: string): string {
   return trimmed.slice(trimmed.lastIndexOf("/") + 1).includes(":") ? trimmed : `${trimmed}:latest`;
 }
 
-const COPIED_COMMAND = /^ollama\s+(?:run|pull)\s+/i;
-const COPIED_ADDRESS = /^(?:https?:\/\/)?(?:www\.)?ollama\.com\/(?:library\/)?/i;
+const COPIED_COMMAND = /^ollama\s+(?:run|pull)(?:\s+|$)/i;
+const COPIED_ADDRESS = /^(?:https?:\/\/)?(?:www\.)?ollama\.com(?:\/(?:library(?:\/|$))?|$)/i;
 
-// What a person pastes from ollama.com, a command or the address of a model's page, down to the name in it.
+// What a person pastes from ollama.com, a command or the address of a model's page, down to the name in it, or to
+// nothing when they hold none.
 export function pastedModelName(text: string): string {
   const trimmed = text.trim();
   const command = trimmed.replace(COPIED_COMMAND, "");
-  if (command !== trimmed) return command.split(/\s/)[0] ?? "";
+  if (command !== trimmed) return command.split(/\s+/).find((word) => !word.startsWith("-")) ?? "";
   const path = trimmed.replace(COPIED_ADDRESS, "");
   return path === trimmed ? trimmed : (path.split(/[?#]/)[0] ?? "").replace(/(?:\/tags)?\/?$/, "");
 }

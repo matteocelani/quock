@@ -39,6 +39,7 @@ export function MacDownloadSheet(): React.ReactElement {
     [suggestions, installed],
   );
   const typed = name.trim();
+  const hasName = pastedModelName(name) !== "";
   // From the store, or the field itself: on a fast Return this render has not seen the last letter yet.
   const download = (text?: string): void => {
     const { downloads, setSegment } = useMacModelsStore.getState();
@@ -60,7 +61,7 @@ export function MacDownloadSheet(): React.ReactElement {
     <MacSheet
       isOpen={isOpen}
       onClose={close}
-      {...(typed === "" ? {} : { onConfirm: (): void => download() })}
+      {...(hasName ? { onConfirm: (): void => download() } : {})}
       initialFocus={field}
       width={S.width}
       testID="mac-download-sheet"
@@ -97,7 +98,7 @@ export function MacDownloadSheet(): React.ReactElement {
         />
         <View className="flex-1" />
         <MacButton size="lg" label="Cancel" onPress={close} />
-        <MacButton size="lg" variant="primary" label="Download" isDisabled={typed === ""} onPress={(): void => download()} />
+        <MacButton size="lg" variant="primary" label="Download" isDisabled={!hasName} onPress={(): void => download()} />
       </HStack>
     </MacSheet>
   );

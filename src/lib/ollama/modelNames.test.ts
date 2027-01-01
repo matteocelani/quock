@@ -52,6 +52,13 @@ describe("where a model runs, from its name", () => {
     ["https://ollama.com/library/gemma4:12b", "gemma4:12b"],
     ["ollama.com/library/gemma4/tags", "gemma4"],
     ["https://ollama.com/me/model?tab=readme", "me/model"],
+    ["ollama pull --insecure gemma4:12b", "gemma4:12b"],
+    ["ollama pull --insecure", ""],
+    ["ollama run", ""],
+    ["https://ollama.com/", ""],
+    ["https://ollama.com", ""],
+    ["ollama.com/library", ""],
+    ["ollama.com/library/", ""],
     ["ollama-tools/one", "ollama-tools/one"],
     ["two words", "two words"],
   ])("reads the name out of %p", (text, name) => expect(pastedModelName(text)).toBe(name));
