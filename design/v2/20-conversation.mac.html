@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Conversation</title>
+  </head>
+  <body>
+    <!-- A finished chat: no bubble around replies, one 640 column, the chat's title in the toolbar and its row selected in the sidebar. Actions stand under the last reply only; under the others, and under your messages, they appear on hover in the gap between turns, so nothing moves. Thinking is a closed disclosure line. The code block keeps its Copy for hover. -->
+    <section class="screen screen-mac q qm" id="Mac · Conversation · complete">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Ball and bat puzzle"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Ball and bat puzzle"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?</span></div>
+            <div class="qm-reply" id="Reply">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 8s</span></div>
+              <span>The ball costs <span class="font-semibold">$0.05</span>, not $0.10. The quick answer makes the bat only 90¢ dearer than the ball. Call the ball x:</span>
+              <div id="List" style="gap: 3px">
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">The bat costs x + 1.00</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">Together they cost 2x + 1.00 = 1.10</span></div>
+                <div class="qm-bullet"><div class="qm-bullet-dot"></div><span class="flex-1">So 2x = 0.10, and x = $0.05</span></div>
+              </div>
+            </div>
+            <div class="qm-bubble" id="Your message"><span>Check it in Python</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <div class="qm-meta" id="Thinking · closed"><div><i data-lucide="chevron-right" data-size="10" data-stroke="2.8"></i></div><span>Thought for 2s</span></div>
+              <span>Solve for the ball first, then add the dollar back:</span>
+              <div class="qm-code" id="Code block">
+                <div class="qm-code-head" id="Code head"><span>python</span></div>
+                <div class="qm-code-body" id="Code">
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">ball&nbsp;=&nbsp;(</span><span style="white-space: pre; color: var(--color-syntax-number)">1.10</span><span style="white-space: pre; color: var(--color-syntax-plain)">&nbsp;-&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span><span style="white-space: pre; color: var(--color-syntax-plain)">)&nbsp;/&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">2</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-plain)">bat&nbsp;=&nbsp;ball&nbsp;+&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-number)">1.00</span></div>
+                  <div class="flex-row" id="Line"><span style="white-space: pre; color: var(--color-syntax-function)">print</span><span style="white-space: pre; color: var(--color-syntax-plain)">(</span><span style="white-space: pre; color: var(--color-syntax-string)">f"{ball:.2f}&nbsp;{bat:.2f}"</span><span style="white-space: pre; color: var(--color-syntax-plain)">)&nbsp;&nbsp;</span><span style="white-space: pre; color: var(--color-syntax-comment)">#&nbsp;0.05&nbsp;1.05</span></div>
+                </div>
+              </div>
+              <span>It prints 0.05 and 1.05, which add up to $1.10.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+  </body>
+</html>

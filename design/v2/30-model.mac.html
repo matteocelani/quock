@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Models</title>
+  </head>
+  <body>
+    <!-- Choosing: the model button opens a native menu, the same as Model in the menu bar. Models of this Mac come first with their size and state on a second line, as the system draws a menu item's subtitle; cloud models carry none, because their section says where they run. Apple Intelligence closes the first section. Choosing changes this chat only, and never downloads or loads anything. -->
+    <section class="screen screen-mac q qm" id="Mac · Model · menu">
+      <kit-mac-window>
+        <kit-mac-sidebar></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="New Chat" share="off"></kit-mac-toolbar>
+          <kit-mac-hero></kit-mac-hero>
+          <kit-mac-composer model="qwen3:4b" note="true" caret="off" pressed="model"></kit-mac-composer>
+          <kit-mac-menu style="left: 682px; bottom: 64px; width: 248px">
+            <kit-mac-menu-title label="On This Mac"></kit-mac-menu-title>
+            <kit-mac-menu-item label="qwen3:4b" sub="2.6 GB · In memory" check="true"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma4:12b" sub="8.1 GB" state="on"></kit-mac-menu-item>
+            <kit-mac-menu-item label="gemma2:2b" sub="1.6 GB"></kit-mac-menu-item>
+            <kit-mac-menu-item label="Apple Intelligence" sub="Built in"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-title label="Ollama Cloud"></kit-mac-menu-title>
+            <kit-mac-menu-item label="glm-5.3-flash"></kit-mac-menu-item>
+            <kit-mac-menu-item label="kimi-k3.1-pro"></kit-mac-menu-item>
+            <kit-mac-menu-item label="deepseek-v4.1-flash"></kit-mac-menu-item>
+            <kit-mac-menu-item label="All Cloud Models" submenu="true"></kit-mac-menu-item>
+            <kit-mac-menu-rule></kit-mac-menu-rule>
+            <kit-mac-menu-item label="Manage Models…"></kit-mac-menu-item>
+          </kit-mac-menu>
+          <kit-mac-pointer style="left: 812px; bottom: 318px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Managing: the Models view takes the content area and the sidebar stays, with Models selected. A plain table of what Ollama holds on this Mac, sorted by name; Apple Intelligence is a fixed last row. The loaded model shows its memory and the time left; under the pointer the row offers Unload, in a slot every row keeps free. The foot bar adds up disk and memory. -->
+    <section class="screen screen-mac q qm" id="Mac · Models · on this Mac">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local"></kit-mac-toolbar>
+          <kit-mac-filter></kit-mac-filter>
+          <kit-mac-table view="local" sort="Name">
+            <kit-mac-model name="gemma2:2b" mark="gemma-color" params="2.6B" quant="Q4_0" size="1.6 GB"></kit-mac-model>
+            <kit-mac-model name="gemma4:12b" mark="gemma-color" images="true" params="12.2B" quant="Q4_K_M" size="8.1 GB"></kit-mac-model>
+            <kit-mac-model name="qwen3:4b" mark="qwen-color" default="true" params="4.0B" quant="Q4_K_M" size="2.6 GB" memory="5.3 GB · 4 min left" state="hover" action="eject"></kit-mac-model>
+            <kit-mac-model name="Apple Intelligence" glyph="sparkles" size="Built in"></kit-mac-model>
+          </kit-mac-table>
+          <kit-mac-foot left="3 models · 12.4 GB" right="1 in memory · 5.3 GB"></kit-mac-foot>
+          <kit-mac-pointer style="left: 1000px; top: 208px"></kit-mac-pointer>
+        </div>
+      </kit-mac-window>
+    </section>
+  </body>
+</html>

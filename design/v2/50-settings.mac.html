@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Settings</title>
+  </head>
+  <body>
+    <!-- Ollama running and signed in. The pane reports: what this Mac's Ollama is, where it answers, and which account it uses, which the Ollama app and its command share. Plan is text only, with no link. Cloud is read only, because only Ollama can change it. No button stands beside Running, since there is nothing to do. -->
+    <section class="screen q qm" id="Mac · Settings window · Ollama" style="width: 680px; height: 690px">
+      <div class="qm-desktop" id="Ground"></div>
+      <kit-mac-settings pane="Ollama" style="left: 60px; top: 50px">
+        <kit-mac-group label="On this Mac">
+          <kit-mac-setting label="Status" value="Running" dot="on"></kit-mac-setting>
+          <kit-mac-setting label="Version" value="0.40.25"></kit-mac-setting>
+          <kit-mac-setting label="Address" value="127.0.0.1:11434" buttons="Change…"></kit-mac-setting>
+          <kit-mac-setting label="Models" value="3 · 12.4 GB" buttons="Manage…"></kit-mac-setting>
+        </kit-mac-group>
+        <kit-mac-group label="Account" footer="This is Ollama's account on this Mac. The Ollama app and the ollama command use it too.">
+          <kit-mac-setting label="Name" value="Alex"></kit-mac-setting>
+          <kit-mac-setting label="Email" value="alex@example.com"></kit-mac-setting>
+          <kit-mac-setting label="Plan" value="Free"></kit-mac-setting>
+          <kit-mac-setting label="Cloud models and web search" value="On"></kit-mac-setting>
+          <kit-mac-setting label="" buttons="Sign Out…"></kit-mac-setting>
+        </kit-mac-group>
+        <span class="text-subhead text-label-secondary" id="Disclaimer" style="padding: 0 12px">Quock isn't affiliated with or endorsed by Ollama, Inc.</span>
+      </kit-mac-settings>
+    </section>
+  </body>
+</html>
