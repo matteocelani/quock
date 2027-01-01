@@ -18,9 +18,15 @@ struct MacAlert: Decodable {
   func show(over window: String, then answer: @escaping (Int) -> Void) -> Bool {
     let root = MacSideWindow(rawValue: window).map { $0.scene?.windows.first?.rootViewController }
       ?? MacShell.shared.mainWindow
-    guard var top = root, top.viewIfLoaded?.window != nil else { return false }
-    while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-    let pending = PendingAnswer(answer)
+    guard let under = root?.viewIfLoaded?.window, let scene = under.windowScene else { return false }
+    // In a window of its own: over a sheet that closes meanwhile, UIKit would take the alert and leave the sheet.
+    let own = UIWindow(windowScene: scene)
+    own.windowLevel = .alert
+    own.overrideUserInterfaceStyle = under.overrideUserInterfaceStyle
+    let stage = UIViewController()
+    own.rootViewController = stage
+    own.isHidden = false
+    let pending = PendingAnswer(answer, in: own)
     let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
     for (index, button) in buttons.enumerated() {
       let style: UIAlertAction.Style = button.style == "destructive" ? .destructive : button.style == "cancel" ? .cancel : .default
@@ -28,21 +34,33 @@ struct MacAlert: Decodable {
       alert.addAction(action)
       if button.isPreferred == true { alert.preferredAction = action }
     }
-    top.present(alert, animated: true)
+    stage.present(alert, animated: true)
     return true
   }
 }
 
-// Held by the alert's buttons alone, so it goes with the alert and tells when nobody answered.
+// Held by the alert's buttons alone, so it goes with the alert and tells when nobody answered. It keeps the alert's
+// window up until then, or until the window under it closes.
 private final class PendingAnswer {
   private var answer: ((Int) -> Void)?
+  private var window: UIWindow?
+  private var closing: NSObjectProtocol?
 
-  init(_ answer: @escaping (Int) -> Void) { self.answer = answer }
+  init(_ answer: @escaping (Int) -> Void, in window: UIWindow) {
+    self.answer = answer
+    self.window = window
+    closing = NotificationCenter.default.addObserver(
+      forName: UIScene.didDisconnectNotification, object: window.windowScene, queue: .main
+    ) { [weak self] _ in self?.window = nil }
+  }
 
   func give(_ index: Int) {
     answer?(index)
     answer = nil
   }
 
-  deinit { answer?(MacAlert.unanswered) }
+  deinit {
+    if let closing { NotificationCenter.default.removeObserver(closing) }
+    answer?(MacAlert.unanswered)
+  }
 }

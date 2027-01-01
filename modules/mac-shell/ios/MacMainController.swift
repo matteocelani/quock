@@ -175,9 +175,7 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
       scene.titlebar?.titleVisibility = state.title.isEmpty ? .hidden : .visible
       guard !isToolbarFilling, let toolbar = scene.titlebar?.toolbar else { return }
       toolbar.showDefaultItems()
-      for item in toolbar.items {
-        for part in (item as? NSToolbarItemGroup)?.subitems ?? [item] { dress(part) }
-      }
+      allButtons.forEach(dress)
     #endif
   }
 }
@@ -242,6 +240,14 @@ private final class MacPassthroughView: UIView {
       prepare(item)
       return item
     }
+
+    // Every button, the grouped ones too.
+    private var allButtons: [NSToolbarItem] {
+      let items = view.window?.windowScene?.titlebar?.toolbar?.items ?? []
+      return items.flatMap { ($0 as? NSToolbarItemGroup)?.subitems ?? [$0] }
+    }
+
+    func toolbarItem(_ id: String) -> NSToolbarItem? { allButtons.first { $0.itemIdentifier.rawValue == id } }
 
     private func prepare(_ item: NSToolbarItem) {
       item.isBordered = true

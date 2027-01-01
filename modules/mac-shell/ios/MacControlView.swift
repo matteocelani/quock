@@ -9,6 +9,7 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
 
   private let button = UIButton(type: .custom)
   private var tip: UIToolTipInteraction?
+  private var menuItems: [MacMenuNode] = []
   private var contextItems: [MacMenuNode] = []
   private lazy var context = UIContextMenuInteraction(delegate: self)
 
@@ -16,6 +17,12 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
     super.init(appContext: appContext)
     button.showsMenuAsPrimaryAction = true
     button.isHidden = true
+    // Filled as it opens: a menu replaced while it is open closes under the pointer, and a download changes it often.
+    button.menu = UIMenu(children: [
+      UIDeferredMenuElement.uncached { [weak self] fill in
+        fill((self?.menuItems ?? []).map { $0.action { self?.onItemPress(["id": $0]) } })
+      }
+    ])
     addSubview(button)
     addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
   }
@@ -30,11 +37,10 @@ final class MacControlView: ExpoView, UIContextMenuInteractionDelegate {
 
   func setMenu(_ json: String?) {
     guard let json, let items = MacMenuNode.decode(json, as: [MacMenuNode].self) else {
-      button.menu = nil
       button.isHidden = true
       return
     }
-    button.menu = UIMenu(children: items.map { $0.action { [weak self] in self?.onItemPress(["id": $0]) } })
+    menuItems = items
     button.isHidden = false
   }
 

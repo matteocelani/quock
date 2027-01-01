@@ -25,12 +25,11 @@ extension MacShell {
       guard !items.isEmpty else { return }
       let menu = UIActivityViewController(activityItems: items, applicationActivities: nil)
       menu.modalPresentationStyle = .popover
-      let toolbar = mainWindow.view.window?.windowScene?.titlebar?.toolbar
       if let point = lastPress {
         menu.popoverPresentationController?.sourceView = top.view
         menu.popoverPresentationController?.sourceRect = CGRect(
           origin: top.view.convert(point, from: nil), size: CGSize(width: 1, height: 1))
-      } else if let button = toolbar?.items.first(where: { $0.itemIdentifier.rawValue == "shareChat" }) {
+      } else if let button = mainWindow.toolbarItem("shareChat") {
         // From the toolbar or the menu bar: both mean this button.
         menu.popoverPresentationController?.sourceItem = button
       } else {
