@@ -1,7 +1,10 @@
-// The Mac app is the same Xcode target built for Mac Catalyst. Nothing here runs unless QUOCK_MAC=1 is set for
+// The Mac app is the same Xcode target built for Mac Catalyst. Nothing here runs unless EXPO_PUBLIC_MAC=1 is set for
 // `expo prebuild`, so the iPhone and iPad project EAS generates stays as it was.
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   withAppDelegate,
+  withDangerousMod,
   withExpoPlist,
   withInfoPlist,
   withPodfile,
@@ -60,10 +63,14 @@ const REPAIR_PHASE = `  script_phase :name => 'Repair the prebuilt Mac framework
     :always_out_of_date => '1'
 `;
 
+// Read by metro.config.js when Xcode bundles the JavaScript.
+const BUNDLE_ENV = `[ "$PLATFORM_NAME" != macosx ] || export EXPO_PUBLIC_MAC=1
+`;
+
 function replaceOnce(contents, from, to) {
   if (contents.split(from).length !== 2) {
     throw new Error(
-      `mac-shell: "${from.trim().split("\n")[0]}" is not in the generated project exactly once. Run "QUOCK_MAC=1 pnpm prebuild --clean"`,
+      `mac-shell: "${from.trim().split("\n")[0]}" is not in the generated project exactly once. Run "EXPO_PUBLIC_MAC=1 pnpm prebuild --clean"`,
     );
   }
   return contents.replace(from, () => to);
@@ -142,6 +149,18 @@ function withMacPods(config) {
   });
 }
 
+function withMacBundle(config) {
+  return withDangerousMod(config, [
+    "ios",
+    (bundleConfig) => {
+      const file = path.join(bundleConfig.modRequest.platformProjectRoot, ".xcode.env");
+      const contents = fs.readFileSync(file, "utf8");
+      if (!contents.includes(BUNDLE_ENV)) fs.writeFileSync(file, `${contents.trimEnd()}\n${BUNDLE_ENV}`);
+      return bundleConfig;
+    },
+  ]);
+}
+
 // The Mac App Store forbids an app that updates itself, and the updates client ends this one on its second launch.
 function withoutUpdates(config) {
   return withExpoPlist(config, (plistConfig) => {
@@ -151,12 +170,13 @@ function withoutUpdates(config) {
 }
 
 module.exports = function withMacShell(config) {
-  if (process.env.QUOCK_MAC !== "1") return config;
+  if (process.env.EXPO_PUBLIC_MAC !== "1") return config;
   return [
     withMacDelegate,
     withMacInfo,
     withMacProject,
     withMacPods,
+    withMacBundle,
     withoutUpdates,
   ].reduce((current, plugin) => plugin(current), config);
 };
