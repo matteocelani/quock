@@ -17,11 +17,3 @@ export function selectionAfterForget(facts: Facts, forgottenId: FactId): FactId 
   const index = facts.findIndex((fact) => fact.id === forgottenId);
   return (facts[index + 1] ?? facts[index - 1])?.id ?? null;
 }
-
-// How far to scroll to bring a row into view, or null when it already is.
-export function scrollToRow(index: number, rowHeight: number, offset: number, height: number): number | null {
-  const top = index * rowHeight;
-  if (top < offset) return top;
-  const bottom = top + rowHeight;
-  return bottom > offset + height ? bottom - height : null;
-}

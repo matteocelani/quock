@@ -2,8 +2,9 @@
 
 import React, { useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { scrollToRow } from "@/components/mac/scrollToRow";
 import { FactField, FactRow } from "@/components/mac/settings/FactRow";
-import { movedSelection, scrollToRow } from "@/components/mac/settings/factSelection";
+import { movedSelection } from "@/components/mac/settings/factSelection";
 import { Text } from "@/components/ui/Text";
 import type { DbMemoryFact } from "@/lib/db/types";
 import { macSettings } from "@/lib/design/tokens/components/macSettings";
