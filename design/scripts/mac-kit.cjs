@@ -127,7 +127,7 @@ function sidebar(a, content) {
   const chats = (a.chats === "store" ? STORE_CHATS : CHATS).map(([label, titles]) => section(label) + withNewest(label, titles).filter((title) => !named("without", title)).map((title) => row({ title, state: stateOf(title) })).join("")).join("");
   const field = a.query === undefined
     ? text("Search", "flex-1 text-label-secondary")
-    : `<span class="text-foreground" style="white-space: nowrap">${a.query}</span><div class="qm-caret" style="position: relative; top: 0; height: 15px; margin-left: -5px"></div>${GROW}<div>${icon("circle-x", 13)}</div><div class="qm-focus"></div>`;
+    : `<span class="text-foreground" style="white-space: nowrap">${a.query}</span><div class="qm-caret" style="position: relative; top: 0; height: 15px; margin-left: -6px"></div>${GROW}<div>${icon("circle-x", 13)}</div><div class="qm-focus"></div>`;
   return tag(`qm-sidebar${a.over === "true" ? " qm-sidebar-over" : ""}`, "Sidebar",
     (a.toggle === "none" ? "" : sidebarToggle(false)) +
     tag("qm-search", "Search", `<div>${icon("search", 13, 2.2)}</div>${field}`) +
