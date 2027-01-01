@@ -18,6 +18,43 @@
   --qm-glass: 0 0 0 0.5px #ebebeb, 0 8px 24px rgba(0, 0, 0, 0.12);
   /* The composer and the bear's tile: their rim is a border, so only the shadow is here. */
   --qm-card: 0 2px 10px rgba(0, 0, 0, 0.06);
+  /* What macOS paints itself, measured on the running app in sRGB. No token of the app holds these, so build.cjs swaps each
+     for its Dark twin (MAC_SYSTEM). The window controls are the same in both. */
+  --qm-panel: #fafafa;
+  --qm-panel-rim: #fefefe;
+  --qm-tool: #fdfdfd;
+  --qm-tool-rim: #fefeff;
+  --qm-tool-open: #e4e4e4;
+  --qm-tool-ink: #4d4d4d;
+  --qm-tool-quiet: #bdbdbd;
+  --qm-menu: #f9f9f9;
+  --qm-menu-rim: #fffeff;
+  --qm-menu-ink: #262626;
+  --qm-menu-quiet: #b9b9b9;
+  --qm-menu-rule: #e1e1e1;
+  --qm-pane: #fafafc;
+  --qm-pane-rim: #fefffe;
+  --qm-pane-ink: #6c6c6e;
+  --qm-pane-accent: #006cf1;
+  --qm-settings-ink: #464647;
+  --qm-light-off: #c9c9cb;
+  --qm-light-held: #dcdcdc;
+  --qm-popover: #fffefe;
+  --qm-selection: #d4e8ff;
+  --qm-selection-field: #d4e8fe;
+  --qm-alert: #eeeff0;
+  --qm-alert-rim: #fafbfb;
+  --qm-alert-button: #dcdddd;
+  --qm-alert-danger: #f5c4c3;
+  --qm-alert-dim: rgba(170, 170, 170, 0.6);
+  --qm-panel-shadow: 0 6px 40px rgba(0, 0, 0, 0.09);
+  --qm-tool-shadow: 0 8px 40px rgba(0, 0, 0, 0.075);
+  --qm-close: #ff5c60;
+  --qm-close-rim: #fc1827;
+  --qm-minimize: #fac800;
+  --qm-minimize-rim: #e5a900;
+  --qm-zoom: #35c759;
+  --qm-zoom-rim: #1fa83c;
 }
 
 /* A line half a point high. The importer has no half points, so it is 1 here and build.cjs halves it, as it does the 1px
@@ -62,7 +99,7 @@
 }
 .qm-lights {
   position: absolute;
-  left: 20px;
+  left: 19px;
   top: 19px;
   flex-direction: row;
   gap: 9px;
@@ -75,7 +112,10 @@
   border: 1px solid var(--color-mac-selection);
 }
 .qm-light-off {
-  background: var(--q-fill-2);
+  background: var(--qm-light-off);
+}
+.qm-light-held {
+  background: var(--qm-light-held);
 }
 .qm-content {
   position: absolute;
@@ -94,10 +134,10 @@
   background: var(--color-gray5);
 }
 
-/* ── Toolbar: 52 high, native. The title sits 20 from the content's edge; the glass is concentric with the corner. */
+/* ── Toolbar: 52 high, native. The title sits 12 from the content's edge; the glass is concentric with the corner. */
 .qm-title {
   position: absolute;
-  left: 20px;
+  left: 12px;
   top: 16px;
   max-width: 560px;
   font-size: 15px;
@@ -105,15 +145,19 @@
   font-weight: 600;
   letter-spacing: -0.23px;
   white-space: nowrap;
-  color: var(--q-label);
+  color: var(--qm-tool-ink);
   z-index: 40;
 }
-.qm-content-full .qm-title {
-  left: 138px;
+.qm-content-full .qm-title-hidden {
+  left: 164px;
+}
+/* A sidebar over the page keeps the title beside it. */
+.qm-content-full .qm-title-over {
+  left: 268px;
 }
 /* No sidebar button here: the title follows the window controls. */
 .qm-window-models .qm-title {
-  left: 96px;
+  left: 108px;
 }
 .qm-tools {
   position: absolute;
@@ -129,35 +173,40 @@
   height: 36px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-tool);
+  border: 1px solid var(--qm-tool-rim);
   overflow: hidden;
-  box-shadow: var(--qm-glass);
-  color: var(--q-label);
+  box-shadow: var(--qm-tool-shadow);
+  color: var(--qm-tool-ink);
 }
 .qm-tool {
-  width: 36px;
-  height: 28px;
-  border-radius: 999px;
+  width: 34px;
+  height: 36px;
   align-items: center;
   justify-content: center;
-  color: var(--q-label);
+  color: var(--qm-tool-ink);
+}
+/* Share and New Chat: 81 wide, each glyph nearer its own end. */
+.qm-glass-pair {
+  width: 81px;
+  padding: 0;
+  justify-content: space-between;
 }
 .qm-glass-round {
   width: 36px;
   padding: 0;
   justify-content: center;
 }
-.qm-tool-off {
-  color: var(--q-label-3);
+/* The letter's disc takes two points more than a glyph. */
+.qm-glass-letter {
+  width: 38px;
 }
-/* Profile: the letter in its disc, in a round hit area that is filled while the menu is open. */
-.qm-profile-hit {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  align-items: center;
-  justify-content: center;
-  color: var(--q-label);
+/* While its menu shows, the whole glass is filled. */
+.qm-glass-open {
+  background: var(--qm-tool-open);
+}
+.qm-tool-off {
+  color: var(--qm-tool-quiet);
 }
 .qm-profile {
   width: 22px;
@@ -166,6 +215,7 @@
   align-items: center;
   justify-content: center;
   background: var(--q-fill-2);
+  color: var(--qm-menu-ink);
   font-size: 11px;
   line-height: 14px;
   font-weight: 600;
@@ -173,34 +223,58 @@
 }
 .qm-toggle-sidebar {
   position: absolute;
+  left: 202px;
+  top: 4px;
   width: 32px;
   height: 28px;
-  border-radius: 8px;
   align-items: center;
   justify-content: center;
-  color: var(--q-label-2);
+  color: var(--qm-tool-ink);
   z-index: 48;
+}
+.qm-toggle-sidebar.qm-glass {
+  left: 104px;
+  top: 8px;
+  width: 40px;
+  height: 36px;
+  padding: 0;
+}
+/* The toolbar's own layer over the scrim of a sheet, which stands at 46. */
+.qm-content.qm-held {
+  bottom: auto;
+  height: 52px;
+  z-index: 47;
+}
+.qm-toggle-held {
+  left: -46px;
+  top: 12px;
 }
 .qm-seg {
   flex-direction: row;
+  width: 214px;
   height: 36px;
   padding: 4px;
   border-radius: 999px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-tool);
+  border: 1px solid var(--qm-tool-rim);
   overflow: hidden;
-  box-shadow: var(--qm-glass);
+  box-shadow: var(--qm-tool-shadow);
+  color: var(--qm-tool-ink);
 }
 .qm-seg-item {
+  width: 102px;
   height: 28px;
-  padding: 0 14px;
   border-radius: 999px;
   justify-content: center;
   font-weight: 500;
+  align-items: center;
   white-space: nowrap;
-  color: var(--q-label);
+}
+.qm-seg.qm-tool-off {
+  color: var(--qm-tool-quiet);
 }
 .qm-seg-on {
-  background: var(--color-mac-selection);
+  background: var(--qm-tool-open);
 }
 /* The system's scroll edge effect; build.cjs paints the fade in the Mac page's colour. */
 .qm-edge-top {
@@ -208,7 +282,7 @@
   left: 0;
   right: 0;
   top: 0;
-  height: 64px;
+  height: 72px;
   z-index: 35;
 }
 
@@ -220,13 +294,20 @@
   bottom: 8px;
   width: 240px;
   border-radius: 18px;
-  background: var(--color-mac-sidebar);
+  background: var(--qm-panel);
   overflow: hidden;
-  box-shadow: 0 0 0 0.5px #ebebeb, 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--qm-panel-shadow);
   z-index: 45;
 }
+.qm-sidebar-rim {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--qm-panel-rim);
+  border-radius: 18px;
+}
+/* Over the page the app draws it, opaque. */
 .qm-sidebar-over {
-  overflow: hidden;
+  background: var(--color-mac-sidebar);
   box-shadow: var(--qm-float);
 }
 .qm-search {
@@ -303,8 +384,11 @@
 .qm-text-selection {
   position: absolute;
   inset: 0 -1px;
-  background: var(--q-accent);
-  opacity: 0.28;
+  z-index: -1;
+  background: var(--qm-selection);
+}
+.qm-rename .qm-text-selection {
+  background: var(--qm-selection-field);
 }
 .qm-dot {
   width: 7px;
@@ -540,8 +624,8 @@
 .qm-large .qm-bullet { gap: 13px; }
 .qm-large .qm-bullet-dot { width: 6px; height: 6px; margin: 13px 0 0 8px; }
 .qm-large .qm-meta { gap: 7px; font-size: 18px; line-height: 22px; letter-spacing: -0.44px; }
-.qm-large .qm-code-head { height: 36px; padding: 0 16px; font-size: 16px; line-height: 20px; letter-spacing: -0.31px; }
-.qm-large .qm-code-body { padding: 0 16px 16px; font-size: 18px; line-height: 27px; }
+.qm-large .qm-code-head { height: 35px; padding: 0 16px; font-size: 16px; line-height: 20px; letter-spacing: -0.31px; }
+.qm-large .qm-code-body { padding: 0 16px 15px; font-size: 18px; line-height: 27px; }
 .qm-large .qm-composer-text { font-size: 21px; line-height: 30px; letter-spacing: -0.36px; }
 .qm-large .qm-caret { height: 27px; }
 /* A notice above the composer, or a failed reply's card in the thread. */
@@ -728,7 +812,7 @@
   color: var(--q-danger);
 }
 .qm-btn-off {
-  color: var(--q-label-3);
+  opacity: 0.45;
 }
 .qm-link {
   color: var(--q-accent);
@@ -739,7 +823,7 @@
   height: 22px;
   padding: 2px;
   border-radius: 999px;
-  background: var(--q-ok);
+  background: var(--q-accent);
   align-items: flex-end;
 }
 .qm-switch-off {
@@ -796,12 +880,13 @@
 /* ── Native menus, popovers, alerts, sheets, tooltips and the toast. */
 .qm-menu {
   position: absolute;
-  padding: 5px;
+  padding: 4px;
   border-radius: 13px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-menu);
+  border: 1px solid var(--qm-menu-rim);
   overflow: hidden;
-  box-shadow: var(--qm-float);
-  color: var(--q-label);
+  box-shadow: 0 8px 48px rgba(0, 0, 0, 0.25);
+  color: var(--qm-menu-ink);
   z-index: 70;
 }
 .qm-menu-title {
@@ -810,32 +895,36 @@
   line-height: 14px;
   font-weight: 600;
   letter-spacing: 0.06px;
-  color: var(--q-label-2);
+  color: var(--qm-menu-quiet);
+}
+/* A menu where nothing can be checked has no column for the mark. */
+.qm-menu-title-bare {
+  padding-left: 11px;
 }
 .qm-menu-item {
   flex-direction: row;
   align-items: center;
   min-height: 24px;
-  padding: 0 10px 0 6px;
+  padding: 0 11px 0 6px;
   border-radius: 8px;
   white-space: nowrap;
-  color: var(--q-label);
+  color: var(--qm-menu-ink);
 }
 .qm-menu-item-tall {
-  height: 38px;
+  height: 36px;
+}
+.qm-menu-key {
+  width: 8px;
+  margin-left: 2px;
 }
 .qm-menu-check {
   width: 21px;
   align-items: flex-start;
 }
-.qm-menu-icon {
-  width: 22px;
-  align-items: flex-start;
-}
 .qm-menu-rule {
   height: 1px;
-  margin: 5px 10px;
-  background: var(--q-sep);
+  margin: 5px 11px;
+  background: var(--qm-menu-rule);
 }
 .qm-popover {
   position: absolute;
@@ -844,7 +933,7 @@
 }
 .qm-popover-body {
   border-radius: 16px;
-  background: var(--color-component-glass-orb-tint-regular);
+  background: var(--qm-popover);
   overflow: hidden;
   box-shadow: var(--qm-float);
 }
@@ -854,24 +943,37 @@
   width: 24px;
   height: 10px;
   margin-left: -12px;
-  color: var(--color-component-glass-orb-tint-regular);
+  color: var(--qm-popover);
 }
-/* What a sheet or an alert does to the window behind it. */
+/* What a sheet does to the window behind it: the window controls and a held toolbar stay above. */
 .qm-dim {
   position: absolute;
   inset: 0;
   align-items: center;
   justify-content: center;
   background: var(--color-scrim-sheet);
-  z-index: 60;
+  z-index: 46;
 }
+/* An alert also fades what is behind, the toolbar with it. */
+.qm-dim-alert {
+  background: var(--qm-alert-dim);
+}
+/* macOS's own, 260 wide: two buttons that fit stand side by side, others one above the other. */
 .qm-alert {
   width: 260px;
-  padding: 18px 16px 16px;
+  padding: 19px 15px 15px;
   border-radius: 26px;
-  background: var(--color-mac-window);
+  background: var(--qm-alert);
+  border: 1px solid var(--qm-alert-rim);
   overflow: hidden;
   box-shadow: var(--qm-float);
+  color: var(--qm-menu-ink);
+}
+.qm-alert > span {
+  padding: 0 4px;
+}
+.qm-alert-title {
+  font-weight: 700;
 }
 .qm-alert-icon {
   width: 48px;
@@ -892,8 +994,19 @@
 .qm-alert-buttons .qm-btn {
   flex: 1;
 }
+.qm-alert .qm-btn {
+  background: var(--qm-alert-button);
+  font-weight: 500;
+}
+.qm-alert .qm-btn-primary {
+  background: var(--q-accent);
+}
+.qm-alert .qm-btn-danger {
+  background: var(--qm-alert-danger);
+}
 .qm-alert-stack {
   flex-direction: column;
+  gap: 6px;
 }
 .qm-alert-stack .qm-btn {
   flex: none;
@@ -931,11 +1044,12 @@
   gap: 7px;
   height: 32px;
   max-width: 480px;
-  padding: 0 14px 0 11px;
+  padding: 0 13px 0 10px;
   border-radius: 999px;
   background: var(--color-component-glass-orb-tint-thick);
+  border: 1px solid var(--qm-tool-rim);
   overflow: hidden;
-  box-shadow: var(--qm-glass);
+  box-shadow: var(--qm-tool-shadow);
   white-space: nowrap;
 }
 
@@ -993,6 +1107,15 @@
 /* Under 700 wide Parameters and Images leave, under 580 Quantization and Good For too; the eye then stands by the name. */
 .qm-models-smallest :is(.qm-col-params, .qm-col-quant, .qm-col-good, .qm-col-images) { display: none; }
 .qm-col-action { width: 30px; justify-content: flex-end; }
+.qm-mark-plate {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--q-on-accent);
+}
 /* A maker without a logo. */
 .qm-monogram {
   width: 16px;
@@ -1099,42 +1222,51 @@
 .qm-settings {
   width: 560px;
   height: auto;
+  border-radius: 16px;
   background: var(--color-mac-window);
 }
 /* The controls line up with the title, which stands above the panes. */
 .qm-settings .qm-lights {
-  top: 12px;
+  left: 9px;
+  top: 9px;
 }
 .qm-settings-title {
-  height: 36px;
-  padding-top: 11px;
+  height: 32px;
+  padding-top: 7px;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--qm-settings-ink);
 }
 .qm-panes {
-  flex-direction: row;
-  justify-content: center;
-  gap: 2px;
-  height: 52px;
-  padding-bottom: 6px;
+  height: 56px;
 }
+/* The tabs stand where the system puts them; the kit gives each its place. */
 .qm-pane {
+  position: absolute;
+  top: 0;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 58px;
-  height: 46px;
-  padding: 0 8px;
-  border-radius: 10px;
+  height: 48px;
+  padding-top: 4px;
+  border-radius: 9px;
   font-size: 11px;
   line-height: 14px;
   letter-spacing: 0.06px;
   white-space: nowrap;
-  color: var(--q-label-2);
+  color: var(--qm-pane-ink);
+}
+.qm-pane-glyph {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 1px;
+  align-items: center;
+  justify-content: center;
 }
 .qm-pane-on {
-  background: var(--color-mac-selection);
-  color: var(--q-accent);
+  background: var(--qm-pane);
+  border: 1px solid var(--qm-pane-rim);
+  overflow: hidden;
+  box-shadow: var(--qm-tool-shadow);
+  color: var(--qm-pane-accent);
 }
 .qm-form {
   gap: 20px;
@@ -1184,14 +1316,6 @@
 }
 .qm-list-row:nth-child(odd) {
   background: var(--color-mac-row-alt);
-}
-.qm-list-thumb {
-  position: absolute;
-  right: 3px;
-  top: 4px;
-  width: 6px;
-  border-radius: 999px;
-  background: var(--q-label-3);
 }
 .qm-textview {
   height: 84px;

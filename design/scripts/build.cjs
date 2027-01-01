@@ -130,6 +130,36 @@ const STORE_DEVICES = {
 };
 // expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
 const BLUR_PER_INTENSITY = 0.3;
+// What macOS paints itself (toolbar glass, sidebar panel, menus): Light as v2/mac.css writes it, and its Dark twin.
+const MAC_SYSTEM = {
+  "#fafafa": "#1b1b1b", // panel
+  "#fefefe": "#424242", // panel rim
+  "#fdfdfd": "#1b1b1b", // tool
+  "#fefeff": "#383838", // tool rim
+  "#e4e4e4": "#3e3e3e", // tool, its menu open
+  "#4d4d4d": "#e8e8e8", // tool ink
+  "#bdbdbd": "#5c5c5c", // tool that cannot act
+  "#f9f9f9": "#1f1f1f", // menu
+  "#fffeff": "#4a4a4a", // menu rim
+  "#262626": "#dedede", // menu ink
+  "#b9b9b9": "#565656", // menu, keys and what cannot act
+  "#e1e1e1": "#3e3e3e", // menu rule
+  "#fafafc": "#1c1c1e", // Settings tab, chosen
+  "#fefffe": "#3e3e41", // its rim
+  "#6c6c6e": "#9a9a9c", // Settings tab ink
+  "#006cf1": "#0783ff", // and in the system's accent
+  "#464647": "#a2a2a4", // Settings title
+  "#c9c9cb": "#49494b", // window control that cannot act
+  "#dcdcdc": "#414141", // and behind an alert
+  "#fffefe": "#363637", // popover
+  "#eeeff0": "#191b1d", // alert
+  "#fafbfb": "#323436", // alert rim
+  "#dcdddd": "#2c2e31", // alert button
+  "#f5c4c3": "#55282a", // alert button that erases
+  "#aaaaaa": "#171717", // what an alert lays over the window
+  "#d4e8ff": "#20466d", // selected text
+  "#d4e8fe": "#284e76", // and in a field
+};
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
 // The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.
 const EXEC_MAX_BUFFER = 64 * 1024 * 1024;
@@ -659,14 +689,12 @@ for (const node of [...canvases.flatMap((c) => c.light.findAll(() => true)), ...
 }
 
 // The importer drops CSS gradients, so the scroll-edge fades are painted here from the theme's background.
-const EDGES = { "Top edge": true, "Bottom edge": false };
-const edgeFill = (opaqueAtTop, bg) => ({
+// Each edge as [position, opacity] stops. The Mac's toolbar hides what is behind its controls, then lets it through in two steps.
+const EDGES = { "Top edge": [[0, 1], [1, 0]], "Bottom edge": [[0, 0], [1, 1]], "Toolbar edge": [[0, 1], [0.57, 1], [0.63, 0.55], [0.86, 0.3], [1, 0]] };
+const edgeFill = (stops, bg) => ({
   type: "GRADIENT_LINEAR",
   gradientTransform: [[0, 1, 0], [-1, 0, 1]],
-  gradientStops: [
-    { position: 0, color: { ...bg, a: opaqueAtTop ? 1 : 0 } },
-    { position: 1, color: { ...bg, a: opaqueAtTop ? 0 : 1 } },
-  ],
+  gradientStops: stops.map(([position, a]) => ({ position, color: { ...bg, a } })),
 });
 // An edge inside a raised layer (sheet, drawer) fades into that layer's colour, not the page's.
 const isInsideRaised = (n, root) => {
@@ -691,6 +719,13 @@ const canvasHeader = (canvas, label, ink) => {
 for (const node of componentsPage.children) if (node.type === "FRAME") node.setExplicitVariableModeForCollection(colorCol, lightMode);
 
 // Dark canvas: the same screens with the Dark mode, dark shadow recipes and dark edge fades.
+// The Mac's own paints (MAC_SYSTEM) have no variable, so they change with the canvas by value.
+const hexOf = (c) => "#" + [c.r, c.g, c.b].map((v) => Math.round(v * DATA.channelMax).toString(16).padStart(2, "0")).join("");
+const swapSystem = (paints) =>
+  paints.map((p) => {
+    const dark = p.type === "SOLID" && !p.boundVariables?.color ? DATA.macSystem[hexOf(p.color)] : undefined;
+    return dark ? { ...p, color: dark } : p;
+  });
 const swap = (effects) =>
   effects.map((e) => {
     if (e.type !== "DROP_SHADOW" && e.type !== "INNER_SHADOW") return e;
@@ -720,6 +755,7 @@ for (const { page, pageName, light } of canvases) {
   dark.setExplicitVariableModeForCollection(colorCol, darkMode);
   for (const n of dark.findAll(() => true)) {
     if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+    for (const key of isMac ? ["fills", "strokes"] : []) if (key in n && Array.isArray(n[key]) && n[key].length) n[key] = swapSystem(n[key]);
     // Canvas labels are literal ink, not tokens, so they flip by hand.
     if (n.type === "TEXT" && n.parent === dark) n.fills = [{ type: "SOLID", color: DATA.board.darkInk }];
     if (n.name === "group-title" && n.type === "TEXT") n.fills = [{ type: "SOLID", color: DATA.board.darkInk }];
@@ -760,8 +796,12 @@ for (const page of sheetPages) {
   for (const slide of page.children.filter((n) => n.name.startsWith("Mac / "))) paintEdges(slide, DATA.macContent.light, "light");
   for (const frame of page.findAll((n) => n.type === "FRAME" && / · Dark$/.test(n.name))) {
     frame.setExplicitVariableModeForCollection(colorCol, darkMode);
-    for (const n of [frame, ...frame.findAll(() => true)]) if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
-    paintEdges(frame, pagePath(frame).some((name) => name.startsWith("Mac / ")) ? DATA.macContent.dark : DATA.background.dark, "dark");
+    const isMac = pagePath(frame).some((name) => name.startsWith("Mac / "));
+    for (const n of [frame, ...frame.findAll(() => true)]) {
+      if ("effects" in n && n.effects.length) n.effects = swap(n.effects);
+      for (const key of isMac ? ["fills", "strokes"] : []) if (key in n && Array.isArray(n[key]) && n[key].length) n[key] = swapSystem(n[key]);
+    }
+    paintEdges(frame, isMac ? DATA.macContent.dark : DATA.background.dark, "dark");
   }
 }
 
@@ -1022,12 +1062,14 @@ for (const [name, kind] of [["Spacing", "bar"], ["Radius", "box"]]) {
 }
 
 // Light → Dark pairs of the glass, sheet and drawer shadow layers, read from tokens.boxShadow so they never drift.
+function hexColor(text) {
+  const n = (i) => parseInt(text.slice(i, i + 2), 16) / CHANNEL_MAX;
+  return { r: n(1), g: n(3), b: n(5) };
+}
+
 function shadowSwaps() {
   const parseColor = (text) => {
-    if (text.startsWith("#")) {
-      const n = (i) => parseInt(text.slice(i, i + 2), 16) / CHANNEL_MAX;
-      return { r: n(1), g: n(3), b: n(5), a: 1 };
-    }
+    if (text.startsWith("#")) return { ...hexColor(text), a: 1 };
     const [r, g, b, a = 1] = text
       .match(/\(([^)]+)\)/)[1]
       .split(",")
@@ -1110,6 +1152,11 @@ async function main() {
   };
   const macContent = { light: rgb(light["mac-content"]), dark: rgb(dark["mac-content"]) };
   const colors = sentinels(light);
+  // A system paint that equals a token's stand-in would be bound to that token and lose its own Dark twin.
+  for (const { r, g, b } of Object.values(colors)) {
+    const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    if (MAC_SYSTEM[hex]) throw new Error(`MAC_SYSTEM ${hex} is a token's stand-in; change it by one`);
+  }
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
   const css = path.join(work, "bundle.css");
   fs.writeFileSync(css, await compileCss(bundleHtml(sources), colors));
@@ -1172,6 +1219,7 @@ async function main() {
     macPage: SCREEN_PAGES.mac,
     glassBlur,
     shadowSwaps: shadowSwaps(),
+    macSystem: Object.fromEntries(Object.entries(MAC_SYSTEM).map(([light, dark]) => [light, hexColor(dark)])),
     channelMax: CHANNEL_MAX,
     board: BOARD,
   });
