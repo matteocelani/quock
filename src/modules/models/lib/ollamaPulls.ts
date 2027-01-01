@@ -32,12 +32,13 @@ const running = new Map<string, AbortController>();
 function save(): void {
   const pulls = [...useOllamaPullsStore.getState().pulls.values()];
   writeUnfinishedPulls(
-    pulls.map(({ model, tally, failure, neededVersion }) => ({
+    pulls.map(({ model, status, tally, failure, neededVersion }) => ({
       model,
       completed: tally.completed,
       total: tally.total,
       failure,
       neededVersion,
+      isPaused: status === "paused",
     })),
   );
 }

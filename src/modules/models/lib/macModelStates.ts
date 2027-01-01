@@ -1,4 +1,4 @@
-// What the Models view shows in place of a table: why there is none, and the one way on. Pure, so that every state of
+// What the Models window shows in place of a table: why there is none, and the one way on. Pure, so that every state of
 // Ollama can be checked against its words.
 
 import { OLLAMA_MIN_VERSION } from "@/lib/ollama/constants";
@@ -128,7 +128,7 @@ function whileHeld(hold: CloudHold, { ollama, modelCount }: CloudListFacts): Lis
     case "noConsent":
       return blank({
         title: "Cloud replies come from Ollama Cloud",
-        text: "Your text, attachments and web searches are sent there to make each reply.",
+        text: "Your text, attachments and web searches\nare sent there to make each reply.",
         button: { label: "Review and Turn On…", action: "reviewConsent" },
       });
     case "cloudOff":

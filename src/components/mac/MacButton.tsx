@@ -47,7 +47,8 @@ export function MacButton({
   testID,
 }: MacButtonProps): React.ReactElement {
   const colors = useThemeColors();
-  const isPrimary = variant === "primary";
+  // As on macOS, a main button that cannot be pressed has no accent.
+  const isPrimary = variant === "primary" && !isDisabled;
   const isLink = variant === "link";
   const box = macButton[size];
   const isInert = isDisabled || isBusy;
@@ -69,7 +70,7 @@ export function MacButton({
           <Icon icon={icon} size={macIconBox.glyph} color={isPrimary ? colors.primaryForeground : colors.foreground} />
         ) : null}
         <Text
-          variant={isLink ? "callout" : "body"}
+          variant={isLink && size === "md" ? "callout" : "body"}
           tone={isDestructive && !isPrimary ? "destructive" : isLink ? "accent" : "default"}
           numberOfLines={1}
           {...(isPrimary ? { style: { color: colors.primaryForeground } } : {})}

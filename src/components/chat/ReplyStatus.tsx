@@ -35,7 +35,7 @@ export function SearchingIndicator({
       </View>
       <Text variant={IS_MAC_BUILD ? "callout" : "subhead"} tone="muted" className="flex-1">
         {line.label}{" "}
-        <Text tone="default">{line.target}</Text>
+        <Text tone={IS_MAC_BUILD ? "muted" : "default"}>{line.target}</Text>
       </Text>
     </HStack>
   );

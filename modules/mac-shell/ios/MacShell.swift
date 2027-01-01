@@ -4,17 +4,16 @@ import UIKit
 // empty split view, which gives the system's sidebar material, its toggle and the toolbar that follows its edge.
 public final class MacShell: NSObject {
   public static let shared = MacShell()
-  static let settingsActivity = "com.matteocelani.quock.settings"
-  static let settingsSurface = "MacSettings"
-  static let settingsToolbar = "settings"
-  private static let frameKey = "MacShell.mainWindowFrame"
   private static let sidebarKey = "MacShell.isSidebarWanted"
 
   // Set by the app delegate, the only one that knows React Native's factory.
   public var makeSurface: ((String) -> UIView)?
   var onEvent: ((String, [String: Any]) -> Void)?
   var menuGroups: [MacMenuGroup] = []
-  var toolbarState = MacToolbarState()
+  private(set) var toolbarState = MacToolbarState()
+  // False until the page has said what its toolbar holds, and with that whether this is the first run.
+  private(set) var isToolbarKnown = false
+  var isModelsWanted = false
   // Kept while its window is closed: the page opens again as it was, and the menu bar still has who answers it.
   private(set) var mainWindow: MacMainController?
   // Kept past the window and the launch: the sidebar opens again as it was left.
@@ -23,16 +22,24 @@ public final class MacShell: NSObject {
   }
   // Before the first run is over there is no sidebar to open with.
   var isSidebarKnown: Bool { UserDefaults.standard.object(forKey: Self.sidebarKey) != nil }
-  var isOpeningSettings = false
-  // "main", "settings", or "none" while Quock runs without a window.
+  var opening: Set<MacSideWindow> = []
+  var areSurfacesNamed = false
+  var waitingSurfaces: [() -> Void] = []
+  // "main", a side window's name, or "none" while Quock runs without a window.
   private(set) var front = "main" {
-    didSet {
-      let settings = MacSettingsSceneDelegate.current == nil ? [] : ["settings"]
-      onEvent?("onWindow", ["front": front, "open": (isMainOpen ? ["main"] : []) + settings])
-    }
+    didSet { onEvent?("onWindow", windows) }
   }
-  private var isMainOpen = false
-  private var onMainInFront: (() -> Void)?
+  var windows: [String: Any] { ["front": front, "open": openWindows] }
+  private(set) var isMainOpen = false
+  var isMainOpening = false
+  private var openWindows: [String] {
+    (isMainOpen ? ["main"] : []) + MacSideWindow.allCases.filter(\.isOpen).map(\.rawValue)
+  }
+  private var mainPlace: MacWindowPlace?
+  private var lastStyle = UIUserInterfaceStyle.unspecified
+  var onMainInFront: (() -> Void)?
+  // Each is in a window of its own, so the main window does not present them.
+  var alertsOverMain = 0
   // UIKit calls an app active behind the others too, so AppKit says which app is in front. One just opened is.
   private(set) var isFront = true {
     didSet { onEvent?("onFront", ["isFront": isFront]) }
@@ -48,7 +55,13 @@ public final class MacShell: NSObject {
   }
 
   private func watchWindows() {
+    // A window is never a tab: the + of a tab bar, there where the person prefers tabs, would open a second main one.
+    (NSClassFromString("NSWindow") as AnyObject?)?.setValue(false, forKey: "allowsAutomaticWindowTabbing")
     let center = NotificationCenter.default
+    for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification] {
+      center.addObserver(self, selector: #selector(noteStyle(_:)), name: name, object: nil)
+    }
+    center.addObserver(self, selector: #selector(sayStyle(_:)), name: UIScene.willEnterForegroundNotification, object: nil)
     // UIKit keeps a key window for each scene and says nothing on a change between two, so AppKit's word is taken.
     let cameToFront = Notification.Name("NSWindowDidBecomeKeyNotification")
     center.addObserver(self, selector: #selector(windowCame(_:)), name: cameToFront, object: nil)
@@ -58,6 +71,27 @@ public final class MacShell: NSObject {
         self?.isFront = isFront
       }
     }
+  }
+
+  @objc private func noteStyle(_ note: Notification) {
+    guard let window = (note.object as? UIWindowScene)?.windows.first else { return }
+    lastStyle = window.overrideUserInterfaceStyle
+  }
+
+  // A locked screen puts the app in the background, where React Native drops a change of Light and Dark that UIKit still
+  // draws: the system's own at sunset would leave JS in the old one. Said again, it is ignored if JS has it already.
+  @objc private func sayStyle(_ note: Notification) {
+    guard let window = (note.object as? UIWindowScene)?.windows.first else { return }
+    NotificationCenter.default.post(
+      name: Notification.Name("RCTUserInterfaceStyleDidChangeNotification"), object: window,
+      userInfo: ["traitCollection": window.traitCollection])
+  }
+
+  // Quock's own Light or Dark. React Native gives it only to the windows there are when it is chosen, so a new one takes
+  // it from the others, or from the last one that closed.
+  func chosenStyle(besides scene: UIWindowScene) -> UIUserInterfaceStyle {
+    let others = UIApplication.shared.connectedScenes.filter { $0 !== scene }.compactMap { $0 as? UIWindowScene }
+    return others.lazy.compactMap(\.windows.first).first?.overrideUserInterfaceStyle ?? lastStyle
   }
 
   // Menus act on the window in front, and JS has to know which that is.
@@ -70,11 +104,11 @@ public final class MacShell: NSObject {
     DispatchQueue.main.async(execute: next)
   }
 
-  // "main" or "settings" for an AppKit window; nil for alerts and the system's panels, which have no toolbar.
+  // "main" or a side window's name for an AppKit window; nil for alerts and the system's panels, which have no toolbar.
   func surface(of window: NSObject) -> String? {
     #if targetEnvironment(macCatalyst)
       guard let toolbar = window.value(forKey: "toolbar") as? NSToolbar else { return nil }
-      return toolbar.identifier == Self.settingsToolbar ? "settings" : "main"
+      return MacSideWindow.allCases.first { toolbar.identifier.hasPrefix($0.rawValue) }?.rawValue ?? "main"
     #else
       return nil
     #endif
@@ -88,30 +122,28 @@ public final class MacShell: NSObject {
       self.isMainOpen = UIApplication.shared.connectedScenes.contains {
         ($0 as? UIWindowScene)?.windows.contains { $0.rootViewController is MacMainController } == true
       }
-      self.front = self.isMainOpen ? "main" : MacSettingsSceneDelegate.current == nil ? "none" : "settings"
+      // AppKit may have named the next window already.
+      self.front = self.openWindows.contains(self.front) ? self.front : self.openWindows.first ?? "none"
     }
   }
 
-  func send(_ command: String) {
+  // `window` for a press in a side window's toolbar, which can come before that window is in front.
+  func send(_ command: String, from window: MacSideWindow? = nil) {
     lastPress = nil
-    onEvent?("onCommand", ["id": command])
+    var body = ["id": command]
+    body["window"] = window?.rawValue
+    onEvent?("onCommand", body)
   }
 
-  // MARK: Windows
+  // MARK: The main window
 
-  // The system gives a session made from a click no configuration name, so the Settings one carries its own mark.
-  static let settingsMark: [String: Any] = ["surface": settingsSurface]
-
-  private func isSettings(_ session: UISceneSession) -> Bool {
-    session.userInfo?["surface"] as? String == Self.settingsSurface
-  }
-
-  public func configuration(for session: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration? {
-    let isAsked = options.userActivities.contains { $0.activityType == Self.settingsActivity }
-    guard isAsked || isSettings(session) else { return nil }
-    let configuration = UISceneConfiguration(name: Self.settingsSurface, sessionRole: session.role)
-    configuration.delegateClass = MacSettingsSceneDelegate.self
-    return configuration
+  func setToolbar(_ state: MacToolbarState) {
+    toolbarState = state
+    mainWindow?.followToolbarState()
+    isToolbarKnown = true
+    guard isModelsWanted else { return }
+    isModelsWanted = false
+    open(.models)
   }
 
   // False at launch. Later the page of the closed window moves into the new one: a second React root would share the
@@ -119,10 +151,12 @@ public final class MacShell: NSObject {
   public func reopen(_ window: UIWindow, in scene: UIWindowScene) -> Bool {
     guard let main = mainWindow, main.viewIfLoaded?.window?.windowScene == nil else { return false }
     main.viewIfLoaded?.window?.rootViewController = nil
+    window.overrideUserInterfaceStyle = chosenStyle(besides: scene)
     main.isToolbarFilling = !toolbarState.isBare
     furnish(window, in: scene, with: main)
     window.makeKeyAndVisible()
     main.applyToolbarState()
+    main.mendAfterReopening()
     return true
   }
 
@@ -139,7 +173,6 @@ public final class MacShell: NSObject {
       let presses = MacPressTracker()
       presses.cancelsTouchesInView = false
       window.addGestureRecognizer(presses)
-      scene.sizeRestrictions?.minimumSize = MacMetrics.minimumSize
       scene.title = toolbarState.title
       if let titlebar = scene.titlebar {
         // Toolbars of one name are kept in step, a closed window's too, and a change under both can end the app.
@@ -150,69 +183,13 @@ public final class MacShell: NSObject {
         titlebar.toolbarStyle = .unified
         titlebar.separatorStyle = .none
       }
-      place(scene)
+      mainPlace = MacWindowPlace(
+        scene, key: "MacShell.mainWindowFrame", first: MacMetrics.firstSize, minimum: MacMetrics.minimumSize)
       isMainOpen = true
+      isMainOpening = false
       // It took the keyboard before it was ours.
       front = "main"
     #endif
-  }
-
-  #if targetEnvironment(macCatalyst)
-    // The system restores a window only when the person lets it, so the last place is kept here too.
-    private func place(_ scene: UIWindowScene) {
-      var frame = CGRect.null
-      if let saved = UserDefaults.standard.string(forKey: Self.frameKey) {
-        frame = NSCoder.cgRect(for: saved)
-      }
-      if frame.width < MacMetrics.minimumSize.width || frame.height < MacMetrics.minimumSize.height {
-        let screen = scene.screen.bounds.size
-        let size = MacMetrics.firstSize
-        frame = CGRect(
-          x: max(0, (screen.width - size.width) / 2), y: max(0, (screen.height - size.height) / 2),
-          width: size.width, height: size.height)
-      }
-      scene.requestGeometryUpdate(.Mac(systemFrame: frame))
-      for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification] {
-        // The window of before is gone, and its watch with it.
-        NotificationCenter.default.removeObserver(self, name: name, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(savePlace(_:)), name: name, object: scene)
-      }
-    }
-
-    @objc private func savePlace(_ note: Notification) {
-      guard let scene = note.object as? UIWindowScene else { return }
-      let frame = scene.effectiveGeometry.systemFrame
-      guard !scene.isFullScreen, frame.width >= MacMetrics.minimumSize.width else { return }
-      UserDefaults.standard.set(NSCoder.string(for: frame), forKey: Self.frameKey)
-    }
-  #endif
-
-  func openSettings() {
-    // A second request before the window is up would open a second one.
-    guard !isOpeningSettings else { return }
-    isOpeningSettings = MacSettingsSceneDelegate.current == nil
-    let session = UIApplication.shared.openSessions.first(where: isSettings)
-    UIApplication.shared.requestSceneSessionActivation(
-      session, userActivity: NSUserActivity(activityType: Self.settingsActivity), options: nil
-    ) { error in
-      self.isOpeningSettings = false
-      NSLog("MacShell: Settings did not open: %@", String(describing: error))
-    }
-  }
-
-  func closeSettings() {
-    guard let session = MacSettingsSceneDelegate.current?.window?.windowScene?.session else { return }
-    UIApplication.shared.requestSceneSessionDestruction(session, options: nil) { error in
-      NSLog("MacShell: Settings did not close: %@", String(describing: error))
-    }
-  }
-
-  func openMain(then next: (() -> Void)? = nil) {
-    onMainInFront = next
-    let session = UIApplication.shared.openSessions.first { !isSettings($0) }
-    UIApplication.shared.requestSceneSessionActivation(session, userActivity: nil, options: nil) { error in
-      NSLog("MacShell: the main window did not open: %@", String(describing: error))
-    }
   }
 
   // MARK: Menu bar
@@ -275,8 +252,17 @@ enum MacMetrics {
   static let sidebarBesideFrom: CGFloat = 736
   static let dividerReach: CGFloat = 4
   static let sheetRetry: TimeInterval = 0.05
+  // Long enough for React to bring back a sheet that was open.
+  static let reopenSettle: TimeInterval = 0.5
+  static let modelsFirstSize = CGSize(width: 760, height: 560)
+  static let modelsMinimumSize = CGSize(width: 560, height: 400)
+  static let profileDisc: CGFloat = 22
+  static let profileLetter: CGFloat = 11
   static let settingsWidth: CGFloat = 560
   static let settingsHeight: CGFloat = 560
-  // `mac-content` in src/lib/design/colors.cjs.
+  // `fill-secondary` and `mac-content` in src/lib/design/colors.cjs.
+  static let fillSecondary = UIColor {
+    UIColor(red: 120 / 255, green: 120 / 255, blue: 128 / 255, alpha: $0.userInterfaceStyle == .dark ? 0.32 : 0.16)
+  }
   static let page = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 30 / 255, alpha: 1) : .white }
 }

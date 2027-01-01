@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 // share the composer's key handling.
 // Images go to the cache as JPEG or PNG and reach JS shaped like a library pick.
 private let pastedJpegQuality: CGFloat = 0.9
+// Seconds: far more than macOS takes to build a menu, about a tenth of one.
+private let otherMenuOpening: CFTimeInterval = 1
 
 public class ComposerIntakeModule: Module {
   public func definition() -> ModuleDefinition {
@@ -96,11 +98,21 @@ final class PasteInterceptor {
   var isActive = false
   var onImage: (([String: Any]) -> Void)?
   private(set) var isListingImages = true
+  // A context menu that is not the field's own (mac-shell's MacControlView), where the Mac would offer a camera.
+  // macOS asks what a field takes only as it builds the menu, so the answer runs out by itself: a menu asked for and
+  // never shown has no end to wait for.
+  private var otherMenuAskedAt: CFTimeInterval = -.infinity
+  var isOtherMenuOpening: Bool { CACurrentMediaTime() - otherMenuAskedAt < otherMenuOpening }
   private var isInstalled = false
 
   func install() {
     guard !isInstalled else { return }
     isInstalled = true
+    #if targetEnvironment(macCatalyst)
+      NotificationCenter.default.addObserver(forName: Notification.Name("quock.contextMenu"), object: nil, queue: nil) {
+        [weak self] _ in self?.otherMenuAskedAt = CACurrentMediaTime()
+      }
+    #endif
     swizzleMethod(
       UITextView.self,
       #selector(UITextView.paste(_:)),
@@ -226,7 +238,7 @@ private func isKeyboardPasteProbe(_ action: Selector, _ sender: Any?) -> Bool {
 // With no image type here, UIKit finds out whether a field takes one by putting an image on a pasteboard of its own, on
 // the main thread, each time the keyboard comes up: seconds frozen when the pasteboard's server is slow.
 private func addingImages(to configuration: UIPasteConfiguration?) -> UIPasteConfiguration? {
-  guard PasteInterceptor.shared.isListingImages else { return configuration }
+  guard PasteInterceptor.shared.isListingImages, !PasteInterceptor.shared.isOtherMenuOpening else { return configuration }
   let widened = configuration?.copy() as? UIPasteConfiguration ?? UIPasteConfiguration()
   widened.addAcceptableTypeIdentifiers([UTType.png.identifier])
   return widened
@@ -432,12 +444,12 @@ final class DropReceiver: NSObject, UIDropInteractionDelegate {
   }
 
   #if targetEnvironment(macCatalyst)
-    // `settingsMark` in modules/mac-shell: only the Settings window's session carries it, and its scene has no name.
-    private static let settingsMark = "surface"
+    // `MacSideWindow.mark` in modules/mac-shell: the Models and Settings windows carry it, and their scenes have no name.
+    private static let sideWindowMark = "surface"
     private var isFollowing = false
 
     private static var mainWindow: UIWindow? {
-      let scene = UIApplication.shared.connectedScenes.first { $0.session.userInfo?[settingsMark] == nil }
+      let scene = UIApplication.shared.connectedScenes.first { $0.session.userInfo?[sideWindowMark] == nil }
       return (scene?.delegate as? UIWindowSceneDelegate)?.window ?? nil
     }
 

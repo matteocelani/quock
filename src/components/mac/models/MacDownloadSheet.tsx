@@ -10,58 +10,48 @@ import { Text } from "@/components/ui/Text";
 import type { TextFieldHandle } from "@/components/ui/TextField";
 import { macDownloadSheet } from "@/lib/design/tokens/components/macModels";
 import { macShell } from "@/lib/mac/macShell";
-import { isCloudSpelledName } from "@/lib/ollama/modelNames";
-import type { CloudModel } from "@/modules/models/api/models";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
+import { isCloudSpelledName, pastedModelName } from "@/lib/ollama/modelNames";
 import { OLLAMA_LIBRARY_URL } from "@/modules/models/constants";
 import { useCreateOllamaModel } from "@/modules/models/hooks/useCreateOllamaModel";
 import { useListOllamaModels, useListOllamaSuggestions } from "@/modules/models/hooks/useOllamaModels";
-import { useOllamaPullToasts } from "@/modules/models/hooks/useOllamaPullToasts";
 import { suggestionRows } from "@/modules/models/lib/macSuggestions";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 
-export interface MacDownloadSheetProps {
-  // For the toast of a download that finished while the Models view was not on screen.
-  onUseInNewChat: (model: CloudModel) => void;
-  onShowModels: () => void;
-}
-
 const S = macDownloadSheet;
 
-// Adds a model by name. Mounted once by the window, so that it opens over any view; `useMacModelsStore` opens it. It
+// Adds a model by name. Mounted once by each window that can ask for it; `useMacModelsStore` says where it is open. It
 // closes at once, because the progress belongs to the table.
 // design: 30-model.mac.html#Mac · Models · download a model
-export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSheetProps): React.ReactElement {
-  const isOpen = useMacModelsStore((s) => s.isDownloadOpen);
-  const name = useMacModelsStore((s) => s.downloadName);
-  const setName = useMacModelsStore((s) => s.setDownloadName);
-  const close = useMacModelsStore((s) => s.closeDownload);
+export function MacDownloadSheet(): React.ReactElement {
+  const window = useMacWindowName();
+  const { isOpen, name } = useMacModelsStore((s) => s.downloads[window]);
+  const setName = (next: string): void => useMacModelsStore.getState().setDownloadName(next, window);
+  const close = (): void => useMacModelsStore.getState().closeDownload(window);
   const { data: suggestions } = useListOllamaSuggestions();
   const { data: installed } = useListOllamaModels();
   const { start, cancel } = useCreateOllamaModel();
   const openLink = useOpenLink();
   const field = React.useRef<TextFieldHandle>(null);
-  const showDownloads = React.useCallback((): void => {
-    useMacModelsStore.getState().setSegment("local");
-    onShowModels();
-  }, [onShowModels]);
-  useOllamaPullToasts({ onUse: onUseInNewChat, onShow: showDownloads });
 
   const rows = React.useMemo(
     () => suggestionRows(suggestions?.local ?? [], (installed ?? []).map((m) => m.model), macShell.physicalMemory()),
     [suggestions, installed],
   );
   const typed = name.trim();
+  const hasName = pastedModelName(name) !== "";
   // From the store, or the field itself: on a fast Return this render has not seen the last letter yet.
   const download = (text?: string): void => {
-    const { isDownloadOpen, downloadName, replacedPull, setSegment } = useMacModelsStore.getState();
-    const model = (text ?? downloadName).trim();
-    if (!isDownloadOpen || model === "") return;
+    const { downloads, setSegment } = useMacModelsStore.getState();
+    const { isOpen: isAsking, name: stored, replacedPull } = downloads[window];
+    const model = pastedModelName(text ?? stored);
+    if (!isAsking || model === "") return;
     close();
     if (replacedPull !== null) cancel(replacedPull);
     // A cloud model has nothing to download: it is in the other list already.
     if (isCloudSpelledName(model)) {
       setSegment("cloud");
-      onShowModels();
+      macShell.openModels();
       return;
     }
     setSegment("local");
@@ -71,7 +61,7 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
     <MacSheet
       isOpen={isOpen}
       onClose={close}
-      {...(typed === "" ? {} : { onConfirm: (): void => download() })}
+      {...(hasName ? { onConfirm: (): void => download() } : {})}
       initialFocus={field}
       width={S.width}
       testID="mac-download-sheet"
@@ -108,7 +98,7 @@ export function MacDownloadSheet({ onUseInNewChat, onShowModels }: MacDownloadSh
         />
         <View className="flex-1" />
         <MacButton size="lg" label="Cancel" onPress={close} />
-        <MacButton size="lg" variant="primary" label="Download" isDisabled={typed === ""} onPress={(): void => download()} />
+        <MacButton size="lg" variant="primary" label="Download" isDisabled={!hasName} onPress={(): void => download()} />
       </HStack>
     </MacSheet>
   );

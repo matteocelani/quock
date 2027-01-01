@@ -24,6 +24,7 @@ describe("what Ollama's failures become", () => {
     [500, body("unable to load model: may be incompatible with your version of Ollama"), "modelOutdated"],
     [500, body("model requires more system memory (20.1 GiB) than is available"), "lowMemory"],
     [200, body("pull model manifest: file does not exist"), "modelMissing"],
+    [400, body("invalid model name"), "modelMissing"],
     [200, body("this model requires MLX support, but the MLX runtime is not available"), "needsMlx"],
     [200, body("write /x/blobs/sha256-1: no space left on device"), "diskFull"],
     [200, body("write /x/blobs/sha256-1: disk quota exceeded"), "diskFull"],

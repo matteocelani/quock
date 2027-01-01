@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { TOAST_UNDO_DURATION_MS } from "@/lib/constants/magic-numbers";
+import { type AppWindow, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import type { ToastAction, ToastGlyph, ToastHaptic, ToastItem, ToastTone } from "@/lib/types/toast";
 
 // A failure takes longer to read than a confirmation: it names a file, says what went wrong, and often asks for a
@@ -19,6 +20,8 @@ export interface ToastOptions {
   icon?: ToastGlyph;
   // Defaults from the tone; a refused limit (an info toast) asks for Warning itself.
   haptic?: ToastHaptic;
+  // The Mac's window it is for, whichever is in front; while that one is closed it goes to the one in use.
+  window?: AppWindow;
 }
 
 export function hapticFor(tone: ToastTone, haptic?: ToastHaptic): ToastHaptic | null {
@@ -34,9 +37,18 @@ export function defaultDurationFor(tone: ToastTone, hasAction = false): number {
   return tone === "info" ? TOAST_INFO_DURATION_MS : TOAST_DEFAULT_DURATION_MS;
 }
 
+// Decided once, as the toast comes: a click in another window does not carry it over there, and one that opens while it
+// is up does not show it again. Without a window, the next one to open is the main one.
+function windowFor(wanted: AppWindow | undefined): AppWindow {
+  const { frontWindow, openWindows } = useMacWindowStore.getState();
+  if (wanted !== undefined && openWindows.includes(wanted)) return wanted;
+  return frontWindow === "none" ? "main" : frontWindow;
+}
+
 interface ToastState {
   items: readonly ToastItem[];
-  show: (options: ToastOptions) => void;
+  // The new toast's id, for whoever has to take it down early.
+  show: (options: ToastOptions) => number;
   dismiss: (id: number) => void;
   // Stops the clock on a toast VoiceOver is reading, so its action is still there when it is reached.
   hold: (id: number) => void;
@@ -47,13 +59,14 @@ let nextId = 1;
 
 export const useToastStore = create<ToastState>((set, get) => ({
   items: [],
-  show: (options): void => {
+  show: (options): number => {
     const id = nextId++;
     const tone = options.tone ?? "info";
     const item: ToastItem = {
       id,
       title: options.title,
       tone,
+      window: windowFor(options.window),
       duration: options.duration ?? defaultDurationFor(tone, options.action !== undefined),
     };
     if (options.description !== undefined) {
@@ -83,6 +96,7 @@ export const useToastStore = create<ToastState>((set, get) => ({
       get().dismiss(id);
     }, item.duration);
     timers.set(id, timer);
+    return id;
   },
   hold: (id): void => {
     const t = timers.get(id);

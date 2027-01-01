@@ -149,7 +149,7 @@ export function macReplyNotice(code: MessageErrorCode | null, context: MacReplyN
     case "ollamaRefused":
       return {
         icon: "circle-alert",
-        title: "Ollama refused the connection",
+        title: "Ollama refused the connection.",
         detail: "Another app may be using Ollama's address. Check it in Settings.",
         actions: ["openSettings"],
       };

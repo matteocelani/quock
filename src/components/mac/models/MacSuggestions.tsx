@@ -1,6 +1,7 @@
 import Check from "lucide-react-native/icons/check";
 import React from "react";
 import { ScrollView, View } from "react-native";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { MacPressable } from "@/components/mac/MacPressable";
 import { MacMakerMark } from "@/components/mac/models/MacMakerMark";
 import { HStack } from "@/components/ui/HStack";
@@ -9,7 +10,6 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { macDownloadSheet } from "@/lib/design/tokens/components/macModels";
 import type { SuggestionRow } from "@/modules/models/lib/macSuggestions";
-import { macWindow } from "@/lib/design/tokens/components/mac";
 
 const S = macDownloadSheet;
 
@@ -51,12 +51,7 @@ function MacSuggestion({ row, isChosen, isLast, onChoose }: MacSuggestionProps):
           )}
         </Stack>
       </HStack>
-      {isLast ? null : (
-        <View
-          className="absolute bottom-0 bg-border"
-          style={{ left: S.hairlineStart, right: S.rowPadX, height: macWindow.hairline }}
-        />
-      )}
+      {isLast ? null : <MacHairline edge="bottom" start={S.hairlineStart} end={S.rowPadX} />}
     </MacPressable>
   );
 }

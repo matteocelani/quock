@@ -10,6 +10,7 @@ import {
 } from "@/modules/models/constants";
 import type { UsageTier } from "@/modules/models/lib/catalog";
 import { formatModelBytes } from "@/modules/models/lib/localModels";
+import type { OllamaPull } from "@/modules/models/stores/ollamaPulls.store";
 
 const MINUTES_PER_HOUR = 60;
 const LATEST = /:latest$/;
@@ -20,6 +21,18 @@ const PARAMETERS = /^(\d+(?:\.\d+)?)\s*([KMBT]?)$/i;
 // "gemma4:12b" and "gemma4:12b-mlx" are two models and deleting one must not read as the other.
 export function localModelLabel(name: string): string {
   return name.replace(LATEST, "");
+}
+
+// "Downloading qwen3:14b · 66%", or "2 downloads · 41%" for more, as far along as all of them together. Null while nothing
+// moves; no figure before Ollama says how large it is.
+export function downloadsLabel(pulls: readonly Pick<OllamaPull, "model" | "status" | "tally">[]): string | null {
+  const moving = pulls.filter((pull) => pull.status === "running" || pull.status === "starting");
+  const first = moving[0];
+  if (first === undefined) return null;
+  const words = moving.length === 1 ? `Downloading ${localModelLabel(first.model)}` : `${moving.length} downloads`;
+  if (moving.every((pull) => pull.tally.fraction === null)) return words;
+  const fraction = moving.reduce((sum, pull) => sum + (pull.tally.fraction ?? 0), 0) / moving.length;
+  return `${words} · ${Math.round(fraction * 100)}%`;
 }
 
 // "4.0B" and "268.10M" as numbers, or null for what cannot be read as one.

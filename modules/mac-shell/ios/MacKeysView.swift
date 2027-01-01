@@ -12,8 +12,9 @@ final class MacKeysView: ExpoView {
     "up": UIKeyCommand.inputUpArrow, "down": UIKeyCommand.inputDownArrow, "left": UIKeyCommand.inputLeftArrow,
     "right": UIKeyCommand.inputRightArrow, "escape": UIKeyCommand.inputEscape, "return": "\r", "delete": "\u{8}",
     "space": " ", "shiftSpace": " ", "pageUp": UIKeyCommand.inputPageUp, "pageDown": UIKeyCommand.inputPageDown,
-    "home": UIKeyCommand.inputHome, "end": UIKeyCommand.inputEnd,
+    "home": UIKeyCommand.inputHome, "end": UIKeyCommand.inputEnd, "tab": "\t", "shiftTab": "\t",
   ]
+  private static let shifted: Set<String> = ["shiftSpace", "shiftTab"]
 
   var keys: [String] = []
   var isFocusable = false
@@ -25,7 +26,7 @@ final class MacKeysView: ExpoView {
     if let text = UIResponder.quockCurrent as? UITextInput, text.markedTextRange != nil { return nil }
     return keys.compactMap { name in
       guard let input = Self.inputs[name] else { return nil }
-      let flags: UIKeyModifierFlags = name == "shiftSpace" ? .shift : []
+      let flags: UIKeyModifierFlags = Self.shifted.contains(name) ? .shift : []
       let command = UIKeyCommand(input: input, modifierFlags: flags, action: #selector(keyPressed(_:)))
       command.wantsPriorityOverSystemBehavior = true
       return command
@@ -34,7 +35,7 @@ final class MacKeysView: ExpoView {
 
   @objc private func keyPressed(_ command: UIKeyCommand) {
     let isShifted = command.modifierFlags.contains(.shift)
-    let found = Self.inputs.first { $0.value == command.input && ($0.key == "shiftSpace") == isShifted }
+    let found = Self.inputs.first { $0.value == command.input && Self.shifted.contains($0.key) == isShifted }
     guard let name = found?.key else { return }
     onKey(["key": name])
   }

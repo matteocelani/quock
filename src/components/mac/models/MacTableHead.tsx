@@ -2,6 +2,7 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import React from "react";
 import { View } from "react-native";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { MAC_COLUMNS, MacTableCell, type MacTableColumn } from "@/components/mac/models/MacTableCell";
 import { MacPressable } from "@/components/mac/MacPressable";
 import { HStack } from "@/components/ui/HStack";
@@ -9,7 +10,6 @@ import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { macModelsTable } from "@/lib/design/tokens/components/macModels";
 import type { TableSort } from "@/modules/models/lib/macModelTable";
-import { macWindow } from "@/lib/design/tokens/components/mac";
 
 export interface MacTableHeadProps<C extends MacTableColumn> {
   columns: readonly C[];
@@ -32,7 +32,7 @@ export function MacTableHead<C extends MacTableColumn>({
           const isSorted = sort.column === column;
           const order = isSorted ? `, sorted, ${sort.isDescending ? "descending" : "ascending"}` : "";
           return (
-            <MacTableCell key={column} column={column}>
+            <MacTableCell key={column} column={column} columns={columns}>
               <MacPressable
                 className="flex-1"
                 onPress={(): void => onSort(column)}
@@ -62,7 +62,7 @@ export function MacTableHead<C extends MacTableColumn>({
         })}
         <View style={{ width: macModelsTable.column.action }} />
       </HStack>
-      <View className="bg-border" style={{ height: macWindow.hairline }} />
+      <MacHairline />
     </View>
   );
 }

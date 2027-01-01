@@ -5,6 +5,7 @@ import React from "react";
 import { openHref } from "@/components/chat/markdown/openHref";
 import { Link } from "@/components/ui/Link";
 import { Text } from "@/components/ui/Text";
+import { nativeText } from "@/lib/design/tokens/type";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useToast } from "@/lib/hooks/useToast";
 import { mathToSegments } from "@/lib/markdown/mathText";
@@ -48,8 +49,8 @@ export function renderInline(node: InlineNode, key: number): React.ReactElement 
     case "code":
       return (
         // The frame sets inline code as plain 15pt mono, one step under the 17pt prose, with no chip behind it. Its ink is
-        // the paragraph's, so a quote keeps its secondary tint.
-        <Text key={key} variant={IS_MAC_BUILD ? "callout" : "subhead"} isMonospaced>
+        // the paragraph's, so a quote keeps its secondary tint. On the Mac its line height is too: one of its own lifts it.
+        <Text key={key} {...(IS_MAC_BUILD ? { style: { fontSize: nativeText.codeFontSize } } : { variant: "subhead" })} isMonospaced>
           {node.value}
         </Text>
       );

@@ -31,11 +31,11 @@ public class MacShellModule: Module {
 
     Function("setToolbar") { (json: String) in
       guard let state = MacMenuNode.decode(json, as: MacToolbarState.self) else { return }
-      DispatchQueue.main.async {
-        MacShell.shared.toolbarState = state
-        MacShell.shared.mainWindow?.followToolbarState()
-      }
+      DispatchQueue.main.async { MacShell.shared.setToolbar(state) }
     }
+
+    // What `onWindow` says at each change: the system can bring windows back before JS listens.
+    AsyncFunction("getWindows") { () -> [String: Any] in MacShell.shared.windows }.runOnQueue(.main)
 
     Function("setSidebarVisible") { (isVisible: Bool) in
       DispatchQueue.main.async { MacShell.shared.mainWindow?.setSidebar(isVisible: isVisible) }
@@ -60,11 +60,36 @@ public class MacShellModule: Module {
 
     Function("isFront") { MacShell.shared.isFront }
 
-    Function("openSettings") { DispatchQueue.main.async { MacShell.shared.openSettings() } }
+    // System Settings › Keyboard › Keyboard navigation, as AppKit reads it; the setting is off while it has no value.
+    Function("isKeyboardNavigationOn") { UserDefaults.standard.integer(forKey: "AppleKeyboardUIMode") & 2 != 0 }
 
-    Function("closeSettings") { DispatchQueue.main.async { MacShell.shared.closeSettings() } }
+    // JS has registered the side windows' surfaces.
+    Function("surfacesAreNamed") { DispatchQueue.main.async { MacShell.shared.surfacesAreNamed() } }
+
+    Function("openSettings") { DispatchQueue.main.async { MacShell.shared.open(.settings) } }
+
+    Function("closeSettings") { DispatchQueue.main.async { MacShell.shared.close(.settings) } }
+
+    Function("openModels") { DispatchQueue.main.async { MacShell.shared.open(.models) } }
+
+    Function("closeModels") { DispatchQueue.main.async { MacShell.shared.close(.models) } }
+
+    Function("setModelsToolbar") { (json: String) in
+      guard let state = MacMenuNode.decode(json, as: MacToolbarState.self) else { return }
+      DispatchQueue.main.async {
+        MacModelsSceneDelegate.toolbarState = state
+        MacModelsSceneDelegate.current?.applyToolbarState()
+      }
+    }
 
     Function("openMain") { DispatchQueue.main.async { MacShell.shared.openMain() } }
+
+    AsyncFunction("showAlert") { (json: String, window: String, promise: Promise) in
+      guard let alert = MacMenuNode.decode(json, as: MacAlert.self), alert.show(over: window, then: promise.resolve) else {
+        promise.resolve(MacAlert.unanswered)
+        return
+      }
+    }.runOnQueue(.main)
 
     AsyncFunction("accentColors") { () -> [String: String] in Self.accentColors() }.runOnQueue(.main)
 
@@ -82,7 +107,7 @@ public class MacShellModule: Module {
     }
 
     View(MacControlView.self) {
-      Events("onItemPress", "onHover")
+      Events("onItemPress", "onHover", "onContextMenu")
       Prop("menu") { (view: MacControlView, json: String?) in view.setMenu(json) }
       Prop("contextMenu") { (view: MacControlView, json: String?) in view.setContextMenu(json) }
       Prop("tooltip") { (view: MacControlView, text: String?) in view.setTooltip(text) }

@@ -15,7 +15,7 @@ export interface MacModelsFilterProps {
 
 const KEYS: readonly MacKey[] = ["down", "escape"];
 
-// Filters names as they are typed. ⌘F comes here while the Models view is up.
+// Filters names as they are typed. ⌘F comes here while the Models window is in front.
 export function MacModelsFilter({ query, onQueryChange, onLeave }: MacModelsFilterProps): React.ReactElement {
   const field = React.useRef<TextFieldHandle>(null);
   const signal = useMacModelsStore((s) => s.filterFocusSignal);
@@ -25,6 +25,11 @@ export function MacModelsFilter({ query, onQueryChange, onLeave }: MacModelsFilt
     handled.current = signal;
     field.current?.focus();
   }, [signal]);
+  React.useEffect(() => {
+    const { setHasFilter } = useMacModelsStore.getState();
+    setHasFilter(true);
+    return (): void => setHasFilter(false);
+  }, []);
   const { top, side, bottom, width } = macModelsFilter;
   return (
     <MacKeys

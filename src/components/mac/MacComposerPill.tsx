@@ -63,8 +63,8 @@ export function MacComposerPill({
       style={isModel ? SHRINK : {}}
     >
       <MacPressable
-        {...(onPress !== undefined ? { onPress } : {})}
-        isDisabled={isDisabled}
+        // Without `isDisabled`: its ink already says so, and a press would dim it twice.
+        {...(onPress !== undefined && !isDisabled ? { onPress } : {})}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={menu === undefined ? { selected: isOn, disabled: isDisabled } : { disabled: isDisabled }}
         {...(testID !== undefined ? { testID } : {})}
@@ -93,7 +93,7 @@ export function MacComposerPill({
               {label}
             </Text>
           ) : null}
-          {menu !== undefined ? <Icon icon={isModel ? ChevronsUpDown : ChevronDown} size={PILL.chevron} stroke="max" color={ink} /> : null}
+          {menu !== undefined ? <Icon icon={isModel ? ChevronsUpDown : ChevronDown} size={isModel ? PILL.modelChevron : PILL.chevron} stroke="strong" color={ink} /> : null}
         </HStack>
       </MacPressable>
     </MacControl>

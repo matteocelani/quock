@@ -7,6 +7,7 @@ import Cloud from "lucide-react-native/icons/cloud";
 import Laptop from "lucide-react-native/icons/laptop";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import { MacButton } from "@/components/mac/MacButton";
+import { MacHairline } from "@/components/mac/MacHairline";
 import type { Finding, FindingAction } from "@/components/mac/onboarding/findings";
 import { useOpenSystemSettings } from "@/components/mac/useOpenSystemSettings";
 import { HStack } from "@/components/ui/HStack";
@@ -51,7 +52,7 @@ function FindingRow({ finding, isFirst }: FindingRowProps): React.ReactElement {
   const { id, title, value, isReady = false, isBusy = false, action } = finding;
   return (
     <HStack style={{ height: macFinding.height, gap: macFinding.gap, marginHorizontal: macFinding.padX }}>
-      {isFirst ? null : <View className="absolute left-0 right-0 top-0 h-px bg-border" />}
+      {isFirst ? null : <MacHairline edge="top" />}
       <Icon icon={GLYPHS[id]} size={macFinding.glyph} stroke="medium" tone="muted" />
       <Stack
         className="flex-1"

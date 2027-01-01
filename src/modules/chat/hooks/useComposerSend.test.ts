@@ -1,20 +1,25 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
+import { useMacWindowStore } from "@/lib/stores/macWindow.store";
+import { attachLimitToast } from "@/lib/hooks/toastCatalog";
+import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
+import { ATTACHMENT_MAX_TOTAL_BYTES, ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
 import { useChatBusyStore, type PendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
-import type { UiAttachment } from "@/modules/chat/types";
+import type { AddedFiles, UiAttachment } from "@/modules/chat/types";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
 const mockAbort = jest.fn<() => void>();
 const mockSetText = jest.fn<(text: string) => void>();
-const mockEditSend = jest.fn<(id: MessageId, content: string) => void>();
+const mockEditSend = jest.fn<(id: MessageId, content: string, added?: AddedFiles) => void>();
 const mockClear = jest.fn<() => void>();
+const mockTake = jest.fn<(ids: ReadonlySet<string>) => UiAttachment[]>();
 let mockIsStreaming = false;
 let mockKeyListener: ((command: KeyCommand) => void) | null = null;
 
@@ -36,6 +41,8 @@ jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
 jest.mock("@/modules/chat/hooks/useSendMessage", () => ({
   useSendMessage: (): object => ({ send: mockSend, abort: mockAbort }),
 }));
+const mockToast = jest.fn<(options: ToastOptions) => void>();
+jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): ((options: ToastOptions) => void) => mockToast }));
 jest.mock("@/lib/hooks/useHaptics", () => ({
   useHaptics: (): object => ({ light: (): void => undefined, medium: (): void => undefined }),
 }));
@@ -65,6 +72,7 @@ function args(overrides: Partial<UseComposerSendArgs> = {}): UseComposerSendArgs
     isWebSearchOn: false,
     onEditSend: mockEditSend,
     onClearAttachments: mockClear,
+    onTakeAttachments: mockTake,
     ...overrides,
   };
 }
@@ -238,6 +246,97 @@ describe("useComposerSend", () => {
       expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "reworded");
       expect(mockSend).not.toHaveBeenCalled();
     });
+
+    it("sends an edit with the files added to it, which leave the tray while it is on its way", () => {
+      const files = [attachment("a", "ready")];
+      mockTake.mockReturnValue(files);
+      const { result, unmount } = render(args({ editingId: asMessageId(3), attachments: files, draftKey: "one" }));
+      act(() => result.current.send());
+      const added = mockEditSend.mock.calls[0]?.[2];
+      expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "hello", added);
+      expect(added?.take()).toEqual(files);
+      expect(mockTake).toHaveBeenCalledWith(new Set(["a"]));
+      // A failed edit gives them back to the tray on screen.
+      added?.giveBack(files);
+      expect(useComposerRestoreStore.getState().take(CHAT)).toEqual({ chatId: CHAT, text: "", attachments: files });
+      unmount();
+      expect(mockClear).not.toHaveBeenCalled();
+    });
+
+    it("returns the files of an edit that failed after its chat was left to that chat's draft, and Try Again takes them from there once", () => {
+      const files = [attachment("a", "ready")];
+      const draft = attachment("b", "ready");
+      const { result, unmount } = render(args({ editingId: asMessageId(3), attachments: files, draftKey: "one" }));
+      act(() => result.current.send());
+      unmount();
+      const added = mockEditSend.mock.calls[0]?.[2];
+      useChatDraftsStore.getState().keep("one", "next question", [draft]);
+      added?.giveBack(files);
+      expect(useChatDraftsStore.getState().files).toEqual({ one: [...files, draft] });
+      expect(added?.take()).toEqual(files);
+      expect(added?.take()).toEqual([]);
+      expect(useChatDraftsStore.getState().files).toEqual({ one: [draft] });
+      expect(useChatDraftsStore.getState().texts).toEqual({ one: "next question" });
+      useChatDraftsStore.getState().forgetAll();
+    });
+
+    it("keeps them for Try Again where no draft is kept once the chat is left", () => {
+      const files = [attachment("a", "ready")];
+      const { result, unmount } = render(args({ editingId: asMessageId(3), attachments: files }));
+      act(() => result.current.send());
+      unmount();
+      const added = mockEditSend.mock.calls[0]?.[2];
+      added?.giveBack(files);
+      expect(added?.take()).toEqual(files);
+      expect(added?.take()).toEqual([]);
+    });
+
+    it("says so instead of sending more files than a message carries, and drops none", () => {
+      const attachments = Array.from({ length: ATTACHMENT_SELECTION_LIMIT + 1 }, (_, n) => attachment(`f${n}`, "ready"));
+      const { result } = render(args({ attachments }));
+      act(() => result.current.send());
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockToast).toHaveBeenCalledWith(attachLimitToast("files", ATTACHMENT_SELECTION_LIMIT));
+    });
+
+    it("holds an edit back for a bad file, and for files too large beside those the message has", () => {
+      const half = { ...attachment("a", "ready"), sizeBytes: ATTACHMENT_MAX_TOTAL_BYTES / 2 };
+      const cases: [Partial<UseComposerSendArgs>, boolean][] = [
+        [{ attachments: [attachment("a", "invalid")] }, false],
+        [{ attachments: [half], keptBytes: ATTACHMENT_MAX_TOTAL_BYTES / 2 + 1 }, false],
+        [{ attachments: [half], keptBytes: ATTACHMENT_MAX_TOTAL_BYTES / 2 }, true],
+        // Nothing added: the words alone can always be changed.
+        [{ keptBytes: ATTACHMENT_MAX_TOTAL_BYTES + 1 }, true],
+      ];
+      for (const [overrides, isAllowed] of cases) {
+        mockEditSend.mockClear();
+        const { result } = render(args({ editingId: asMessageId(3), ...overrides }));
+        expect(result.current.isSendEnabled).toBe(isAllowed);
+        act(() => result.current.send());
+        expect(mockEditSend).toHaveBeenCalledTimes(isAllowed ? 1 : 0);
+      }
+    });
+
+    it("waits for a photo added to an edit, and forgets the wait when the edit is stopped", () => {
+      const editing = (status: UiAttachment["status"]): UseComposerSendArgs => args({ editingId: asMessageId(3), attachments: [attachment("a", status)] });
+      const { result, rerender } = render(editing("preparing"));
+      act(() => result.current.send());
+      expect(mockEditSend).not.toHaveBeenCalled();
+      rerender(editing("ready"));
+      expect(mockEditSend).toHaveBeenCalledTimes(1);
+      rerender(editing("preparing"));
+      act(() => result.current.send());
+      rerender(args({ attachments: [attachment("a", "ready")] }));
+      expect(mockEditSend).toHaveBeenCalledTimes(1);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("does not send an edit begun while the draft's send waits for its photo", () => {
+      const { result, rerender } = render(args({ attachments: [attachment("a", "preparing")] }));
+      act(() => result.current.send());
+      rerender(args({ editingId: asMessageId(3) }));
+      expect(mockEditSend).not.toHaveBeenCalled();
+    });
   });
 
   // The conversation's busy rule: a running reply turns the button into stop; a starting Continue or a branch being
@@ -320,6 +419,17 @@ describe("useComposerSend", () => {
       act(() => mockKeyListener?.("stopReply"));
       mockIsOnScreen = true;
       expect(mockAbort).not.toHaveBeenCalled();
+    });
+
+    it("lets the reply go on when Esc is pressed in another window of the Mac", () => {
+      mockIsStreaming = true;
+      render();
+      act(() => useMacWindowStore.getState().setFrontWindow("models"));
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).not.toHaveBeenCalled();
+      act(() => useMacWindowStore.getState().setFrontWindow("main"));
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).toHaveBeenCalledTimes(1);
     });
 
     it("lets an edit replace the running reply instead of stopping it", () => {

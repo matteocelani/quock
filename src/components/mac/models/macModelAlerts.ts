@@ -1,4 +1,4 @@
-// What the Models view asks before something cannot be taken back. Native alerts, attached to the window.
+// What the Models window asks before something cannot be taken back. Native alerts, attached to that window.
 
 import { macAlert } from "@/lib/mac/macAlert";
 import { formatModelBytes } from "@/modules/models/lib/localModels";

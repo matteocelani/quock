@@ -5,6 +5,11 @@ import UIKit
 // for finishing work the user started: no entitlement, no background mode, and a grace window rather than free rein.
 public class BackgroundAssertionModule: Module {
   private var taskId: UIBackgroundTaskIdentifier = .invalid
+  #if targetEnvironment(macCatalyst)
+    // A Mac naps an app instead of suspending it. A background task would hold back a quit there: the windows go, the
+    // app stays, and one opened again in the meantime never comes back.
+    private var activity: NSObjectProtocol?
+  #endif
   // Streams overlap — an edit restarts one while the old is still unwinding — so the assertion is refcounted: the
   // last release ends it, never the first.
   private var holders = 0
@@ -34,6 +39,16 @@ public class BackgroundAssertionModule: Module {
   // backgrounding, not here, and by the time an app is told it is leaving it has seconds left.
   private func beginIfNeeded() {
     holders += 1
+    #if targetEnvironment(macCatalyst)
+      guard activity == nil else { return }
+      activity = ProcessInfo.processInfo.beginActivity(
+        options: .userInitiatedAllowingIdleSystemSleep, reason: "quock.stream")
+    #else
+      beginTask()
+    #endif
+  }
+
+  private func beginTask() {
     guard taskId == .invalid else { return }
     var id: UIBackgroundTaskIdentifier = .invalid
     id = UIApplication.shared.beginBackgroundTask(withName: "quock.stream") { [weak self] in
@@ -59,6 +74,10 @@ public class BackgroundAssertionModule: Module {
   }
 
   private func endTask() {
+    #if targetEnvironment(macCatalyst)
+      if let activity { ProcessInfo.processInfo.endActivity(activity) }
+      activity = nil
+    #endif
     guard taskId != .invalid else { return }
     UIApplication.shared.endBackgroundTask(taskId)
     taskId = .invalid

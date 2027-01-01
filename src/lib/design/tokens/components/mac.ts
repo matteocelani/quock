@@ -1,11 +1,14 @@
 // Measures of the parts only the Mac window has (design/v2/mac.css). Imported directly, never through the index: no
 // other build carries them.
 
+import { StyleSheet } from "react-native";
+import { glassOrb } from "@/lib/design/tokens/components/controls";
 import { iconSize, space } from "@/lib/design/tokens/foundation";
 
 export const macWindow = {
-  // A whole point, as AppKit draws it: half of one vanishes on a display that is not Retina.
-  hairline: 1,
+  // One pixel: a whole point of this ink is twice as heavy as the frames.
+  hairline: StyleSheet.hairlineWidth,
+  hairlineReach: 1.2,
   panelRadius: 18,
   toolbarHeight: 52,
   // The system's sidebar slide, measured on macOS 26: a critically damped spring of this rate (1/s).
@@ -31,19 +34,22 @@ export const macSidebar = {
     glyph: iconSize.sm,
     slot: 16,
     dot: 7,
+    answering: { dot: 4, gap: 2 },
+    snippetGap: 2,
+    targetRing: 2,
   },
-  rename: { height: 22, radius: 5, reach: 7, ring: 2 },
+  // The focus ring around the field takes the rest of the row.
+  rename: { ring: 3, radius: 5, reach: 7 },
   foot: { padX: 10, padY: space[4], rowHeight: 32, stackedHeight: 47, stackedTop: space[8], gap: 7, measure: 400 },
   listBottom: space[8],
   emptyPad: 20,
   emptyGap: space[8],
   // Optical centre: as high above the middle as the search field is tall with its margins.
-  emptyLift: 96,
+  emptyLift: 84,
   emptyGlyph: 22,
 } as const;
 
 export const macHome = {
-  border: 1,
   bottom: 100,
   lift: 48,
   // What stays free between the question and a composer that has grown up to it.
@@ -51,7 +57,8 @@ export const macHome = {
   tile: 56,
   tileRadius: 16,
   tileGlyph: 32,
-  aura: 200,
+  // It fades out before its edge: this leaves the 200 points of light the frame draws.
+  aura: 240,
   tileGap: 16,
   textGap: space[4],
 } as const;
@@ -63,22 +70,27 @@ export const macComposer = {
   noteBottom: 5,
   noticeGap: 12,
   radius: 18,
-  border: 1,
-  text: { padTop: 12, padX: 14, padBottom: space[8], fontSize: 14, lineHeight: 20 },
+  // The room the outline has, of which the line itself takes a hairline.
+  edge: 1,
+  // UIKit leaves a line's spare height above the words; `sink` is how far that pushes them down.
+  text: { padTop: 12, padX: 14, padBottom: space[8], fontSize: 14, lineHeight: 20, sink: 1.5 },
   maxLines: 10,
   bar: { side: space[8], bottom: space[8], gap: space[4] },
-  control: { height: 28, padX: 9, gap: 5, glyph: iconSize.sm, chevron: 9, radius: 14 },
+  control: { height: 28, padX: 9, gap: 5, glyph: iconSize.sm, chevron: 9, modelChevron: 10, radius: 14 },
   modelMax: 220,
-  // Under this column width the two toggles drop their words.
-  wordsFrom: 480,
+  // Under this column width the two toggles drop their words: the smallest window leaves 480.
+  wordsFrom: 500,
   plus: 15,
   sendGlyph: 15,
   stop: { size: 10, radius: 2 },
   strip: { padTop: 10, padX: 14, gap: 6 },
-  chips: { gap: space[8], pad: 10, height: 44, padLeft: 10, padRight: 12, radius: 10, glyph: 16 },
-  remove: { size: 18, offset: -5, border: 2, glyph: 9 },
-  // The ring sits on the card's border, so it starts one point further out.
-  drop: { ring: 2, radius: 19, gap: 6, glyph: 14 },
+  // The text under it keeps its own room above, of which the strip takes back a little.
+  editStrip: { marginTop: space[8], marginBottom: -4, marginLeft: 14, marginRight: space[8], gap: 6 },
+  editGlyph: 12,
+  chips: { gap: space[8], pad: 10, height: 44, padLeft: 10, padRight: 12, radius: 10, glyph: 18, textGap: 1 },
+  remove: { size: 18, offset: -5, border: 2, glyph: 10 },
+  // The ring sits on the card's outline.
+  drop: { ring: 2, radius: 19, gap: 6, glyph: 15 },
   fadeBottom: 132,
   // Between the last reply and the card: the actions that hang under it, and a gap.
   threadGap: 40,
@@ -114,9 +126,17 @@ export const macPopup = { height: 24, padLeft: 10, padRight: space[8], gap: spac
 
 export const macTag = { height: 16, padX: 5, radius: 5 } as const;
 
-export const macProgress = { width: 200, narrowWidth: 100, wideFrom: 580, height: 4, ring: 14, ringStroke: 2 } as const;
+export const macProgress = { width: 200, narrowWidth: 100, wideFrom: 580, height: 4 } as const;
 
-export const macPopover = { radius: 16, gap: space[8], edge: space[8] } as const;
+export const macPopover = {
+  radius: 16,
+  gap: space[8],
+  edge: space[8],
+  // Points at the middle of what it was opened from.
+  tip: { width: 24, height: 10 },
+  // The glass orb's regular tint without its blur, over the page's own color.
+  tint: { light: glassOrb.tint.light.regular, dark: glassOrb.tint.dark.regular },
+} as const;
 
 export const macSheet = { radius: 20, pad: 20, shadow: "0 0 0 0.5px rgba(0,0,0,0.12), 0 16px 48px rgba(0,0,0,0.24)" } as const;
 
@@ -126,7 +146,9 @@ export const macToast = {
   padRight: 14,
   gap: 7,
   above: 12,
-  glyph: iconSize.sm,
+  glyph: 15,
   // The four actions of a reply and a gap, which a toast leaves free.
   actions: 118,
+  // The room at a long toast's trailing side goes long before its words are cut.
+  yields: 1000,
 } as const;

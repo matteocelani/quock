@@ -2,6 +2,7 @@
 // what only Ollama knows reads as a dash.
 
 import type { User } from "@/gotypes";
+import type { CloudBlock } from "@/lib/ollama/cloudAccess";
 import type { OllamaStatus } from "@/lib/ollama/describe";
 import type { AddressProblem } from "@/lib/ollama/address";
 import type { OllamaAccountStatus } from "@/lib/stores/ollama.store";
@@ -61,6 +62,13 @@ export function formatAddress(address: string): string {
 // An empty field says nothing yet; everything else that is refused is refused for one reason.
 export function addressProblemText(problem: AddressProblem): string | null {
   return problem === "empty" ? null : "Quock connects only to Ollama on this Mac.";
+}
+
+// Ollama's own switch is named first: it is off for every app, whatever was agreed to in Quock.
+export function cloudValue(isSwitchedOff: boolean, block: CloudBlock | null): string {
+  if (isSwitchedOff) return "Turned off in Ollama";
+  if (block === null) return "On";
+  return block === "signedOut" ? "Not signed in" : "Off";
 }
 
 export type AccountView =

@@ -36,7 +36,7 @@ const REASONS: readonly (readonly [RegExp, OllamaFailureReason])[] = [
   [/requires MLX|MLX runtime is not available/i, "needsMlx"],
   [/incompatible with your version of ollama|try updating it by running/i, "modelOutdated"],
   [/runner (?:process )?has (?:unexpectedly )?(?:stopped|terminated)|runner.*no longer running|runner process.*terminated/i, "runnerStopped"],
-  [/manifest: file does not exist|model .*not found|no such model/i, "modelMissing"],
+  [/manifest: file does not exist|model .*not found|no such model|invalid model name/i, "modelMissing"],
   [/max retries exceeded|no such host|dial tcp|connection (?:reset|refused)|i\/o timeout|network is unreachable|TLS handshake|unexpected EOF/i, "connectionLost"],
 ];
 

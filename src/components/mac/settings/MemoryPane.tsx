@@ -3,7 +3,7 @@
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import React, { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { MacButton } from "@/components/mac/MacButton";
 import { MacIconButton } from "@/components/mac/MacIconButton";
 import { MacSwitch } from "@/components/mac/MacSwitch";
@@ -15,6 +15,7 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { MEMORY_MAX_FACTS } from "@/lib/constants/magic-numbers";
 import { macSettings } from "@/lib/design/tokens/components/macSettings";
+import { macAlert } from "@/lib/mac/macAlert";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import type { FactId } from "@/lib/types/ids";
 import { useMemoryFacts } from "@/modules/settings/hooks/useMemoryFacts";
@@ -38,7 +39,7 @@ export function MemoryPane(): React.ReactElement {
     forget(fact);
   };
   const askToForgetAll = (): void => {
-    Alert.alert(
+    macAlert(
       `Forget all ${facts.length} ${facts.length === 1 ? "fact" : "facts"}?`,
       "Quock won't use them in replies anymore. This can't be undone.",
       [
@@ -76,7 +77,11 @@ export function MemoryPane(): React.ReactElement {
             label="Add a fact"
             {...(isFull ? { tooltip: "Memory is full: forget a fact to add another." } : {})}
             isDisabled={isFull}
-            onPress={(): void => setEditing("new")}
+            onPress={(): void => {
+              // The minus would otherwise forget a fact that is out of sight.
+              setPicked(null);
+              setEditing("new");
+            }}
             testID="settings-fact-add"
           />
           <MacIconButton

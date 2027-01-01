@@ -20,6 +20,7 @@ const BASE: MacModelMenuInput = {
   cloudHold: null,
   isOffline: false,
   isManageShown: true,
+  downloadLine: null,
 };
 
 const menu = (input: Partial<MacModelMenuInput> = {}): MacMenuItem[] => macModelMenu({ ...BASE, ...input });
@@ -36,8 +37,17 @@ afterEach(() => restore());
 describe("macModelMenu", () => {
   it("has one section for this Mac, one for the cloud, and Manage Models where it leads somewhere", () => {
     expect(titles(menu())).toEqual(["On This Mac", "Ollama Cloud", undefined]);
-    expect(titles(menu()[2]?.children)).toEqual(["Manage Models…"]);
+    expect(titles(menu()[2]?.children)).toEqual(["Download a Model…", "Manage Models…"]);
+    expect(titles(menu({ ollama: "notRunning" })[2]?.children)).toEqual(["Manage Models…"]);
+    // Once only: with no models it stands where they would.
+    expect(titles(menu({ local: [] })[2]?.children)).toEqual(["Manage Models…"]);
     expect(menu({ isManageShown: false })).toHaveLength(2);
+  });
+
+  it("says under Manage Models what downloads", () => {
+    const manage = (downloadLine: string | null): MacMenuItem | undefined => menu({ downloadLine })[2]?.children?.at(-1);
+    expect(manage("Downloading qwen3:14b · 66%")?.subtitle).toBe("Downloading qwen3:14b · 66%");
+    expect(manage(null)).not.toHaveProperty("subtitle");
   });
 
   it("tells two builds of one model apart and checks only the chosen one", () => {

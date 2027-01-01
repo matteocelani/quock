@@ -13,6 +13,7 @@ const mockShell = {
   openSettings: jest.fn(),
   closeSettings: jest.fn(),
   openMain: jest.fn(),
+  alert: (): null => null,
   accentColors: (): Promise<null> => Promise.resolve(null),
 };
 let mockPickPane: (body: { id: string }) => void = () => undefined;
@@ -198,6 +199,17 @@ describe("the Settings window beside the main one", () => {
     const confirm = ask.mock.calls[0]?.[2]?.find((button) => button.text === "Delete All Data");
     act(() => confirm?.onPress?.());
     expect(await screen.findByText("Off")).toBeTruthy();
+    expect(isSignedIn).toBe(true);
+  });
+
+  it("stops sharing at once, under a label that promises no question", async () => {
+    act(() => useMacPrefsStore.getState().setSettingsPane("privacy"));
+    act(() => useSettingsStore.getState().acceptAiConsent());
+    const ask = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    render(<App hasSettings />);
+    fireEvent.press(await screen.findByText("Stop Sharing"));
+    expect(await screen.findByText("Off")).toBeTruthy();
+    expect(ask).not.toHaveBeenCalled();
     expect(isSignedIn).toBe(true);
   });
 

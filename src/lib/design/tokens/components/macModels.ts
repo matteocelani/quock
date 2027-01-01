@@ -1,6 +1,7 @@
-// Measures of the Mac's Models view and its download sheet (design/v2/mac.css). Imported directly, never through the
+// Measures of the Mac's Models window and its download sheet (design/v2/mac.css). Imported directly, never through the
 // index: no other build carries them.
 
+import { macSidebar } from "@/lib/design/tokens/components/mac";
 import { iconSize, space } from "@/lib/design/tokens/foundation";
 
 // Clears the native toolbar, which lies over the page.
@@ -14,6 +15,8 @@ export const macModelsTable = {
   rowsTop: space[4],
   rowsBottom: space[8],
   radius: 6,
+  // The system's ring on the row its menu is about.
+  targetRing: macSidebar.row.targetRing,
   gap: space[6],
   nameGap: space[8],
   sortGlyph: 10,
@@ -24,22 +27,22 @@ export const macModelsTable = {
   eye: iconSize.sm,
   dot: 7,
   column: {
-    nameMin: 180,
-    // Of the room the fixed columns leave, against one part for the name.
-    goodForShare: 2,
+    nameMin: 196,
+    // All the room but the name's own: the layout engine adds a minimum to a share, so a 1 to 2 split would starve it.
+    goodForShare: 1000,
     parameters: 92,
     quantization: 112,
     size: 84,
     memory: 148,
-    images: 64,
-    context: 84,
-    usage: 124,
+    images: 56,
+    context: 68,
+    usage: 116,
     usagePad: 28,
     action: 30,
   },
-  // Under these widths of the view a column leaves, the least needed first.
-  firstColumnFrom: 700,
-  secondColumnFrom: 580,
+  // Under these widths of the view a column leaves, the least needed first: what is left no longer fits with the row's button.
+  firstColumnFrom: 702,
+  secondColumnFrom: 610,
 } as const;
 
 export const macDownloads = {
@@ -78,6 +81,8 @@ export const macModelDetails = {
   headBottom: space[6],
   labelWidth: 104,
   labelGap: space[10],
+  // From the name's own line, so the tip meets the row's edge and not the name.
+  under: 13,
 } as const;
 
 export const macDownloadSheet = {

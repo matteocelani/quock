@@ -2,7 +2,7 @@
 // download when Quock closes.
 
 import { mmkvStorage } from "@/lib/stores/mmkv-storage";
-import type { OllamaPullFailure } from "@/modules/models/stores/ollamaPulls.store";
+import type { OllamaPullFailure, OllamaPullStatus } from "@/modules/models/stores/ollamaPulls.store";
 
 const UNFINISHED_PULLS_KEY = "quock.ollamaPulls.v1";
 
@@ -13,6 +13,8 @@ export interface UnfinishedOllamaPull {
   // Why it had stopped before Quock closed, or null when closing is what stopped it.
   failure?: OllamaPullFailure | null;
   neededVersion?: string | null;
+  // The person had paused it, so closing did not stop it.
+  isPaused?: boolean;
 }
 
 function isUnfinishedPull(value: unknown): value is UnfinishedOllamaPull {
@@ -30,6 +32,11 @@ export function readUnfinishedPulls(): UnfinishedOllamaPull[] {
     console.warn("readUnfinishedPulls: unreadable list, starting without it", err);
     return [];
   }
+}
+
+export function statusAtLaunch({ failure, isPaused }: UnfinishedOllamaPull): OllamaPullStatus {
+  if (failure !== null && failure !== undefined) return "failed";
+  return isPaused === true ? "paused" : "stoppedByQuit";
 }
 
 export function writeUnfinishedPulls(pulls: readonly UnfinishedOllamaPull[]): void {

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { MacSidebar, type MacSidebarProps } from "@/components/mac/MacSidebar";
+import { placeTabStop } from "@/components/mac/tabOrder";
+import { DOUBLE_CLICK_MS } from "@/lib/constants/magic-numbers";
 import type { ChatSummary } from "@/lib/db/types";
 import { macWindow } from "@/lib/design/tokens/components/mac";
 import type { MacKey } from "@/lib/mac/MacKeys";
@@ -29,9 +31,13 @@ jest.mock("@/lib/mac/MacKeys", () => ({
     return children;
   },
 }));
-jest.mock("@/lib/stores/shell.store", () => ({ useShellStore: (): number => 0 }));
+const mockAnswerSearch = jest.fn();
+let mockSearchSignal = 0;
+jest.mock("@/lib/stores/shell.store", () => ({
+  useShellStore: (select: (state: object) => unknown): unknown =>
+    select({ chatSearchFocusSignal: mockSearchSignal, answerChatSearch: mockAnswerSearch }),
+}));
 jest.mock("@/components/mac/MacOllamaStatus", () => ({ MacOllamaStatus: (): null => null }));
-jest.mock("@/components/mac/models/useDownloadMark", () => ({ useDownloadMark: (): object => ({}) }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
   useDevice: (): object => ({ sidebar: { mode: "beside", inset: 8, width: 240 } }),
 }));
@@ -64,9 +70,7 @@ describe("the Mac's sidebar", () => {
     void render(
       <MacSidebar
         currentChatId={currentChatId === null ? null : asChatId(currentChatId)}
-        isModelsOpen={false}
         onOpenChat={onOpenChat}
-        onOpenModels={jest.fn()}
         onNewChat={jest.fn()}
         onDeleteChat={onDeleteChat}
       />,
@@ -77,6 +81,7 @@ describe("the Mac's sidebar", () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     useMacWindowStore.setState({ renamingId: null });
+    mockSearchSignal = 0;
   });
   afterEach(() => jest.useRealTimers());
 
@@ -91,11 +96,40 @@ describe("the Mac's sidebar", () => {
     expect(mockList.keys).not.toHaveLength(0);
   });
 
+  it("renames the open chat on a second click, never on the end of a double click", () => {
+    show("Rome");
+    const click = (id: string): void => void fireEvent.press(screen.getByTestId(`sidebar-chat-${id}`));
+    click("Oslo");
+    screen.rerender(
+      <MacSidebar
+        currentChatId={asChatId("Oslo")}
+        onOpenChat={onOpenChat}
+        onNewChat={jest.fn()}
+        onDeleteChat={onDeleteChat}
+      />,
+    );
+    click("Oslo");
+    expect(useMacWindowStore.getState().renamingId).toBeNull();
+    expect(onOpenChat).toHaveBeenCalledTimes(1);
+    act(() => void jest.advanceTimersByTime(DOUBLE_CLICK_MS));
+    click("Oslo");
+    expect(useMacWindowStore.getState().renamingId).toBe("Oslo");
+  });
+
   it("keeps the list's keys when the chat to rename is not there", () => {
     show(null);
     act(() => useMacWindowStore.getState().setRenaming(asChatId("gone")));
     expect(useMacWindowStore.getState().renamingId).toBeNull();
     expect(mockList.keys).not.toHaveLength(0);
+  });
+
+  it("takes the keyboard for a search once, not each time it comes back", () => {
+    show("Rome");
+    expect(mockAnswerSearch).not.toHaveBeenCalled();
+    screen.unmount();
+    mockSearchSignal = 1;
+    show("Rome");
+    expect(mockAnswerSearch).toHaveBeenCalledTimes(1);
   });
 
   it("opens nothing once the list has lost the keyboard", () => {
@@ -131,5 +165,23 @@ describe("the Mac's sidebar", () => {
     act(() => void jest.advanceTimersByTime(macWindow.selectRestMs * 2));
     expect(onOpenChat).toHaveBeenCalledTimes(1);
     expect(onOpenChat.mock.calls[0]).toEqual(["Rome", { isQuiet: true }]);
+  });
+
+  it("moves the keyboard from the list with Tab, and opens the row it rested on first", () => {
+    const composer = jest.fn();
+    const removeComposer = placeTabStop("composer", composer);
+    show("Rome");
+    act(() => mockList.onFocusChange?.(true));
+    // A quiet row leaves the keyboard where it is, and here the composer of the new chat has to take it.
+    act(() => mockList.onKey("down"));
+    act(() => mockList.onKey("tab"));
+    expect(onOpenChat.mock.calls).toEqual([["Oslo", { isQuiet: false }]]);
+    expect(composer).toHaveBeenCalledTimes(1);
+    act(() => mockList.onFocusChange?.(false));
+    act(() => mockList.onKey("down"));
+    act(() => mockList.onKey("shiftTab"));
+    expect(onOpenChat).toHaveBeenLastCalledWith("Oslo", { isQuiet: true });
+    expect(composer).toHaveBeenCalledTimes(1);
+    removeComposer();
   });
 });

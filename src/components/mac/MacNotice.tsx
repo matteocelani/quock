@@ -34,7 +34,7 @@ export function MacNotice({
   const isStacked = (isAlwaysStacked || width < macNotice.stackBelow) && children !== undefined;
   const buttons =
     children === undefined ? null : (
-      <HStack isWrapping={isStacked} style={{ gap: macNotice.buttonGap, ...(isStacked ? { marginTop: macNotice.gap } : {}) }}>{children}</HStack>
+      <HStack isWrapping={isStacked} style={{ gap: macNotice.buttonGap, ...(isStacked ? { marginTop: macNotice.gap - macNotice.textGap } : {}) }}>{children}</HStack>
     );
   return (
     <View

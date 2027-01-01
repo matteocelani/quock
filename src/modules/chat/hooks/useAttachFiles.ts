@@ -6,7 +6,7 @@ import { isMac } from "@/lib/device/idiom";
 import { filesFailedToast } from "@/lib/hooks/systemToasts";
 import { attachLimitToast, partialAttachToast } from "@/lib/hooks/toastCatalog";
 import { useToast } from "@/lib/hooks/useToast";
-import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
+import { ATTACHMENT_SELECTION_LIMIT, FOLDER_MIME } from "@/modules/chat/constants";
 import { buildAttachment } from "@/modules/chat/lib/attachmentDraft";
 import { discardPicked } from "@/modules/chat/lib/attachmentFiles";
 import { isImageMime, isTextData, isTextDocument } from "@/modules/chat/lib/documentText";
@@ -23,7 +23,6 @@ export interface IncomingFile {
 
 const PLAIN_TEXT = "text/plain";
 const SVG = "image/svg+xml";
-const FOLDER = "inode/directory";
 
 // On a Mac people hand over code and notes of every kind. An SVG is text that no model takes as a picture.
 function macMimeType({ name, mimeType }: IncomingFile, bytes: Uint8Array | undefined): string | undefined {
@@ -65,7 +64,7 @@ export function useAttachFiles({ onAttach, currentCount, onPicking }: UseAttachF
         try {
           // An image goes the way of a picked photo: attached unread, then resized and re-encoded behind its ring.
           const isPhoto = isImageMime(asset.mimeType) && !(isMac() && asset.mimeType === SVG);
-          const bytes = isPhoto || asset.mimeType === FOLDER ? undefined : await readUriAsBytes(asset.uri);
+          const bytes = isPhoto || asset.mimeType === FOLDER_MIME ? undefined : await readUriAsBytes(asset.uri);
           const mimeType = isMac() ? macMimeType(asset, bytes) : asset.mimeType;
           const isAttached = onAttach(
             buildAttachment(

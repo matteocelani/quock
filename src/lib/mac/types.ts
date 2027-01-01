@@ -8,6 +8,8 @@ export interface MacMenuItem {
   subtitle?: string;
   // SF Symbols name.
   symbol?: string;
+  // Drawn in a disc in place of a symbol; only the toolbar does.
+  letter?: string;
   // A character, "delete" or "tab"; only the menu bar shows and answers keys.
   key?: string;
   modifiers?: readonly MacModifier[];
@@ -31,6 +33,7 @@ export interface MacToolbar {
   title: string;
   // `subtitle` is the tooltip.
   buttons: readonly MacMenuItem[];
-  segments?: { items: readonly string[]; selected: number };
+  // Only the Models window has them.
+  segments?: { items: readonly string[]; selected: number; isDisabled?: boolean };
   isBare: boolean;
 }

@@ -63,6 +63,16 @@ describe("the Mac's columns (migration 42)", () => {
     expect(await modes.get(branch)).toEqual({ thinkLevel: "high", isLocalSearchOn: true });
   });
 
+  it("keeps a reply's sources and the times of its steps in a branch", async () => {
+    const id = await reply();
+    await extras.addSources(id, [{ title: "Peaks", url: "https://example.com/1" }]);
+    await extras.setStepStarts(id, [1, 4]);
+    const branch = await chats.fork(chatId, id, "Branch");
+    const copied = [...(await extras.listByChat(branch)).values()];
+    expect(copied).toEqual([(await extras.listByChat(chatId)).get(id)]);
+    expect(copied[0]?.sources).toHaveLength(1);
+  });
+
   it("keeps what a reply has to say beyond its code, until the reply is asked again", async () => {
     const id = await reply();
     await extras.setErrorResetAt(id, 5);

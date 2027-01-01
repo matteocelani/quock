@@ -1,6 +1,7 @@
 // The toasts a send can leave behind, worded once so the hook and the toast catalogue preview say the same thing.
 
 import type { OnDeviceRefusal } from "@/lib/api/errors";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { tryAgainAction } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import type { ToastTone } from "@/lib/types/toast";
@@ -63,7 +64,7 @@ const TONE_RANK: Record<ToastTone, number> = {
 };
 
 // Why a picked file never made it into the turn. `write` is the row itself failing, which costs the attachment entirely.
-export type PickFailureReason = "password" | "unreadable" | "write";
+export type PickFailureReason = "password" | "unreadable" | "empty" | "binary" | "write";
 
 export interface PickFailure {
   filename: string;
@@ -74,6 +75,8 @@ export interface PickFailure {
 const PICK_FAILURE_TEXT: Record<PickFailureReason, string> = {
   password: "It's password protected. Your message was sent without it.",
   unreadable: "It's damaged, or not really a PDF. Your message was sent without it.",
+  empty: "It's empty. Your message was sent without it.",
+  binary: "It isn't plain text. Your message was sent without it.",
   write: "Your message was sent without it.",
 };
 
@@ -99,9 +102,11 @@ export function describePickFailures(
   const names = failures.slice(0, TOAST_MAX_NAMED_FILES).map((f) => f.filename);
   const rest = failures.length - TOAST_MAX_NAMED_FILES;
   const named = rest > 0 ? names.join(", ") : names.join(" and ");
+  const all = rest > 0 ? `${named} and ${rest} more` : named;
   return {
     title: `${failures.length} attachments weren't sent`,
-    description: rest > 0 ? `${named} and ${rest} more couldn't be read.` : `${named} couldn't be read.`,
+    // The Mac's toast is one line and is cut at its end: what happened comes before the names.
+    description: IS_MAC_BUILD ? `Couldn't read ${all}.` : `${all} couldn't be read.`,
     tone: "warning",
   };
 }

@@ -94,10 +94,11 @@ export function applyVisionGate(
   });
 }
 
-// Together the ready items can pass the cap a message carries even when no single one does.
-export function isTotalTooLarge(attachments: readonly UiAttachment[]): boolean {
-  const total = attachments
+// Together the ready items can pass the cap a message carries even when no single one does. `keptBytes` is what an edited
+// message has already, which alone never holds the edit back.
+export function isTotalTooLarge(attachments: readonly UiAttachment[], keptBytes = 0): boolean {
+  const added = attachments
     .filter((a) => a.status === "ready")
     .reduce((sum, a) => sum + a.sizeBytes, 0);
-  return total > ATTACHMENT_MAX_TOTAL_BYTES;
+  return added > 0 && added + keptBytes > ATTACHMENT_MAX_TOTAL_BYTES;
 }

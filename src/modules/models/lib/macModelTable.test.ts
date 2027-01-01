@@ -1,3 +1,4 @@
+import { macModelsTable } from "@/lib/design/tokens/components/macModels";
 import type { LoadedModel, OllamaModel } from "@/modules/models/api/ollamaModels";
 import { describeCloudModel } from "@/modules/models/lib/cloudList";
 import {
@@ -79,6 +80,13 @@ describe("cloudRows", () => {
     ]);
   });
 
+  it("keeps two sizes of one model in the same order whatever the server answers", () => {
+    const sizes = ["gpt-oss:120b-cloud", "gpt-oss:20b-cloud"].map((name) => describeCloudModel({ name }, undefined));
+    const names = (list: typeof sizes): string[] => cloudRows(list, "", CLOUD_SORT).map((e) => e.model.name);
+    expect(names(sizes)).toEqual(["gpt-oss:20b-cloud", "gpt-oss:120b-cloud"]);
+    expect(names([...sizes].reverse())).toEqual(names(sizes));
+  });
+
   it("does not match the suffix that is not shown", () => {
     expect(cloudRows(entries, "cloud", CLOUD_SORT)).toEqual([]);
   });
@@ -86,10 +94,19 @@ describe("cloudRows", () => {
 
 describe("columns and sorting", () => {
   it("drops the least needed column first as the view narrows", () => {
-    expect(localColumns(700)).toEqual(["name", "parameters", "quantization", "size", "memory"]);
+    expect(localColumns(760)).toEqual(["name", "parameters", "quantization", "size", "memory"]);
     expect(localColumns(699)).toEqual(["name", "quantization", "size", "memory"]);
     expect(localColumns(579)).toEqual(["name", "size", "memory"]);
     expect(cloudColumns(579)).toEqual(["name", "context", "usage"]);
+  });
+
+  it("leaves room for the button at the end of a row at every width", () => {
+    const { column, side, padX } = macModelsTable;
+    const tooWide = Array.from({ length: 300 }, (_, index) => 560 + index).filter((width) => {
+      const columns = localColumns(width).reduce((sum, name) => sum + (name === "name" ? column.nameMin : column[name]), 0);
+      return columns + column.action > width - 2 * (side + padX);
+    });
+    expect(tooWide).toEqual([]);
   });
 
   it("turns a column around on the second click, and asks for the largest figure first", () => {

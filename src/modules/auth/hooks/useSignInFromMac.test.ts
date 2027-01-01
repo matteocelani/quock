@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { Alert, type AlertButton } from "react-native";
+import { MAC_WINDOW_OPEN_TIMEOUT_MS } from "@/lib/constants/magic-numbers";
+import { macShell } from "@/lib/mac/macShell";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
@@ -85,6 +87,49 @@ describe("signing in past the switch of an Ollama that cannot be asked", () => {
     answer("Turn On Cloud");
     await asked;
     expect(isOff()).toBe(false);
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+});
+
+describe("with Settings in front", () => {
+  const alert = jest.spyOn(macShell, "alert");
+
+  beforeEach(() => {
+    alert.mockReset();
+    alert.mockImplementation(() => new Promise(() => undefined));
+    mockSignIn.mockReset();
+    useSettingsStore.getState().acceptAiConsent();
+    useOllamaStore.setState({ phase: "stopped", isAppInstalled: false });
+    useOllamaPrefsStore.setState({ cloudBackend: null, isCloudOff: false });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    useMacWindowStore.setState({ frontWindow: "main", openWindows: ["main"] });
+  });
+
+  it.each([
+    ["the main window, where it was asked", ["main", "settings"], "main"],
+    ["Settings once the main window is closed", ["settings"], "settings"],
+  ] as const)("tells of a failure in %s", async (_case, openWindows, shownIn) => {
+    jest.spyOn(console, "warn").mockImplementationOnce(() => undefined);
+    useMacWindowStore.setState({ frontWindow: "settings", openWindows: [...openWindows] });
+    mockSignIn.mockRejectedValue(new Error("offline"));
+    const { result } = await renderHook(() => useSignInFromMac());
+    await expect(result.current()).resolves.toBe(false);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]?.[0].title).toBe("Sign In");
+    expect(alert.mock.calls[0]?.[1]).toBe(shownIn);
+  });
+
+  it("gives up the question when the main window does not open", async () => {
+    useOllamaPrefsStore.setState({ isCloudOff: true });
+    useMacWindowStore.setState({ frontWindow: "settings", openWindows: ["settings"] });
+    const { result } = await renderHook(() => useSignInFromMac());
+    jest.useFakeTimers();
+    const done = result.current();
+    jest.advanceTimersByTime(MAC_WINDOW_OPEN_TIMEOUT_MS);
+    await expect(done).resolves.toBe(false);
+    expect(alert).not.toHaveBeenCalled();
     expect(mockSignIn).not.toHaveBeenCalled();
   });
 });

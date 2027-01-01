@@ -347,7 +347,7 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     mockListForUi.mockResolvedValue(new Map());
     closeComposer = useComposerRestoreStore
       .getState()
-      .registerSender({ chatId: CHAT, send: jest.fn() });
+      .registerSender({ chatId: CHAT, send: jest.fn(), take: () => [] });
     sender = renderSendMessage(client);
   });
   afterEach(() => closeComposer());
@@ -407,6 +407,25 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     finishPage();
     await sent;
     expectKeptAsStopped();
+  });
+
+  it("keeps an edited message when Stop comes while the scan added to it is read", async () => {
+    mockAppend.mockReset().mockResolvedValueOnce(placeholder);
+    mockList.mockResolvedValue([question]);
+    const finishPage = hold(mockPages, { pages: [], isCutShort: false });
+    const onStored = jest.fn();
+    const sent = sender.editAndResend(question.id, "Sum it up again", { attachments: [scan], onStored });
+    await flushPromises();
+    expect(onStored).toHaveBeenCalledTimes(1);
+    useStreamingStore.getState().abort(CHAT);
+    finishPage();
+    await sent;
+    expect(mockRunStream).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(thread()).toEqual([
+      expect.objectContaining({ id: question.id, content: "Sum it up again" }),
+      expect.objectContaining({ id: placeholder.id, status: "interrupted" }),
+    ]);
   });
 
   it("does not store the half of a scan that was read when it stopped, since Retry would take it for the whole", async () => {

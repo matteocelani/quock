@@ -119,5 +119,5 @@ function ChatSectionLayout(): React.ReactElement {
   );
 }
 
-// The Mac has one window of its own; no other build carries it.
+// The Mac's main window has a section of its own; no other build carries it.
 export default IS_MAC_BUILD ? MacChatSection : ChatSectionLayout;

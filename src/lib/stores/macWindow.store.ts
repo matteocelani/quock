@@ -1,9 +1,11 @@
-// What the parts of the Mac's one window ask of each other. Volatile.
+// What the parts of the Mac's windows ask of each other. Volatile.
 
 import { create } from "zustand";
 import type { ChatId } from "@/lib/types/ids";
 
-export type AppWindow = "main" | "settings";
+export type AppWindow = "main" | "models" | "settings";
+// Settings has no sheets of its own and asks in the main window.
+export type AskingWindow = Exclude<AppWindow, "settings">;
 
 interface MacWindowState {
   // From the window's bottom edge to the top of the composer, or of the jump button over it; 0 on a page without one,
@@ -26,18 +28,23 @@ interface MacWindowState {
   // The chat whose title is a field in the sidebar.
   renamingId: ChatId | null;
   setRenaming: (renamingId: ChatId | null) => void;
-  // Over 0, a sheet has the window: the toolbar and the menus above it wait.
-  openSheets: number;
-  holdSheet: () => () => void;
+  // How many sheets and alerts each window has: over 0, its toolbar and the menus wait.
+  openSheets: Readonly<Record<AppWindow, number>>;
+  holdSheet: (window: AppWindow) => () => void;
+  // The window that asked for the cloud consent or for a sign-in, whose sheets open there.
+  askedIn: AskingWindow;
+  setAskedIn: (askedIn: AskingWindow) => void;
   // Which window the person is in; "none" while Quock runs without one.
   frontWindow: AppWindow | "none";
   setFrontWindow: (frontWindow: AppWindow | "none") => void;
-  // A closed window keeps its page and takes what was presented over it.
+  // A closed main window keeps its page; a side window's goes with it. Both take what was presented over them.
   openWindows: readonly AppWindow[];
   setOpenWindows: (openWindows: readonly AppWindow[]) => void;
 }
 
 export const isMainWindowOpen = (s: MacWindowState): boolean => s.openWindows.includes("main");
+export const isMainHeld = (s: MacWindowState): boolean => s.openSheets.main > 0;
+export const isModelsHeld = (s: MacWindowState): boolean => s.openSheets.models > 0;
 
 export const useMacWindowStore = create<MacWindowState>((set) => ({
   composerTop: 0,
@@ -53,11 +60,15 @@ export const useMacWindowStore = create<MacWindowState>((set) => ({
   setSidebarFocus: (sidebarFocus): void => set({ sidebarFocus }),
   renamingId: null,
   setRenaming: (renamingId): void => set({ renamingId }),
-  openSheets: 0,
-  holdSheet: (): (() => void) => {
-    set((s) => ({ openSheets: s.openSheets + 1 }));
-    return (): void => set((s) => ({ openSheets: s.openSheets - 1 }));
+  openSheets: { main: 0, models: 0, settings: 0 },
+  holdSheet: (window): (() => void) => {
+    const count = (step: 1 | -1): void =>
+      set((s) => ({ openSheets: { ...s.openSheets, [window]: s.openSheets[window] + step } }));
+    count(1);
+    return (): void => count(-1);
   },
+  askedIn: "main",
+  setAskedIn: (askedIn): void => set({ askedIn }),
   frontWindow: "main",
   setFrontWindow: (frontWindow): void => set({ frontWindow }),
   openWindows: ["main"],

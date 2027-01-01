@@ -1,5 +1,6 @@
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
+import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { useOllamaAccount } from "@/modules/auth/hooks/useOllamaAccount";
@@ -15,6 +16,7 @@ export function useFoundFacts(): FoundFacts {
   const { status: authStatus, user } = useAuth();
   const { status: accountStatus, otherUser } = useOllamaAccount();
   const apple = useAppleIntelligence();
+  const isCloudThroughOllama = useOllamaPrefsStore((s) => s.cloudBackend === "ollama");
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isRunning = status === "running";
   const person = user ?? otherUser;
@@ -36,6 +38,7 @@ export function useFoundFacts(): FoundFacts {
     canSignInDirectly: hasConsent && status === "notRunning" && isAppKnown && !canOpen,
     account,
     accountLabel: person?.email || person?.name || null,
+    isCloudThroughOllama,
     apple,
   };
 }

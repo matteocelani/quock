@@ -2,9 +2,11 @@
 // extraction (re-reading costs a native pass and a URI iOS may have reclaimed), a text file re-decodes from its bytes.
 
 import type { DbAttachment } from "@/lib/db/types";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import {
   isTextDocument,
   textDocBlocks,
+  textDocFailure,
   type TextBlockInput,
 } from "@/modules/chat/lib/documentText";
 import {
@@ -13,6 +15,22 @@ import {
   type PdfPageText,
   type PdfTextResult,
 } from "@/modules/chat/lib/pdfDocument";
+
+const TEXT_FAILURE_NOTE = {
+  empty: "[this file is empty]",
+  binary: "[this file is not plain text and could not be read]",
+} as const;
+
+// Why the model gets no words from a file being sent, or null when it gets some. Only the Mac judges a text file.
+export function readFailure(
+  filename: string,
+  mimeType: string | undefined,
+  data: Uint8Array,
+  pdf: PdfTextResult | null,
+): "password" | "unreadable" | "empty" | "binary" | null {
+  if (pdf !== null) return pdf.failure ?? null;
+  return IS_MAC_BUILD && isTextDocument(mimeType, filename) ? textDocFailure(data) : null;
+}
 
 // The whole result is stored, not just the text: the page numbers and the reason a document read as empty are both part
 // of what the model was told, so a replay can say the same thing.
@@ -97,6 +115,9 @@ function blocksOf(row: DbAttachment, hasPages: boolean): TextBlockInput[] {
       : [...blocks, { filename: row.filename, text: note }];
   }
   if (isTextDocument(row.mimeType, row.filename)) {
+    // As for a PDF: a file that gives nothing is named, or the model answers as if none had come.
+    const failure = IS_MAC_BUILD ? textDocFailure(row.data) : null;
+    if (failure !== null) return [{ filename: row.filename, text: TEXT_FAILURE_NOTE[failure] }];
     return textDocBlocks([{ filename: row.filename, data: row.data }]);
   }
   return [];

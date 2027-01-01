@@ -3,10 +3,12 @@
 
 import { macAlert } from "@/lib/mac/macAlert";
 import { isSwitchUnanswered } from "@/lib/ollama/cloudAccess";
+import { type AppWindow, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useOllamaSignInStore } from "@/modules/auth/stores/ollamaSignIn.store";
 
-function askToTurnCloudOn(): Promise<boolean> {
+// `window` may have been asked for only now.
+function askToTurnCloudOn(window?: AppWindow): Promise<boolean> {
   return new Promise((resolve) => {
     macAlert(
       "Turn Cloud On in Quock?",
@@ -17,14 +19,15 @@ function askToTurnCloudOn(): Promise<boolean> {
       ],
       // Closing the window is not a yes.
       () => resolve(false),
+      window === undefined ? undefined : { window, isOpening: true },
     );
   });
 }
 
 // For someone signed in already: only the switch is let go. It is read again once an Ollama answers.
-export async function turnCloudOn(): Promise<void> {
+export async function turnCloudOn(window?: AppWindow): Promise<void> {
   // Asked again after the answer, as Ollama may have come back while the alert was open.
-  if ((await askToTurnCloudOn()) && isSwitchUnanswered()) useOllamaPrefsStore.getState().setCloudOff(false);
+  if ((await askToTurnCloudOn(window)) && isSwitchUnanswered()) useOllamaPrefsStore.getState().setCloudOff(false);
 }
 
 // Quock's own sign-in, asked about first where that switch is in its way. The switch goes only once it has an account.
@@ -32,7 +35,8 @@ export async function signInPastSwitch(signIn: () => Promise<boolean>): Promise<
   const { isDirect, setTurningCloudOn } = useOllamaSignInStore.getState();
   const isAroundOllama = isDirect || useOllamaPrefsStore.getState().cloudBackend !== "ollama";
   if (!isAroundOllama || !isSwitchUnanswered()) return signIn();
-  if (!(await askToTurnCloudOn())) return false;
+  // In the window whose sheets go on with it.
+  if (!(await askToTurnCloudOn(useMacWindowStore.getState().askedIn))) return false;
   setTurningCloudOn(true);
   try {
     return await signIn();

@@ -24,11 +24,11 @@ it("leaves with its window, lets go of the menus, and comes back with it", () =>
       </MacSheet>
     </Window>,
   );
-  expect(useMacWindowStore.getState().openSheets).toBe(1);
+  expect(useMacWindowStore.getState().openSheets.main).toBe(1);
   act(() => useMacWindowStore.getState().setOpenWindows(["settings"]));
   expect(screen.queryByText("Finish signing in")).toBeNull();
-  expect(useMacWindowStore.getState().openSheets).toBe(0);
+  expect(useMacWindowStore.getState().openSheets.main).toBe(0);
   act(() => useMacWindowStore.getState().setOpenWindows(["main", "settings"]));
   expect(screen.getByText("Finish signing in")).toBeTruthy();
-  expect(useMacWindowStore.getState().openSheets).toBe(1);
+  expect(useMacWindowStore.getState().openSheets.main).toBe(1);
 });

@@ -12,6 +12,12 @@ describe("markSearchTerm", () => {
       "use `regex` and\n```\nregex\n```\n**regex**",
     );
   });
+  it("leaves a fence of any length or of tildes alone, and marks what follows it", () => {
+    for (const code of ["~~~js\nregex\n~~~", "````md\n```js\nregex\n```\nregex\n````", "- a\n  ```\n  regex\n  ```", "```regex``` or"]) {
+      expect(markSearchTerm(`${code}\nregex`, "regex")).toBe(`${code}\n**regex**`);
+    }
+    expect(markSearchTerm("regex\n~~~\nregex", "regex")).toBe("**regex**\n~~~\nregex");
+  });
   it("returns the source when the term is blank or special characters are typed", () => {
     expect(markSearchTerm("abc", "  ")).toBe("abc");
     expect(markSearchTerm("a (b) c", "(b)")).toBe("a **(b)** c");

@@ -1,7 +1,7 @@
 import { pretendMac } from "@/lib/device/testMac";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { cancelOllamaPull, pauseOllamaPull, startOllamaPull } from "@/modules/models/lib/ollamaPulls";
-import { readUnfinishedPulls } from "@/modules/models/lib/unfinishedPulls";
+import { readUnfinishedPulls, statusAtLaunch } from "@/modules/models/lib/unfinishedPulls";
 import { useOllamaPullsStore } from "@/modules/models/stores/ollamaPulls.store";
 
 const MODEL = "tiny:1b";
@@ -109,6 +109,18 @@ describe("downloads through Ollama", () => {
     expect(pull()).toMatchObject({ status: "starting", tally: { completed: 50_000_000, fraction: 0.5 } });
     pulls[1]?.send({ status: "success" });
     await expect(second).resolves.toBe(true);
+  });
+
+  it("tells a paused one from one that closing Quock stopped", async () => {
+    const atNextLaunch = (): string[] => readUnfinishedPulls().map(statusAtLaunch);
+    const first = startOllamaPull(MODEL);
+    await settle();
+    pulls[0]?.send(HALF);
+    await settle();
+    expect(atNextLaunch()).toEqual(["stoppedByQuit"]);
+    pauseOllamaPull(MODEL);
+    await first;
+    expect(atNextLaunch()).toEqual(["paused"]);
   });
 
   it("forgets a cancelled one", async () => {

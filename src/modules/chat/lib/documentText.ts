@@ -1,6 +1,7 @@
 // The cloud `/api/chat` has no document slot (only content + images), so a text attachment is read as UTF-8 on-device
 // and folded into the message. A PDF goes through a native extractor (pdfDocument); Office formats need their own.
 
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { AttachmentId } from "@/lib/types/ids";
 import {
   DOCUMENT_BINARY_REPLACEMENT_RATIO,
@@ -8,6 +9,7 @@ import {
   DOCUMENT_TEXT_MAX_CHARS,
   DOCUMENT_TEXT_TOTAL_MAX_CHARS,
 } from "@/modules/chat/constants";
+import { decodeAnyText } from "@/modules/chat/lib/textEncoding";
 
 // Image attachments ride the vision `images[]` path, never the text fold.
 export function isImageMime(mimeType: string | null | undefined): boolean {
@@ -87,7 +89,7 @@ export function isTextDocument(
 }
 
 export function decodeDocumentText(data: Uint8Array): string {
-  return new TextDecoder("utf-8").decode(data);
+  return IS_MAC_BUILD ? decodeAnyText(data) : new TextDecoder("utf-8").decode(data);
 }
 
 // A decoded binary is dominated by U+FFFD replacement chars; refuse to inline that garbage.
@@ -118,6 +120,12 @@ export interface TextBlockInput {
   text: string;
   // The stored attachment the text came from, so a cut can be recorded on its row.
   attachmentId?: AttachmentId;
+}
+
+/** Why a text file has nothing to send, or null when it has. Its beginning tells. */
+export function textDocFailure(data: Uint8Array): "empty" | "binary" | null {
+  if (data.length === 0) return "empty";
+  return isLikelyBinary(decodeDocumentText(data.subarray(0, DOCUMENT_BINARY_SNIFF_CHARS))) ? "binary" : null;
 }
 
 // Decodes byte documents and drops the ones that turn out to be binary, so they can share one fold with text that

@@ -1,5 +1,4 @@
-import { arrivesAtModels, modelToKeep } from "@/components/mac/onboarding/arrival";
-import type { FoundFacts } from "@/components/mac/onboarding/findings";
+import { modelToKeep, opensWithDownload } from "@/components/mac/onboarding/arrival";
 import { pretendMac } from "@/lib/device/testMac";
 
 describe("how the first run ends", () => {
@@ -21,20 +20,11 @@ describe("how the first run ends", () => {
     expect(modelToKeep({ ...apple, modelName: null })).toBeNull();
   });
 
-  it("opens the models only when Ollama has none and nothing else answers", () => {
-    const empty: FoundFacts = {
-      ollama: "running",
-      canOpen: true,
-      modelCount: 0,
-      isCloudOff: false,
-      canSignInDirectly: false,
-      account: "signedIn",
-      accountLabel: null,
-      apple: "notEligible",
-    };
-    expect(arrivesAtModels(empty, false)).toBe(true);
-    expect(arrivesAtModels(empty, true)).toBe(false);
-    expect(arrivesAtModels({ ...empty, modelCount: null }, false)).toBe(false);
-    expect(arrivesAtModels({ ...empty, apple: "available" }, false)).toBe(false);
+  it("opens the download sheet whenever Ollama answers and has no models", () => {
+    expect(opensWithDownload({ ollama: "running", modelCount: 0 })).toBe(true);
+    expect(opensWithDownload({ ollama: "running", modelCount: 1 })).toBe(false);
+    // Not read yet.
+    expect(opensWithDownload({ ollama: "running", modelCount: null })).toBe(false);
+    expect(opensWithDownload({ ollama: "notRunning", modelCount: 0 })).toBe(false);
   });
 });

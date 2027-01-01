@@ -1,4 +1,4 @@
-// The Models view of the Mac window: what Ollama holds on this Mac or offers in its cloud, or why there is no list.
+// The page of the Mac's Models window: what Ollama holds on this Mac or offers in its cloud, or why there is no list.
 
 // design: 60-ollama.mac.html#Mac · Ollama · not installed
 
@@ -14,6 +14,7 @@ import { useOpenLink } from "@/components/mac/useOpenLink";
 import { DeferredSpinner } from "@/components/patterns/DeferredSpinner";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { macModelsFilter } from "@/lib/design/tokens/components/macModels";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
 import { openMacSettings } from "@/lib/mac/openMacSettings";
 import { checkOllama } from "@/lib/ollama/connection";
 import { isLocalModelName } from "@/lib/ollama/modelNames";
@@ -59,6 +60,7 @@ function useBlankActions({
 }: Omit<MacModelsViewProps, "onUseInNewChat">, reload: () => void): (action: BlankAction) => void {
   const openLink = useOpenLink();
   const openDownload = useMacModelsStore((s) => s.openDownload);
+  const window = useMacWindowName();
   const actions: Record<BlankAction, () => void> = {
     openOllama: onOpenOllama,
     getOllama: () => openLink(OLLAMA_LINKS.download),
@@ -68,7 +70,7 @@ function useBlankActions({
       void checkOllama();
     },
     openSettings: () => openMacSettings("ollama"),
-    download: openDownload,
+    download: () => openDownload(window),
     reload,
     signIn: onSignIn,
     reviewConsent: onReviewConsent,

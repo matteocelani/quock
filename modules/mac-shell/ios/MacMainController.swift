@@ -1,19 +1,5 @@
 import UIKit
 
-struct MacToolbarState: Decodable {
-  struct Segments: Decodable {
-    let items: [String]
-    let selected: Int
-  }
-
-  var title = ""
-  // Command ids with their symbols, leading to trailing, after the title.
-  var buttons: [MacMenuNode] = []
-  var segments: Segments?
-  // First run has no sidebar and no commands.
-  var isBare = true
-}
-
 // React's view covers the window and stays transparent over the sidebar. The split view behind it is the system's: its
 // sidebar floats over the page, whose colour therefore has to be drawn here.
 final class MacMainController: UIViewController, UISplitViewControllerDelegate {
@@ -66,17 +52,23 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     react.view.backgroundColor = .clear
     (view as? MacPassthroughView)?.dividerView = split.view
     registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: MacMainController, _) in
-      guard !controller.isTyingToolbar, controller.presentedViewController != nil else { return }
-      controller.isTyingToolbar = true
-      controller.tieToolbarToSidebar()
+      controller.applyToolbarState()
+      controller.mendToolbarLater()
     }
     applyToolbarState()
+  }
+
+  // Expo keeps one splash and a side window's surface takes its place, so the one still over this page at launch would
+  // never be told to go.
+  func dropSplash() {
+    react.view.subviews.filter { type(of: $0) == UIView.self }.forEach { $0.removeFromSuperview() }
   }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     followWidth()
     reportSidebar()
+    mendToolbarLater()
   }
 
   // The change is still to come when this is called.
@@ -86,6 +78,9 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     let startedAt = Date().timeIntervalSince1970 * 1000
     DispatchQueue.main.async { self.reportSidebar(startedAt: startedAt) }
   }
+
+  // By a sheet or an alert, under which AppKit does not tie the sidebar to the toolbar.
+  private var isCovered: Bool { presentedViewController != nil || MacShell.shared.alertsOverMain > 0 }
 
   var isSidebarVisible: Bool { split.displayMode != .secondaryOnly }
 
@@ -102,6 +97,8 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     let behavior: UISplitViewController.SplitBehavior = isNarrow ? .overlay : .tile
     guard split.preferredSplitBehavior != behavior else { return }
     split.preferredSplitBehavior = behavior
+    // A first run that ends in a narrow window: a wide one will open with the sidebar.
+    if isNarrow, !MacShell.shared.isSidebarKnown { MacShell.shared.isSidebarWanted = true }
     if !isNarrow, MacShell.shared.isSidebarWanted {
       split.show(.primary)
     } else if isSidebarVisible {
@@ -140,6 +137,15 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     setSidebar(isVisible: !isSidebarVisible)
   }
 
+  // A sheet that was open comes back with the window, before the new toolbar is tied to the sidebar.
+  func mendAfterReopening() {
+    DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.reopenSettle) { [weak self] in
+      guard let self, !self.isTyingToolbar else { return }
+      self.isTyingToolbar = true
+      self.tieToolbarToSidebar()
+    }
+  }
+
   override func validate(_ command: UICommand) {
     super.validate(command)
     guard command.action == #selector(toggleSidebar(_:)) else { return }
@@ -155,11 +161,13 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
 
   // The sidebar leaves with the first run and comes back, as it was left, when that is over.
   func followToolbarState() {
+    // Until the page is ready the width is not followed, and a window opened narrow is never laid out again by itself.
+    followWidth()
     if MacShell.shared.toolbarState.isBare {
       if isSidebarVisible { split.hide(.primary) }
     } else if isSidebarDue {
       // Shown under a sheet on its way out, it is not tied to the toolbar, which then draws the title over it.
-      guard presentedViewController == nil else {
+      guard !isCovered else {
         DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in self?.followToolbarState() }
         return
       }
@@ -168,10 +176,16 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
     applyToolbarState()
   }
 
-  // Going Light or Dark under a sheet, AppKit lets the toolbar go of the sidebar and draws the title over the chats list.
+  private func mendToolbarLater() {
+    guard !isTyingToolbar, isCovered else { return }
+    isTyingToolbar = true
+    tieToolbarToSidebar()
+  }
+
+  // Going Light or Dark, or resized, under a sheet or a popover, AppKit lets the toolbar go of the sidebar and draws the title over the chats list.
   // Laying the sidebar out once the sheet has gone ties them again.
   private func tieToolbarToSidebar() {
-    guard presentedViewController == nil else {
+    guard !isCovered else {
       DispatchQueue.main.asyncAfter(deadline: .now() + MacMetrics.sheetRetry) { [weak self] in self?.tieToolbarToSidebar() }
       return
     }
@@ -187,12 +201,8 @@ final class MacMainController: UIViewController, UISplitViewControllerDelegate {
       // Left to itself the title bar would name the app where the page has no title.
       scene.titlebar?.titleVisibility = state.title.isEmpty ? .hidden : .visible
       guard !isToolbarFilling, let toolbar = scene.titlebar?.toolbar else { return }
-      let wanted = toolbarDefaultItemIdentifiers(toolbar)
-      if toolbar.items.map(\.itemIdentifier) != wanted {
-        while !toolbar.items.isEmpty { toolbar.removeItem(at: 0) }
-        for (index, identifier) in wanted.enumerated() { toolbar.insertItem(withItemIdentifier: identifier, at: index) }
-      }
-      for item in toolbar.items { dress(item) }
+      toolbar.showDefaultItems()
+      allButtons.forEach(dress)
     #endif
   }
 }
@@ -212,14 +222,17 @@ private final class MacPassthroughView: UIView {
 
 #if targetEnvironment(macCatalyst)
   extension MacMainController: NSToolbarDelegate {
-    private static let segments = NSToolbarItem.Identifier("quock.segments")
+    // Share and New Chat. From macOS 26 a group lies on one piece of glass and what stands beside it on its own.
+    private static let actions = NSToolbarItem.Identifier("quock.actions")
+
+    private var actionButtons: [MacMenuNode] { MacShell.shared.toolbarState.buttons.filter { $0.children == nil } }
+    private var menuButtons: [MacMenuNode] { MacShell.shared.toolbarState.buttons.filter { $0.children != nil } }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
       let state = MacShell.shared.toolbarState
       if state.isBare { return [] }
       return [.flexibleSpace, .toggleSidebar, .primarySidebarTrackingSeparatorItemIdentifier, .flexibleSpace]
-        + (state.segments == nil ? [] : [Self.segments])
-        + state.buttons.map { NSToolbarItem.Identifier($0.id ?? "") }
+        + (actionButtons.isEmpty ? [] : [Self.actions]) + menuButtons.map { NSToolbarItem.Identifier($0.id ?? "") }
     }
 
     func toolbarWillAddItem(_ notification: Notification) {
@@ -237,42 +250,50 @@ private final class MacPassthroughView: UIView {
       _ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier,
       willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
-      let item: NSToolbarItem
-      if identifier == Self.segments {
-        let titles = MacShell.shared.toolbarState.segments?.items ?? []
-        item = NSToolbarItemGroup(
-          itemIdentifier: identifier, titles: titles, selectionMode: .selectOne, labels: titles, target: self,
-          action: #selector(segmentChanged(_:)))
-      } else {
-        item = NSToolbarItem(itemIdentifier: identifier)
-        item.target = self
-        item.action = #selector(buttonPressed(_:))
-        item.isBordered = true
-        item.autovalidates = false
+      if identifier == Self.actions {
+        let group = NSToolbarItemGroup(itemIdentifier: identifier)
+        group.subitems = actionButtons.map { button in
+          let item = NSToolbarItem(itemIdentifier: NSToolbarItem.Identifier(button.id ?? ""))
+          item.target = self
+          item.action = #selector(buttonPressed(_:))
+          prepare(item)
+          return item
+        }
+        group.visibilityPriority = .high
+        return group
       }
-      dress(item)
+      let item = MacMenuToolbarItem(itemIdentifier: identifier)
+      item.showsIndicator = false
+      prepare(item)
       return item
     }
 
+    // Every button, the grouped ones too.
+    private var allButtons: [NSToolbarItem] {
+      let items = view.window?.windowScene?.titlebar?.toolbar?.items ?? []
+      return items.flatMap { ($0 as? NSToolbarItemGroup)?.subitems ?? [$0] }
+    }
+
+    func toolbarItem(_ id: String) -> NSToolbarItem? { allButtons.first { $0.itemIdentifier.rawValue == id } }
+
+    private func prepare(_ item: NSToolbarItem) {
+      item.isBordered = true
+      item.autovalidates = false
+      dress(item)
+    }
+
     private func dress(_ item: NSToolbarItem) {
-      let state = MacShell.shared.toolbarState
-      if let group = item as? NSToolbarItemGroup, let segments = state.segments {
-        group.setSelected(true, at: segments.selected)
-        return
-      }
-      guard let button = state.buttons.first(where: { $0.id == item.itemIdentifier.rawValue }) else { return }
-      item.label = button.title ?? ""
-      item.toolTip = button.subtitle ?? button.title
-      item.image = button.symbol.flatMap { UIImage(systemName: $0) }
-      item.isEnabled = button.isDisabled != true
+      guard let button = button(of: item.itemIdentifier) else { return }
+      item.dress(as: button)
+      (item as? MacMenuToolbarItem)?.show(button, style: traitCollection.userInterfaceStyle)
+    }
+
+    private func button(of identifier: NSToolbarItem.Identifier) -> MacMenuNode? {
+      MacShell.shared.toolbarState.buttons.first { $0.id == identifier.rawValue }
     }
 
     @objc private func buttonPressed(_ sender: NSToolbarItem) {
       MacShell.shared.send(sender.itemIdentifier.rawValue)
-    }
-
-    @objc private func segmentChanged(_ sender: NSToolbarItemGroup) {
-      MacShell.shared.onEvent?("onSegment", ["index": sender.selectedIndex])
     }
   }
 #endif

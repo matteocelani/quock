@@ -5,6 +5,7 @@
 import React from "react";
 import { View } from "react-native";
 import { MacButton } from "@/components/mac/MacButton";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { MacProgressBar } from "@/components/mac/MacProgress";
 import { MacDownloadButton } from "@/components/mac/models/MacDownloadButton";
 import { askStopDownload } from "@/components/mac/models/macModelAlerts";
@@ -15,6 +16,7 @@ import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { macDownloads, macModelsTable } from "@/lib/design/tokens/components/macModels";
 import { MacControl } from "@/lib/mac/MacControl";
+import { useMacWindowName } from "@/lib/mac/MacWindowName";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { PULL_STOP_ASK_BYTES } from "@/modules/models/constants";
 import { useCreateOllamaModel } from "@/modules/models/hooks/useCreateOllamaModel";
@@ -23,7 +25,6 @@ import { localModelLabel } from "@/modules/models/lib/macModelWords";
 import { describePull, type PullAction, type PullContext } from "@/modules/models/lib/pullStatus";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 import type { OllamaPull } from "@/modules/models/stores/ollamaPulls.store";
-import { macWindow } from "@/lib/design/tokens/components/mac";
 
 interface MacDownloadRowProps {
   pull: OllamaPull;
@@ -42,6 +43,7 @@ function MacDownloadRow({ pull, context, isLast, onOpenOllama }: MacDownloadRowP
   const { start, pause, cancel } = useCreateOllamaModel();
   const copyName = useCopyModelName();
   const editName = useMacModelsStore((s) => s.editDownloadName);
+  const window = useMacWindowName();
   const { model, tally } = pull;
   const label = localModelLabel(model);
   const { detail, action, isActionDisabled, isMoving } = describePull(pull, context, Date.now());
@@ -55,7 +57,7 @@ function MacDownloadRow({ pull, context, isLast, onOpenOllama }: MacDownloadRowP
     resume,
     tryAgain: resume,
     openOllama: onOpenOllama,
-    editName: () => editName(label, model),
+    editName: () => editName(label, model, window),
   };
   const commands: Record<PullCommand, () => void> = {
     pause: run.pause,
@@ -97,12 +99,7 @@ function MacDownloadRow({ pull, context, isLast, onOpenOllama }: MacDownloadRowP
           <MacDownloadButton control="stop" model={label} onPress={stop} />
         </HStack>
       </HStack>
-      {isLast ? null : (
-        <View
-          className="absolute bottom-0 bg-border"
-          style={{ left: macDownloads.padX, right: macDownloads.padX, height: macWindow.hairline }}
-        />
-      )}
+      {isLast ? null : <MacHairline edge="bottom" start={macDownloads.padX} end={macDownloads.padX} />}
     </MacControl>
   );
 }

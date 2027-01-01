@@ -52,7 +52,7 @@ export function BranchBanner({
             {"Branched from "}
             <Text weight="semibold" tone="default">{parentTitle}</Text>
           </Text>
-          <Icon icon={ChevronRight} size={IS_MAC_BUILD ? macThread.thinking.chevron : componentLayout.branchBanner.icon} stroke="heavy" tone="muted" />
+          <Icon icon={ChevronRight} size={IS_MAC_BUILD ? macThread.thinking.chevron : componentLayout.branchBanner.icon} stroke={IS_MAC_BUILD ? "max" : "heavy"} tone="muted" />
         </HStack>
       </Pressable>
     </View>

@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/Text";
 import { macModelsTable } from "@/lib/design/tokens/components/macModels";
 import type { CloudColumn, LocalColumn } from "@/modules/models/lib/macModelTable";
 
-const { column: width, gap, nameGap } = macModelsTable;
+const { column: width, gap, nameGap, eye } = macModelsTable;
 
 export type MacTableColumn = LocalColumn | CloudColumn;
 
@@ -29,13 +29,19 @@ export const MAC_COLUMNS: Readonly<Record<MacTableColumn, ColumnBox>> = {
   usage: { title: "Usage", style: { width: width.usage, paddingLeft: width.usagePad } },
 };
 
+// Without Images between them the eye stands by the name, and Good For would start right against it.
+function eyeRoom(columns: readonly MacTableColumn[]): ViewStyle {
+  return columns.includes("goodFor") && !columns.includes("images") ? { minWidth: width.nameMin + nameGap + eye } : {};
+}
+
 export interface MacTableCellProps {
   column: MacTableColumn;
+  columns: readonly MacTableColumn[];
   children?: React.ReactNode;
 }
 
 export const MacTableCell = React.forwardRef<React.ComponentRef<typeof HStack>, MacTableCellProps>(
-  function MacTableCell({ column, children }, ref): React.ReactElement {
+  function MacTableCell({ column, columns, children }, ref): React.ReactElement {
     const { style, justify } = MAC_COLUMNS[column];
     return (
       <HStack
@@ -43,7 +49,7 @@ export const MacTableCell = React.forwardRef<React.ComponentRef<typeof HStack>, 
         // Kept as a view of its own, so a popover can be hung from it.
         collapsable={false}
         {...(justify !== undefined ? { justify } : {})}
-        style={{ gap, ...style }}
+        style={{ gap, ...style, ...(column === "name" ? eyeRoom(columns) : {}) }}
       >
         {children}
       </HStack>

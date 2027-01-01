@@ -43,6 +43,8 @@ describe("materializeImageAttachment", () => {
   const FILES = {
     jpeg: [0xff, 0xd8, 0xff, 0xe0],
     png: [0x89, ...ascii("PNG")],
+    wholePng: [0x89, ...ascii("PNG\r\n\x1a\n"), 0, 0, 0, 13, ...ascii("IHDR"), 1, 2, 3, 0, 0, 0, 0, ...ascii("IEND"), 4, 5, 6, 7],
+    cutPng: [0x89, ...ascii("PNG\r\n\x1a\n"), 0, 0, 0, 13, ...ascii("IHDR"), 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     heic: [0, 0, 0, 24, ...ascii("ftypheic")],
     avif: [0, 0, 0, 24, ...ascii("ftypavif")],
     tiff: [...ascii("II*"), 0],
@@ -107,10 +109,21 @@ describe("materializeImageAttachment", () => {
     expect(manipulateAsync).toHaveBeenCalledWith(PICKED, [{ resize: { height: CAP } }], expect.anything());
   });
 
-  it("sends a JPEG this phone cannot draw as it is, and refuses a HEIC it cannot draw", async () => {
+  it("sends a JPEG this phone cannot draw as it is, and refuses a HEIC or a damaged PNG", async () => {
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     renderAsync.mockRejectedValue(new Error("no context"));
     await expect(materializeImageAttachment(pick("jpeg", "image/jpeg"))).resolves.toMatchObject({ uri: PICKED, mimeType: "image/jpeg" });
     await expect(materializeImageAttachment(pick("heic", "image/heic"))).rejects.toThrow("no context");
+    await expect(materializeImageAttachment(pick("png", "image/png"))).rejects.toThrow("no context");
+    await expect(materializeImageAttachment(pick("cutPng", "image/png"))).rejects.toThrow("no context");
+  });
+
+  it("sends a sound PNG it cannot redraw as it is, a gray one of 16 bits or one too large", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    renderAsync.mockRejectedValue(new Error("no context"));
+    const whole = { uri: PICKED, mimeType: "image/png", data: Uint8Array.from(FILES.wholePng) };
+    await expect(materializeImageAttachment(pick("wholePng", "image/png"))).resolves.toMatchObject(whole);
+    jest.mocked(manipulateAsync).mockRejectedValue(new Error("no context"));
+    await expect(materializeImageAttachment(pick("wholePng", "image/png", { originalWidth: 30_000, originalHeight: 9 }))).resolves.toMatchObject(whole);
   });
 });

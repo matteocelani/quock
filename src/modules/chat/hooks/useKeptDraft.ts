@@ -10,7 +10,7 @@ export interface KeptDraftArgs {
   text: string;
   setText: Dispatch<SetStateAction<string>>;
   attachments: readonly UiAttachment[];
-  onAttach: (file: UiAttachment) => boolean;
+  onAttach: (file: UiAttachment, isReturning?: boolean) => boolean;
   onClearAttachments: () => void;
   // The field holds a sent message then, not the draft.
   isEditing: boolean;
@@ -46,7 +46,7 @@ export function useKeptDraft({ draftKey, text, setText, attachments, onAttach, o
       onClearAttachments();
       setText(kept);
     }
-    files.forEach(onAttach);
+    files.forEach((file) => onAttach(file, true));
   }, [draftKey, onAttach, onClearAttachments, setText]);
   // The first pass only learns what it starts from, or the field of a chat just opened would overwrite its draft.
   const seenRef = useRef<{ text: string; attachments: readonly UiAttachment[] } | null>(null);

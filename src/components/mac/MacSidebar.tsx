@@ -1,25 +1,25 @@
-// The window's sidebar: search, Models, the chats, and a line about Ollama only when it needs attention. The system draws
-// the panel under it, so nothing here has a background.
+// The window's sidebar: search, the chats, and a line about Ollama only when it needs attention. The system draws the panel
+// under it, so nothing here has a background.
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import clsx from "clsx";
-import Cpu from "lucide-react-native/icons/cpu";
 import Search from "lucide-react-native/icons/search";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { useDownloadMark } from "@/components/mac/models/useDownloadMark";
 import { MacField } from "@/components/mac/MacField";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
 import { MacSidebarChatRow, type ChatRowCommand } from "@/components/mac/MacSidebarChatRow";
 import { MacSidebarEmpty } from "@/components/mac/MacSidebarEmpty";
-import { MacRenameRow, MacSidebarRow } from "@/components/mac/MacSidebarRow";
+import { MacRenameRow } from "@/components/mac/MacSidebarRow";
 import { historyItems, resultItems, rowAfterDelete, stepItem, type SidebarItem } from "@/components/mac/sidebarItems";
+import { moveTab, nextTabStop } from "@/components/mac/tabOrder";
 import { useSidebarRename } from "@/components/mac/useSidebarRename";
 import { useRestingRow } from "@/components/mac/useRestingRow";
+import { useSidebarSearchFocus } from "@/components/mac/useSidebarSearchFocus";
+import { useTabStop } from "@/components/mac/useTabStop";
 import { Text } from "@/components/ui/Text";
-import type { TextFieldHandle } from "@/components/ui/TextField";
+import { DOUBLE_CLICK_MS } from "@/lib/constants/magic-numbers";
 import { macSidebar, macWindow } from "@/lib/design/tokens/components/mac";
-import { useShellStore } from "@/lib/stores/shell.store";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { MacControl } from "@/lib/mac/MacControl";
 import { MacKeys, type MacKey, type MacKeysHandle } from "@/lib/mac/MacKeys";
@@ -34,8 +34,8 @@ import type { SearchHitTarget } from "@/modules/chat/types";
 import { useDevice } from "@/lib/device/DeviceProvider";
 
 const KEEP_NOTHING_IN_PLACE = { disabled: true } as const;
-const LIST_KEYS: readonly MacKey[] = ["up", "down", "return", "delete", "right", "escape"];
-const SEARCH_KEYS: readonly MacKey[] = ["down", "escape"];
+const LIST_KEYS: readonly MacKey[] = ["up", "down", "return", "delete", "right", "escape", "tab", "shiftTab"];
+const SEARCH_KEYS: readonly MacKey[] = ["down", "escape", "tab", "shiftTab"];
 const EMPTY_MENU: readonly MacMenuItem[] = [{ id: "newChat", title: "New Chat" }];
 const SEARCH = macSidebar.search;
 // MacKeys and MacControl are native views, which take no classes.
@@ -43,10 +43,8 @@ const FILL = { flex: 1 } as const;
 
 export interface MacSidebarProps {
   currentChatId: ChatId | null;
-  isModelsOpen: boolean;
   // `isQuiet` opens the chat and leaves the keyboard in the list.
   onOpenChat: (chatId: ChatId, options: { hit?: SearchHitTarget; isQuiet?: boolean }) => void;
-  onOpenModels: () => void;
   onNewChat: () => void;
   // `openNext` opens the row that takes the place of the open chat's; without it the window picks one.
   onDeleteChat: (chatId: ChatId, openNext?: () => void) => void;
@@ -59,9 +57,7 @@ function isBlank(chat: ChatSummary): boolean {
 // design: 10-window.mac.html#Mac · Home · empty
 export function MacSidebar({
   currentChatId,
-  isModelsOpen,
   onOpenChat,
-  onOpenModels,
   onNewChat,
   onDeleteChat,
 }: MacSidebarProps): React.ReactElement {
@@ -71,7 +67,6 @@ export function MacSidebar({
   const [query, setQuery] = useState<string>("");
   const term = query.trim();
   const { data: messageHits } = useListMessageHits(term);
-  const downloadMark = useDownloadMark();
   const items = useMemo<SidebarItem[]>(() => {
     const chats = (allChats ?? []).filter((chat) => !isBlank(chat));
     if (term.length === 0) return historyItems(groupChats(chats));
@@ -82,7 +77,7 @@ export function MacSidebar({
   const setSidebarFocus = useMacWindowStore((s) => s.setSidebarFocus);
   const listRef = useRef<MacKeysHandle>(null);
   const flashRef = useRef<FlashListRef<SidebarItem>>(null);
-  const searchRef = useRef<TextFieldHandle>(null);
+  const searchRef = useSidebarSearchFocus();
   const [isListFocused, setListFocused] = useState<boolean>(false);
   // The row the keyboard rests on; the open chat's own while nobody moves.
   const [cursor, setCursor] = useState<string | null>(null);
@@ -101,10 +96,7 @@ export function MacSidebar({
     isSearching: query.length > 0,
     onClearSearch: clearSearch,
   });
-  const searchSignal = useShellStore((s) => s.chatSearchFocusSignal);
-  useEffect(() => {
-    if (searchSignal > 0) searchRef.current?.focus();
-  }, [searchSignal]);
+  useTabStop("chatList", useCallback((): void => listRef.current?.focus(), []), items.length > 0);
   const openItem = useCallback(
     (chat: ChatSummary, hit: SearchHit | null, isQuiet: boolean): void => {
       const messageId = hit?.messageId ?? null;
@@ -112,15 +104,21 @@ export function MacSidebar({
     },
     [onOpenChat, term],
   );
+  const lastPress = useRef<{ id: ChatId; at: number } | null>(null);
   const handlePress = useCallback(
     (chat: ChatSummary, hit: SearchHit | null): void => {
+      const at = Date.now();
+      const isDouble = lastPress.current?.id === chat.id && at - lastPress.current.at < DOUBLE_CLICK_MS;
+      lastPress.current = { id: chat.id, at };
+      // The end of a double click is not the second click that renames: what is typed next belongs to the composer.
+      if (isDouble) return;
       resting.stop();
       setCursor(null);
       // A second click on the open chat's title renames it, as in the Finder.
-      if (hit === null && chat.id === currentChatId && !isModelsOpen) setRenaming(chat.id);
+      if (hit === null && chat.id === currentChatId) setRenaming(chat.id);
       else openItem(chat, hit, false);
     },
-    [currentChatId, isModelsOpen, openItem, resting, setRenaming],
+    [currentChatId, openItem, resting, setRenaming],
   );
   const handleCommand = useCallback(
     (chat: ChatSummary, command: ChatRowCommand): void => {
@@ -131,8 +129,8 @@ export function MacSidebar({
     },
     [actions, onDeleteChat, setRenaming],
   );
-  const currentKey = currentChatId === null || isModelsOpen ? null : `chat-${currentChatId}`;
-  const selectedKey = cursor ?? items.find((item) => item.kind === "chat" && item.chat.id === currentChatId && !isModelsOpen)?.key ?? currentKey;
+  const currentKey = currentChatId === null ? null : `chat-${currentChatId}`;
+  const selectedKey = cursor ?? items.find((item) => item.kind === "chat" && item.chat.id === currentChatId)?.key ?? currentKey;
   const moveTo = (item: SidebarItem | null): void => {
     if (item === null || item.kind !== "chat") return;
     setCursor(item.key);
@@ -140,6 +138,14 @@ export function MacSidebar({
     resting.wait(item, () => openItem(item.chat, item.hit, true));
   };
   const handleListKey = (key: MacKey): void => {
+    if (key === "tab" || key === "shiftTab") {
+      const isBack = key === "shiftTab";
+      const rested = resting.stop();
+      // Opened quietly, the new chat's composer would leave the keyboard to the list, which has just given it up.
+      if (rested !== null) openItem(rested.chat, rested.hit, nextTabStop("chatList", isBack) !== "composer");
+      moveTab("chatList", isBack);
+      return;
+    }
     if (key === "up" || key === "down") {
       moveTo(stepItem(items, selectedKey, key === "down" ? 1 : -1));
       return;
@@ -161,7 +167,7 @@ export function MacSidebar({
     else if (key === "delete") {
       resting.stop();
       const next = rowAfterDelete(items, selected.key);
-      if (next === null || selected.chat.id !== currentChatId || isModelsOpen) {
+      if (next === null || selected.chat.id !== currentChatId) {
         onDeleteChat(selected.chat.id);
         moveTo(next);
         return;
@@ -180,7 +186,8 @@ export function MacSidebar({
     if (key === "down") {
       listRef.current?.focus();
       moveTo(stepItem(items, null, 1));
-    } else if (query.length > 0) setQuery("");
+    } else if (key === "tab" || key === "shiftTab") moveTab("chatSearch", key === "shiftTab");
+    else if (query.length > 0) setQuery("");
     else focusComposer();
   };
   const noteListFocus = (isFocused: boolean): void => {
@@ -224,14 +231,6 @@ export function MacSidebar({
           testID="sidebar-search"
         />
       </MacKeys>
-      <MacSidebarRow
-        title="Models"
-        icon={Cpu}
-        isSelected={isModelsOpen}
-        onPress={onOpenModels}
-        {...downloadMark}
-        testID="sidebar-models"
-      />
       <MacKeys
         ref={listRef}
         keys={renameKey === null ? LIST_KEYS : []}

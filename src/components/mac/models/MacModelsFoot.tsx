@@ -1,9 +1,9 @@
 import React from "react";
 import { View } from "react-native";
+import { MacHairline } from "@/components/mac/MacHairline";
 import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
 import { macModelsFoot } from "@/lib/design/tokens/components/macModels";
-import { macWindow } from "@/lib/design/tokens/components/mac";
 
 export interface MacModelsFootProps {
   leading: string;
@@ -14,7 +14,7 @@ export interface MacModelsFootProps {
 export function MacModelsFoot({ leading, trailing = "" }: MacModelsFootProps): React.ReactElement {
   return (
     <View>
-      <View className="bg-border" style={{ height: macWindow.hairline }} />
+      <MacHairline />
       <HStack justify="between" style={{ height: macModelsFoot.height, paddingHorizontal: macModelsFoot.padX }}>
         <Text variant="subhead" tone="muted">
           {leading}

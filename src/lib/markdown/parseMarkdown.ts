@@ -9,7 +9,9 @@ import {
   textBetween,
   type DisplayDelimiter,
 } from "@/lib/markdown/displayMath";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
+import { breakLines, closesFence, isTableDelimiter, isThematicBreak, linesOf, openFence, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -30,25 +32,10 @@ export type BlockNode =
   | { type: "rule" }
   | { type: "table"; headers: InlineNode[][]; rows: InlineNode[][][] };
 const INDENTED_LIST_ITEM = /^\s+(?:[-*]|\d+\.) /;
-// A GFM table delimiter row is all dashes/colons/pipes, e.g. `|---|:--:|`. Requiring it on the line after the header is what stops a lone `|` paragraph from misfiring as a table.
-function isTableDelimiter(line: string): boolean {
-  return line.includes("-") && /^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
-}
-// Splits a `|`-delimited row into trimmed cells, dropping the optional outer pipes.
-function splitTableRow(line: string): string[] {
-  let s = line.trim();
-  if (s.startsWith("|")) s = s.slice(1);
-  if (s.endsWith("|")) s = s.slice(0, -1);
-  return s.split("|").map((cell) => cell.trim());
-}
-// Thematic break: 3+ of the same -, * or _ (spaces allowed between), nothing else on the line.
-function isThematicBreak(line: string): boolean {
-  return /^ {0,3}([-*_])( *\1){2,} *$/.test(line);
-}
 // True when a line opens a non-paragraph block, so the paragraph scanner stops before it instead of swallowing it.
 function isBlockStart(line: string, next: string | undefined): boolean {
   return (
-    line.startsWith("```") ||
+    openFence(line) !== null ||
     openDisplayDelimiter(line) !== null ||
     /^(#{1,6})\s+/.test(line) ||
     /^\s*[-*] +/.test(line) ||
@@ -89,20 +76,32 @@ function paragraphLineEnd(lines: string[], start: number): number {
   return end;
 }
 
+// What may not hold a line break of its own: code, a link's words, an equation.
+function flat(text: string): string {
+  return text.replaceAll("\n", " ");
+}
+
+// A model breaks a line where it wants one (a poem, an address), so the Mac keeps the break; elsewhere it is a space.
+function joinLines(lines: readonly string[]): string {
+  if (!IS_MAC_BUILD) return lines.join(" ");
+  return lines.map((line, index) => (index < lines.length - 1 ? line.replace(/\\$/, "") : line).trim()).join("\n");
+}
+
 /** Public entry point — accepts a markdown string and returns block nodes. */
 export function parseMarkdown(source: string): BlockNode[] {
-  const lines = source.split("\n");
+  const lines = linesOf(source);
   const blocks: BlockNode[] = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
     // Fenced code block — claims all lines until the closing fence.
-    if (line.startsWith("```")) {
-      const lang = line.slice(3).trim();
+    const fence = openFence(line);
+    if (fence !== null) {
+      const lang = line.slice(fence.indent + fence.mark.length).trim();
       const codeLines: string[] = [];
       i += 1;
-      while (i < lines.length && !lines[i].startsWith("```")) {
-        codeLines.push(lines[i]);
+      while (i < lines.length && !closesFence(lines[i], fence)) {
+        codeLines.push(outdent(lines[i], fence.indent));
         i += 1;
       }
       // Robust to streaming partials: emit even if EOF arrives before the fence.
@@ -122,8 +121,8 @@ export function parseMarkdown(source: string): BlockNode[] {
       i = display.next;
       continue;
     }
-    // Heading — levels 1-6 (CommonMark). 7+ hashes isn't a heading, so it falls through to a paragraph.
-    const headingMatch = /^(#{1,6})\s+(.*)$/.exec(line);
+    // Heading — levels 1-6 (CommonMark). 7+ hashes isn't a heading, so it falls through to a paragraph. Not a dot: it stops at a \r or a U+2028.
+    const headingMatch = /^(#{1,6})\s+([^\n]*?)\r?$/.exec(line);
     if (headingMatch !== null) {
       const level = headingMatch[1].length as 1 | 2 | 3 | 4 | 5 | 6;
       blocks.push({
@@ -163,10 +162,10 @@ export function parseMarkdown(source: string): BlockNode[] {
     // Ordered list (1. 2. ...). `start` keeps the first number, so a list that goes on after an indented one counts right.
     const orderedMatch = /^(\s*)(\d+)\.\s+/.exec(line);
     if (orderedMatch !== null) {
-      const [, indent, start] = orderedMatch;
+      const [, listIndent, start] = orderedMatch;
       const items: InlineNode[][] = [];
-      while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === indent) {
-        items.push(parseInline(lines[i].replace(/^\s*\d+\.\s+/, "")));
+      while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === listIndent) {
+        items.push(parseInline(breakLines(lines[i].replace(/^\s*\d+\.\s+/, ""))));
         i += 1;
       }
       blocks.push({ type: "orderedList", start: parseInt(start, 10), items });
@@ -176,7 +175,7 @@ export function parseMarkdown(source: string): BlockNode[] {
     if (/^\s*[-*] +/.test(line)) {
       const items: InlineNode[][] = [];
       while (i < lines.length && /^\s*[-*] +/.test(lines[i])) {
-        items.push(parseInline(lines[i].replace(/^\s*[-*] +/, "")));
+        items.push(parseInline(breakLines(lines[i].replace(/^\s*[-*] +/, ""))));
         i += 1;
       }
       blocks.push({ type: "list", items });
@@ -200,30 +199,28 @@ export function parseMarkdown(source: string): BlockNode[] {
       i += 1;
       continue;
     }
-    // Otherwise: paragraph. Greedily consume non-blank, non-special lines.
+    // Otherwise: paragraph. Greedily consume non-blank, non-special lines, the first one always: a line no block took must not hold the parser.
     const paraStart = i;
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
-      !isBlockStart(lines[i], lines[i + 1])
+      (i === paraStart || !isBlockStart(lines[i], lines[i + 1]))
     ) {
       i = paragraphLineEnd(lines, i);
     }
     // Strip 2+ backtick runs (LLM noise that would render as empty chips) and collapse whitespace before inline parse.
-    const sanitised = lines
-      .slice(paraStart, i)
-      .join(" ")
+    const sanitised = joinLines(lines.slice(paraStart, i))
       .replace(/`{2,}/g, "")
-      .replace(/\s{2,}/g, " ");
-    for (const part of splitDisplayMath(sanitised)) {
+      .replace(/[^\S\n]{2,}/g, " ");
+    for (const part of splitDisplayMath(breakLines(sanitised))) {
       if (part.isMath) {
-        blocks.push({ type: "math", value: part.value });
+        blocks.push({ type: "math", value: flat(part.value) });
         continue;
       }
       if (part.value.trim().length === 0) continue;
       blocks.push({
         type: "paragraph",
-        children: parseInline(part.value),
+        children: parseInline(part.value.replace(/^\n+|\n+$/g, "")),
       });
     }
   }
@@ -299,7 +296,7 @@ export function parseInline(input: string): InlineNode[] {
     if (ch === "`") {
       const close = input.indexOf("`", i + 1);
       if (close !== -1) {
-        const trimmed = input.slice(i + 1, close).trim();
+        const trimmed = flat(input.slice(i + 1, close)).trim();
         if (trimmed.length === 0) {
           i = close + 1;
           continue;
@@ -324,7 +321,7 @@ export function parseInline(input: string): InlineNode[] {
       if (next === "(") {
         const close = input.indexOf("\\)", i + 2);
         if (close !== -1) {
-          const value = input.slice(i + 2, close);
+          const value = flat(input.slice(i + 2, close));
           if (value.trim().length > 0) {
             flushText(i);
             out.push({ type: "math", value });
@@ -343,7 +340,7 @@ export function parseInline(input: string): InlineNode[] {
         ? input.indexOf("$$", open)
         : indexOfUnescapedDollar(input, open);
       if (close !== -1) {
-        const value = input.slice(open, close);
+        const value = flat(input.slice(open, close));
         const closer = isDouble ? 2 : 1;
         if (
           isDouble
@@ -364,7 +361,7 @@ export function parseInline(input: string): InlineNode[] {
       if (closeBracket !== -1 && input[closeBracket + 1] === "(") {
         const closeParen = input.indexOf(")", closeBracket + 2);
         if (closeParen !== -1) {
-          const label = input.slice(i + 1, closeBracket);
+          const label = flat(input.slice(i + 1, closeBracket));
           const href = input.slice(closeBracket + 2, closeParen).trim();
           if (label.length > 0 && href.length > 0) {
             flushText(i);

@@ -29,7 +29,7 @@ export function useListInstalledOnDeviceModels(): UseQueryResult<
   OnDeviceModelInfo[],
   Error
 > {
-  // On the Mac Ollama holds the models, and the Models view shares this entry.
+  // On the Mac Ollama holds the models, and the Models window shares this entry.
   const isOnMac = isMac();
   const isOllamaRunning = useOllamaStore((s) => s.phase === "running");
   return useQuery<OnDeviceModelInfo[], Error>({

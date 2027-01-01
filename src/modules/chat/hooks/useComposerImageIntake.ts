@@ -78,7 +78,7 @@ export function useComposerImageIntake({ onAttach, currentCount }: UseComposerIm
       offHover();
     };
   }, [accept]);
-  // The region outlives the composer, and a file dropped on the Models page would be copied for nobody.
+  // The region outlives the composer, and a file dropped where no chat is up would be copied for nobody.
   useEffect(
     () => (): void => {
       if (IS_MAC_BUILD) setDropRegion(NOWHERE);

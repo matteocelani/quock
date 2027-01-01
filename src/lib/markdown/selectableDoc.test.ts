@@ -22,6 +22,13 @@ describe("segmentBlocks", () => {
     ]);
   });
 
+  it("keeps an equation with a line break in the block of its paragraph on a phone", () => {
+    const [segment] = segmentBlocks(parseMarkdown("So $x \\\\ y$ holds."));
+    if (segment.kind !== "text") throw new Error("expected text");
+    expect(segment.blocks).toHaveLength(1);
+    expect(segment.blocks[0]).not.toHaveProperty("spacingAfter");
+  });
+
   it("keeps code, tables and rules as their own blocks between segments", () => {
     const segments = segmentBlocks(
       parseMarkdown("Before.\n\n```js\nx\n```\n\nAfter."),

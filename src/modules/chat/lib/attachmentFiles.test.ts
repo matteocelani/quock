@@ -3,9 +3,10 @@ import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
 import * as idiom from "@/lib/device/idiom";
-import type { ChatId } from "@/lib/types/ids";
+import { asChatId, type ChatId } from "@/lib/types/ids";
 import { deleteWithFiles, discardPicked, discardUnsent, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { disk, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
+import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
@@ -143,6 +144,18 @@ describe("the files behind attachments", () => {
       await remove(id);
       releaseFiles("att-1");
       expect([...disk.keys()]).toEqual([held, returned]);
+    });
+
+    it("keeps a file on its way to a branch, whose edit has not stored it yet", async () => {
+      const uri = file("DocumentPicker/notes.txt");
+      useBranchResumeStore.getState().set({
+        chatId: asChatId("branch"), content: "reworded", attachments: [{ id: "att-3", filename: "notes.txt", uri, sizeBytes: 3, status: "ready" }],
+      });
+      await discardUnsent(attachments, [uri]);
+      expect(disk.has(uri)).toBe(true);
+      useBranchResumeStore.getState().take(asChatId("branch"));
+      await discardUnsent(attachments, [uri]);
+      expect(disk.has(uri)).toBe(false);
     });
 
     it("never touches a file outside the attachment folders", async () => {

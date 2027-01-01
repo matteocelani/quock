@@ -43,3 +43,18 @@ export interface FailedSendRestore {
   text: string;
   attachments: readonly UiAttachment[];
 }
+
+// What was added to a message while it was being edited.
+export interface EditFiles {
+  attachments: readonly UiAttachment[];
+  // They are the message's own now: a second try must not give them to it again.
+  onStored: () => void;
+}
+
+// The same files while they are still the composer's.
+export interface AddedFiles {
+  // Out of the tray, for a send. Empty for those removed or sent since.
+  take: () => readonly UiAttachment[];
+  // Into the draft, when that send failed before the message had them.
+  giveBack: (files: readonly UiAttachment[]) => void;
+}

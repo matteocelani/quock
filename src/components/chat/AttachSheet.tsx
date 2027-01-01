@@ -11,7 +11,7 @@ import ImageIcon from "lucide-react-native/icons/image";
 import Info from "lucide-react-native/icons/info";
 import type { UiAttachment } from "@/modules/chat/types";
 import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDraft";
-import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
+import { discardPicked, keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { useAttachFiles } from "@/modules/chat/hooks/useAttachFiles";
 import { useToast } from "@/lib/hooks/useToast";
 import { attachLimitToast } from "@/lib/hooks/toastCatalog";
@@ -77,7 +77,7 @@ export function AttachPanel({
       const asset = result.assets[0];
       if (!asset) return;
       // The tile paints at once as `preparing`; the downscale and byte read run behind its ring and can be cancelled.
-      onAttach(
+      const isAttached = onAttach(
         buildAttachment(
           {
             filename: asset.fileName ?? deriveFilename(asset.uri, "camera.jpg"),
@@ -89,6 +89,9 @@ export function AttachPanel({
           asset.fileSize ?? 0,
         ),
       );
+      if (isAttached) return;
+      discardPicked(asset.uri);
+      toast(attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT));
     } catch (err) {
       console.warn("AttachSheet: camera failed", err);
       toast(cameraFailedToast((): void => void keepFilesWhile(handleCameraRef.current())));
@@ -121,8 +124,9 @@ export function AttachPanel({
       });
       if (result.canceled) return;
       // One tile per picked photo, each preparing behind its own ring; sizeBytes is the picker's estimate until it lands.
+      let hasRefused = false;
       for (const asset of result.assets) {
-        onAttach(
+        const isAttached = onAttach(
           buildAttachment(
             {
               filename: asset.fileName ?? deriveFilename(asset.uri, "photo.jpg"),
@@ -136,7 +140,11 @@ export function AttachPanel({
             asset.fileSize ?? 0,
           ),
         );
+        if (isAttached) continue;
+        hasRefused = true;
+        discardPicked(asset.uri);
       }
+      if (hasRefused) toast(attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT));
     } catch (err) {
       console.warn("AttachSheet: photo library failed", err);
       toast(photosFailedToast((): void => void handlePhotoRef.current()));
