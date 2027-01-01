@@ -29,7 +29,7 @@ export const macModelsTable = {
   column: {
     nameMin: 196,
     // All the room but the name's own: the layout engine adds a minimum to a share, so a 1 to 2 split would starve it.
-    goodForShare: 100,
+    goodForShare: 1000,
     parameters: 92,
     quantization: 112,
     size: 84,
@@ -40,9 +40,9 @@ export const macModelsTable = {
     usagePad: 28,
     action: 30,
   },
-  // Under these widths of the view a column leaves, the least needed first.
-  firstColumnFrom: 700,
-  secondColumnFrom: 580,
+  // Under these widths of the view a column leaves, the least needed first: what is left no longer fits with the row's button.
+  firstColumnFrom: 702,
+  secondColumnFrom: 610,
 } as const;
 
 export const macDownloads = {
@@ -81,6 +81,8 @@ export const macModelDetails = {
   headBottom: space[6],
   labelWidth: 104,
   labelGap: space[10],
+  // From the name's own line, so the tip meets the row's edge and not the name.
+  under: 13,
 } as const;
 
 export const macDownloadSheet = {

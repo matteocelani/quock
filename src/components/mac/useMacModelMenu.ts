@@ -20,7 +20,7 @@ import type { CloudModel } from "@/modules/models/api/models";
 import { useAppleIntelligence } from "@/modules/models/hooks/useAppleIntelligence";
 import { findAvailableModel, useAvailableModels } from "@/modules/models/hooks/useAvailableModels";
 import { useListLoadedModels, useListOllamaModels } from "@/modules/models/hooks/useOllamaModels";
-import { modelPopularRank } from "@/modules/models/lib/catalog";
+import { comparePopular } from "@/modules/models/lib/macModelTable";
 import { downloadsLabel } from "@/modules/models/lib/macModelWords";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 import { useOllamaPullsStore } from "@/modules/models/stores/ollamaPulls.store";
@@ -39,11 +39,6 @@ export interface MacModelMenuResult {
   onItemPress: (id: string) => void;
 }
 
-function byPopularity(a: CloudModel, b: CloudModel): number {
-  const last = Number.MAX_SAFE_INTEGER;
-  return (modelPopularRank(a.name) ?? last) - (modelPopularRank(b.name) ?? last);
-}
-
 export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMacModelMenuArgs): MacModelMenuResult {
   const { data: models, isError } = useAvailableModels();
   const { data: installed } = useListOllamaModels();
@@ -55,7 +50,7 @@ export function useMacModelMenu({ selectedName, onSelect, isManageShown }: UseMa
   const downloadLine = useOllamaPullsStore((s) => (isManageShown ? downloadsLabel([...s.pulls.values()]) : null));
   const items = useMemo(() => {
     const listed = (models ?? []).filter((model) => model.isOnDevice !== true);
-    const cloud = [...listed].sort(byPopularity);
+    const cloud = [...listed].sort((a, b) => comparePopular(a.name, b.name));
     const inMemory = new Set((loaded ?? []).map((model) => model.model));
     return macModelMenu({
       selectedName,

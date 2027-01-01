@@ -110,7 +110,7 @@ export function MacLocalRow({
     >
       {(ink): React.ReactNode =>
         columns.map((column) => (
-          <MacTableCell key={column} column={column} {...(column === "name" ? { ref: cellRef } : {})}>
+          <MacTableCell key={column} column={column} columns={columns} {...(column === "name" ? { ref: cellRef } : {})}>
             {cell(column, ink)}
           </MacTableCell>
         ))

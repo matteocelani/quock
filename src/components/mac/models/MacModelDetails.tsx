@@ -26,7 +26,7 @@ export interface MacModelDetailsProps {
 // design: 30-model.mac.html#Mac · Models · details
 export function MacModelDetails({ model, anchor, onClose }: MacModelDetailsProps): React.ReactElement {
   const { data: details } = useGetOllamaModel(anchor === null ? undefined : model?.model);
-  const { width, maxHeight, padX, padTop, padBottom, gap, headGap, headBottom, labelWidth, labelGap } = macModelDetails;
+  const { width, maxHeight, padX, padTop, padBottom, gap, headGap, headBottom, labelWidth, labelGap, under } = macModelDetails;
   return (
     <MacPopover
       anchor={anchor}
@@ -35,6 +35,7 @@ export function MacModelDetails({ model, anchor, onClose }: MacModelDetailsProps
       onKey={onClose}
       width={width}
       maxHeight={maxHeight}
+      gap={under}
       testID="mac-model-details"
     >
       {model === null ? null : (

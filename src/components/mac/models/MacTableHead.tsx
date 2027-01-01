@@ -32,7 +32,7 @@ export function MacTableHead<C extends MacTableColumn>({
           const isSorted = sort.column === column;
           const order = isSorted ? `, sorted, ${sort.isDescending ? "descending" : "ascending"}` : "";
           return (
-            <MacTableCell key={column} column={column}>
+            <MacTableCell key={column} column={column} columns={columns}>
               <MacPressable
                 className="flex-1"
                 onPress={(): void => onSort(column)}

@@ -139,7 +139,7 @@ export function MacCloudModels({ models, width, onUseInNewChat }: MacCloudModels
             >
               {(ink): React.ReactNode =>
                 columns.map((column) => (
-                  <MacTableCell key={column} column={column}>
+                  <MacTableCell key={column} column={column} columns={columns}>
                     <MacCloudCell
                       column={column}
                       entry={entry}

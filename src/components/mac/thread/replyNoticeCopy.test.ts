@@ -14,6 +14,15 @@ const LOCAL: MacReplyNoticeContext = {
 const CLOUD: MacReplyNoticeContext = { ...LOCAL, model: "glm-5.3-flash:cloud", isLocal: false };
 
 describe("macReplyNotice", () => {
+  it("ends every title with a full stop", () => {
+    const codes: MessageErrorCode[] = [
+      ...(["network", "signedOut", "noConsent", "accountChanged", "subscription", "rateLimited", "tooLong", "declined"] as const),
+      ...(["ollamaStopped", "ollamaBusy", "ollamaRefused", "cloudOff", "runnerStopped", "lowMemory", "modelMissing"] as const),
+      ...(["modelOutdated", "unknown"] as const),
+    ];
+    expect(codes.map((code) => macReplyNotice(code, LOCAL).title).filter((title) => !title.endsWith("."))).toEqual([]);
+  });
+
   it("quotes the memory figures only when Ollama gave both", () => {
     expect(macReplyNotice("lowMemory", { ...LOCAL, detail: { neededBytes: 20.1 * GB, availableBytes: 12 * GB } })).toMatchObject({
       title: "Not enough memory for gemma4:27b.",
