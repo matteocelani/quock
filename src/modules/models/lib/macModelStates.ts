@@ -128,7 +128,7 @@ function whileHeld(hold: CloudHold, { ollama, modelCount }: CloudListFacts): Lis
     case "noConsent":
       return blank({
         title: "Cloud replies come from Ollama Cloud",
-        text: "Your text, attachments and web searches are sent there to make each reply.",
+        text: "Your text, attachments and web searches\nare sent there to make each reply.",
         button: { label: "Review and Turn On…", action: "reviewConsent" },
       });
     case "cloudOff":
