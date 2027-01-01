@@ -60,6 +60,9 @@ public class MacShellModule: Module {
 
     Function("isFront") { MacShell.shared.isFront }
 
+    // System Settings › Keyboard › Keyboard navigation, as AppKit reads it; the setting is off while it has no value.
+    Function("isKeyboardNavigationOn") { UserDefaults.standard.integer(forKey: "AppleKeyboardUIMode") & 2 != 0 }
+
     // JS has registered the side windows' surfaces.
     Function("surfacesAreNamed") { DispatchQueue.main.async { MacShell.shared.surfacesAreNamed() } }
 

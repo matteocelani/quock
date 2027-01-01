@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { MacSidebar, type MacSidebarProps } from "@/components/mac/MacSidebar";
+import { placeTabStop } from "@/components/mac/tabOrder";
 import type { ChatSummary } from "@/lib/db/types";
 import { macWindow } from "@/lib/design/tokens/components/mac";
 import type { MacKey } from "@/lib/mac/MacKeys";
@@ -128,5 +129,17 @@ describe("the Mac's sidebar", () => {
     act(() => void jest.advanceTimersByTime(macWindow.selectRestMs * 2));
     expect(onOpenChat).toHaveBeenCalledTimes(1);
     expect(onOpenChat.mock.calls[0]).toEqual(["Rome", { isQuiet: true }]);
+  });
+
+  it("moves the keyboard from the list to the message with Tab, and opens the row it rested on first", () => {
+    const composer = jest.fn();
+    const removeComposer = placeTabStop("composer", composer);
+    show("Rome");
+    act(() => mockList.onFocusChange?.(true));
+    act(() => mockList.onKey("down"));
+    act(() => mockList.onKey("tab"));
+    expect(onOpenChat).toHaveBeenCalledWith("Oslo", { isQuiet: true });
+    expect(composer).toHaveBeenCalledTimes(1);
+    removeComposer();
   });
 });

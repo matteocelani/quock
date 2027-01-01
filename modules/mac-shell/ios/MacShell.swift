@@ -61,6 +61,7 @@ public final class MacShell: NSObject {
     for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification] {
       center.addObserver(self, selector: #selector(noteStyle(_:)), name: name, object: nil)
     }
+    center.addObserver(self, selector: #selector(sayStyle(_:)), name: UIScene.willEnterForegroundNotification, object: nil)
     // UIKit keeps a key window for each scene and says nothing on a change between two, so AppKit's word is taken.
     let cameToFront = Notification.Name("NSWindowDidBecomeKeyNotification")
     center.addObserver(self, selector: #selector(windowCame(_:)), name: cameToFront, object: nil)
@@ -75,6 +76,15 @@ public final class MacShell: NSObject {
   @objc private func noteStyle(_ note: Notification) {
     guard let window = (note.object as? UIWindowScene)?.windows.first else { return }
     lastStyle = window.overrideUserInterfaceStyle
+  }
+
+  // A locked screen puts the app in the background, where React Native drops a change of Light and Dark that UIKit still
+  // draws: the system's own at sunset would leave JS in the old one. Said again, it is ignored if JS has it already.
+  @objc private func sayStyle(_ note: Notification) {
+    guard let window = (note.object as? UIWindowScene)?.windows.first else { return }
+    NotificationCenter.default.post(
+      name: Notification.Name("RCTUserInterfaceStyleDidChangeNotification"), object: window,
+      userInfo: ["traitCollection": window.traitCollection])
   }
 
   // Quock's own Light or Dark. React Native gives it only to the windows there are when it is chosen, so a new one takes
