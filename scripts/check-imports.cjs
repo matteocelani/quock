@@ -16,6 +16,8 @@ const FIX = {
   dev: "shipped code never imports src/components/dev/: mount the preview harness from a development-only entry.",
   "view-db":
     "views read and write through a hook or repository in src/modules/<feature>/; from lib/db take only row types (`import type`).",
+  "mac-hook":
+    "src/components/mac/ is empty outside the Mac build, so a hook from it crashes the iPhone: call it in a Mac component drawn behind IS_MAC_BUILD.",
   upward:
     "a level imports only the levels below it: pass the piece in as a prop or slot, or move the shared part down a level.",
   "kit-module": "layouts, patterns and atoms take data and callbacks as props: the feature screen calls the module hook.",
@@ -45,6 +47,7 @@ function levelOf(rel) {
 const STORE_ACCESSORS = new Set(["src/lib/contexts/WindowStoresContext.ts", "src/lib/hooks/useToast.ts"]);
 const isStore = (rel) => /^src\/(lib|modules\/[^/]+)\/stores\//.test(rel) || STORE_ACCESSORS.has(rel);
 const moduleOf = (rel) => rel.match(/^src\/modules\/([^/]+)\//)?.[1] ?? null;
+const isMacOnly = (rel) => rel.startsWith("src/components/mac/");
 const isDb = (rel) => /^src\/lib\/(db\/|contexts\/DbContext\.)/.test(rel);
 
 function classify(edge) {
@@ -53,6 +56,7 @@ function classify(edge) {
   if (from === "dev") return null;
   if (to === "dev") return edge.isDevOnly ? null : "dev";
   // The root layout wires infrastructure providers (the database, its account scope); views never read it.
+  if (edge.hasHook && isMacOnly(edge.to) && !isMacOnly(edge.from)) return "mac-hook";
   if (VIEW_LEVELS.has(from) && isDb(edge.to) && !edge.isTypeOnly && edge.from !== "app/_layout.tsx") return "view-db";
   if (from in VIEW_RANK && to in VIEW_RANK && VIEW_RANK[to] > VIEW_RANK[from]) return "upward";
   if (KIT_LEVELS.has(from) && to === "modules") return "kit-module";
@@ -89,12 +93,18 @@ function isTypeOnlyClause(node) {
   return !!clause && ts.isNamedExports(clause) && clause.elements.length > 0 && clause.elements.every((e) => e.isTypeOnly);
 }
 
+// A hook runs on every render, guarded or not, so importing one is enough to call it.
+function importsHook(node) {
+  const named = node.importClause?.namedBindings;
+  return !!named && ts.isNamedImports(named) && named.elements.some((e) => !e.isTypeOnly && /^use[A-Z]/.test((e.propertyName ?? e.name).text));
+}
+
 function collectEdges(rel) {
   const sourceFile = parse(rel);
   const edges = [];
-  const add = (spec, node, isTypeOnly, isDevOnly = false) => {
+  const add = (spec, node, isTypeOnly, isDevOnly = false, hasHook = false) => {
     const to = resolve(spec, rel);
-    if (to) edges.push({ from: rel, to, line: lineOf(sourceFile, node), isTypeOnly, isDevOnly });
+    if (to) edges.push({ from: rel, to, line: lineOf(sourceFile, node), isTypeOnly, isDevOnly, hasHook });
   };
   // A require in the true branch of `__DEV__ ? … : …` is folded away by release builds, so it never ships.
   const isUnderDev = (node) => {
@@ -105,7 +115,7 @@ function collectEdges(rel) {
   };
   const visit = (node) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
-      add(node.moduleSpecifier.text, node, isTypeOnlyClause(node));
+      add(node.moduleSpecifier.text, node, isTypeOnlyClause(node), false, ts.isImportDeclaration(node) && !isTypeOnlyClause(node) && importsHook(node));
     else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal))
       add(node.argument.literal.text, node, true, isUnderDev(node));
     else if (ts.isCallExpression(node) && node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])) {
