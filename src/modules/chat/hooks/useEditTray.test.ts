@@ -1,68 +1,99 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
-import React, { useState } from "react";
+import React from "react";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
+import { type AttachmentDraft, useAttachmentDraft } from "@/modules/chat/hooks/useAttachmentDraft";
 import { useEditTray, type EditTray } from "@/modules/chat/hooks/useEditTray";
 import type { UiAttachment } from "@/modules/chat/types";
 
+jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
+jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): (() => void) => () => undefined }));
+jest.mock("@/lib/contexts/DbContext", () => ({
+  useDb: (): object => ({ attachments: { listFiles: (): Promise<never[]> => Promise.resolve([]) } }),
+}));
+
 const CHAT = asChatId("chat");
-const MESSAGE = asMessageId(1);
+const [A, B] = [asMessageId(1), asMessageId(2)];
 const KEPT = 6;
+const FULL = Array.from({ length: ATTACHMENT_SELECTION_LIMIT }, (_, n) => `draft-${n}`);
 
 function file(id: string): UiAttachment {
   return { id, filename: id, uri: `file:///${id}`, sizeBytes: 1, status: "ready" };
 }
 
-function renderTray(): { current: EditTray; edit: (id: MessageId | null) => void } {
+interface Shown {
+  draft: AttachmentDraft;
+  tray: EditTray;
+}
+
+// Message A has six files already, B none.
+function renderTray(draftIds: readonly string[]): { now: () => Shown; edit: (id: MessageId | null) => void } {
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const own = Array.from({ length: KEPT }, () => ({ sizeBytes: 100, derivedFrom: null }));
   // A page drawn from a document was never attached by anyone.
   const rows = [...own, { sizeBytes: 100, derivedFrom: 1 }];
-  client.setQueryData(queryKeys.chat(CHAT), { messages: [], attachmentsByMessage: new Map([[MESSAGE, rows]]) });
+  client.setQueryData(queryKeys.chat(CHAT), { messages: [], attachmentsByMessage: new Map([[A, rows]]) });
   const wrapper = ({ children }: React.PropsWithChildren): React.ReactElement => React.createElement(QueryClientProvider, { client }, children);
   const { result, rerender } = renderHook(
     ({ editingId }: { editingId: MessageId | null }) => {
-      const [attachments, setAttachments] = useState<UiAttachment[]>([file("draft")]);
-      const onAttach = React.useCallback((added: UiAttachment): boolean => {
-        setAttachments((prev) => [...prev, added]);
-        return true;
-      }, []);
-      return useEditTray({ chatId: CHAT, editingId, attachments, onAttach });
+      const draft = useAttachmentDraft();
+      const { attachments, add, remove } = draft;
+      return { draft, tray: useEditTray({ chatId: CHAT, editingId, attachments, onAttach: add, onRemoveAttachment: remove }) };
     },
     { wrapper, initialProps: { editingId: null as MessageId | null } },
   );
-  return {
-    get current(): EditTray {
-      return result.current;
-    },
-    edit: (editingId): void => rerender({ editingId }),
-  };
+  act(() => draftIds.forEach((id) => result.current.draft.add(file(id))));
+  return { now: () => result.current, edit: (editingId): void => rerender({ editingId }) };
 }
 
-const idsOf = ({ tray }: EditTray): string[] => tray.map(({ id }) => id);
+const idsOf = (files: readonly UiAttachment[]): string[] => files.map(({ id }) => id);
 
-it("keeps the draft's own file out of an edit, and loses none when the edit is stopped", () => {
-  const result = renderTray();
-  expect(result.current).toMatchObject({ count: 1, keptBytes: 0 });
-  result.edit(MESSAGE);
-  expect(idsOf(result.current)).toEqual([]);
-  act(() => void result.current.attach(file("added")));
-  expect(idsOf(result.current)).toEqual(["added"]);
-  result.edit(null);
-  expect(idsOf(result.current)).toEqual(["draft", "added"]);
+it("neither shows nor counts the draft's files in an edit, and loses none when the edit is stopped", () => {
+  const { now, edit } = renderTray(FULL);
+  edit(B);
+  expect(now().tray).toMatchObject({ tray: [], count: 0, keptBytes: 0 });
+  const added = Array.from({ length: ATTACHMENT_SELECTION_LIMIT }, (_, n) => `added-${n}`);
+  act(() => added.forEach((id) => expect(now().tray.attach(file(id))).toBe(true)));
+  expect(idsOf(now().tray.tray)).toEqual(added);
+  act(() => now().tray.remove("added-0"));
+  edit(null);
+  expect(idsOf(now().tray.tray)).toEqual([...FULL, ...added.slice(1)]);
 });
 
 it("counts the files the message has already, two drops in a row included", () => {
-  const result = renderTray();
-  result.edit(MESSAGE);
-  expect(result.current).toMatchObject({ count: KEPT, keptBytes: KEPT * 100 });
+  const { now, edit } = renderTray(["draft"]);
+  edit(A);
+  expect(now().tray).toMatchObject({ count: KEPT, keptBytes: KEPT * 100 });
   const room = ATTACHMENT_SELECTION_LIMIT - KEPT;
   const answers: boolean[] = [];
   act(() => {
-    for (let n = 0; n <= room; n += 1) answers.push(result.current.attach(file(`added-${n}`)));
+    for (let n = 0; n <= room; n += 1) answers.push(now().tray.attach(file(`added-${n}`)));
   });
   expect(answers).toEqual([...Array<boolean>(room).fill(true), false]);
-  expect(result.current.count).toBe(ATTACHMENT_SELECTION_LIMIT);
+  expect(now().tray.count).toBe(ATTACHMENT_SELECTION_LIMIT);
+});
+
+it("gives what was added to one message to the draft when another is edited instead", () => {
+  const { now, edit } = renderTray(["draft"]);
+  edit(B);
+  act(() => void now().tray.attach(file("added")));
+  edit(A);
+  expect(now().tray).toMatchObject({ tray: [], count: KEPT });
+  expect(idsOf(now().draft.attachments)).toEqual(["draft", "added"]);
+});
+
+it("takes the files of a sent edit out for good, and those of a failed one out of the draft", () => {
+  const { now, edit } = renderTray(["draft"]);
+  edit(B);
+  act(() => void now().tray.attach(file("added")));
+  const ids = new Set(["added"]);
+  act(() => expect(idsOf(now().tray.take(ids))).toEqual(["added"]));
+  edit(null);
+  expect(idsOf(now().tray.tray)).toEqual(["draft"]);
+  act(() => void now().draft.add(file("added"), true));
+  act(() => expect(idsOf(now().tray.take(ids))).toEqual(["added"]));
+  act(() => expect(now().tray.take(ids)).toEqual([]));
+  expect(idsOf(now().tray.tray)).toEqual(["draft"]);
 });

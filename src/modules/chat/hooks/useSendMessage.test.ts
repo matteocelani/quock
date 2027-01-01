@@ -347,7 +347,7 @@ describe("useSendMessage while a scanned PDF is read, before anything is sent", 
     mockListForUi.mockResolvedValue(new Map());
     closeComposer = useComposerRestoreStore
       .getState()
-      .registerSender({ chatId: CHAT, send: jest.fn() });
+      .registerSender({ chatId: CHAT, send: jest.fn(), take: () => [] });
     sender = renderSendMessage(client);
   });
   afterEach(() => closeComposer());

@@ -2,21 +2,24 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
+import { attachLimitToast } from "@/lib/hooks/toastCatalog";
+import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
-import { ATTACHMENT_MAX_TOTAL_BYTES } from "@/modules/chat/constants";
+import { ATTACHMENT_MAX_TOTAL_BYTES, ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
 import { useChatBusyStore, type PendingRewrite } from "@/modules/chat/stores/chatBusy.store";
 import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
-import type { EditFiles, UiAttachment } from "@/modules/chat/types";
+import type { AddedFiles, UiAttachment } from "@/modules/chat/types";
 
 const mockSend = jest.fn<(input: SendMessageInput) => Promise<void>>();
 const mockAbort = jest.fn<() => void>();
 const mockSetText = jest.fn<(text: string) => void>();
-const mockEditSend = jest.fn<(id: MessageId, content: string, files?: EditFiles) => void>();
-const mockClear = jest.fn<(sent?: readonly UiAttachment[]) => void>();
+const mockEditSend = jest.fn<(id: MessageId, content: string, added?: AddedFiles) => void>();
+const mockClear = jest.fn<() => void>();
+const mockTake = jest.fn<(ids: ReadonlySet<string>) => UiAttachment[]>();
 let mockIsStreaming = false;
 let mockKeyListener: ((command: KeyCommand) => void) | null = null;
 
@@ -38,6 +41,8 @@ jest.mock("@/modules/chat/hooks/useIsStreaming", () => ({
 jest.mock("@/modules/chat/hooks/useSendMessage", () => ({
   useSendMessage: (): object => ({ send: mockSend, abort: mockAbort }),
 }));
+const mockToast = jest.fn<(options: ToastOptions) => void>();
+jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): ((options: ToastOptions) => void) => mockToast }));
 jest.mock("@/lib/hooks/useHaptics", () => ({
   useHaptics: (): object => ({ light: (): void => undefined, medium: (): void => undefined }),
 }));
@@ -67,6 +72,7 @@ function args(overrides: Partial<UseComposerSendArgs> = {}): UseComposerSendArgs
     isWebSearchOn: false,
     onEditSend: mockEditSend,
     onClearAttachments: mockClear,
+    onTakeAttachments: mockTake,
     ...overrides,
   };
 }
@@ -241,20 +247,56 @@ describe("useComposerSend", () => {
       expect(mockSend).not.toHaveBeenCalled();
     });
 
-    it("sends an edit with the files added to it, and lets go of those alone once they are the message's", () => {
-      const added = [attachment("a", "ready")];
-      const draft = attachment("b", "ready");
-      const { result } = render(args({ editingId: asMessageId(3), attachments: added, draftKey: "one" }));
+    it("sends an edit with the files added to it, which leave the tray while it is on its way", () => {
+      const files = [attachment("a", "ready")];
+      mockTake.mockReturnValue(files);
+      const { result, unmount } = render(args({ editingId: asMessageId(3), attachments: files, draftKey: "one" }));
       act(() => result.current.send());
-      expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "hello", expect.objectContaining({ attachments: added }));
+      const added = mockEditSend.mock.calls[0]?.[2];
+      expect(mockEditSend).toHaveBeenCalledWith(asMessageId(3), "hello", added);
+      expect(added?.take()).toEqual(files);
+      expect(mockTake).toHaveBeenCalledWith(new Set(["a"]));
+      // A failed edit gives them back to the tray on screen.
+      added?.giveBack(files);
+      expect(useComposerRestoreStore.getState().take(CHAT)).toEqual({ chatId: CHAT, text: "", attachments: files });
+      unmount();
       expect(mockClear).not.toHaveBeenCalled();
-      // The chat is left before they are stored: they stand in its kept draft by then.
-      useChatDraftsStore.getState().keep("one", "next question", [draft, ...added]);
-      mockEditSend.mock.calls[0]?.[2]?.onStored();
-      expect(mockClear).toHaveBeenCalledWith(added);
+    });
+
+    it("returns the files of an edit that failed after its chat was left to that chat's draft, and Try Again takes them from there once", () => {
+      const files = [attachment("a", "ready")];
+      const draft = attachment("b", "ready");
+      const { result, unmount } = render(args({ editingId: asMessageId(3), attachments: files, draftKey: "one" }));
+      act(() => result.current.send());
+      unmount();
+      const added = mockEditSend.mock.calls[0]?.[2];
+      useChatDraftsStore.getState().keep("one", "next question", [draft]);
+      added?.giveBack(files);
+      expect(useChatDraftsStore.getState().files).toEqual({ one: [...files, draft] });
+      expect(added?.take()).toEqual(files);
+      expect(added?.take()).toEqual([]);
       expect(useChatDraftsStore.getState().files).toEqual({ one: [draft] });
       expect(useChatDraftsStore.getState().texts).toEqual({ one: "next question" });
       useChatDraftsStore.getState().forgetAll();
+    });
+
+    it("keeps them for Try Again where no draft is kept once the chat is left", () => {
+      const files = [attachment("a", "ready")];
+      const { result, unmount } = render(args({ editingId: asMessageId(3), attachments: files }));
+      act(() => result.current.send());
+      unmount();
+      const added = mockEditSend.mock.calls[0]?.[2];
+      added?.giveBack(files);
+      expect(added?.take()).toEqual(files);
+      expect(added?.take()).toEqual([]);
+    });
+
+    it("says so instead of sending more files than a message carries, and drops none", () => {
+      const attachments = Array.from({ length: ATTACHMENT_SELECTION_LIMIT + 1 }, (_, n) => attachment(`f${n}`, "ready"));
+      const { result } = render(args({ attachments }));
+      act(() => result.current.send());
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockToast).toHaveBeenCalledWith(attachLimitToast("files", ATTACHMENT_SELECTION_LIMIT));
     });
 
     it("holds an edit back for a bad file, and for files too large beside those the message has", () => {

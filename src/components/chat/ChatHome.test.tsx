@@ -135,7 +135,7 @@ jest.mock("@/modules/chat/hooks/useUpdateMessageVersion", () => ({
   useUpdateMessageVersion: () => undefined,
 }));
 jest.mock("@/modules/chat/hooks/useEditTray", () => ({
-  useEditTray: ({ attachments, onAttach }: { attachments: object[]; onAttach: () => boolean }) => ({ tray: attachments, keptBytes: 0, count: 0, attach: onAttach }),
+  useEditTray: ({ attachments, onAttach }: { attachments: object[]; onAttach: () => boolean }) => ({ tray: attachments, keptBytes: 0, count: 0, attach: onAttach, remove: () => undefined, take: () => [] }),
 }));
 jest.mock("@/modules/chat/hooks/useReadChatAhead", () => ({
   useReadChatAhead: jest.fn(),

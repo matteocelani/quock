@@ -31,7 +31,7 @@ import { useEditTray } from "@/modules/chat/hooks/useEditTray";
 import { applyVisionGate } from "@/modules/chat/lib/attachmentDraft";
 import { COMPOSER_KEYBOARD_SETTLE_MS } from "@/modules/chat/constants";
 import type { ChatId, MessageId } from "@/lib/types/ids";
-import type { EditFiles, UiAttachment } from "@/modules/chat/types";
+import type { AddedFiles, UiAttachment } from "@/modules/chat/types";
 
 export interface ComposerProps {
   chatId: ChatId;
@@ -39,9 +39,9 @@ export interface ComposerProps {
   // Remove by STABLE id (not index): idempotent against RN Pressable double-fire and immune to stale-index
   // wrong-item removal during re-renders. UiAttachment.id already exists as the React list key below.
   onRemoveAttachment: (id: string) => void;
-  onAttach: (file: UiAttachment) => boolean;
+  onAttach: (file: UiAttachment, isReturning?: boolean) => boolean;
   // Sends an edited user message: the thread is rewritten from that turn. The owner stops the edit once it is sent.
-  onEditSend: (messageId: MessageId, content: string, files?: EditFiles) => void;
+  onEditSend: (messageId: MessageId, content: string, added?: AddedFiles) => void;
   // The one-line disclaimer sits under the composer on Home only.
   shouldShowDisclaimer?: boolean;
   // Clears all in-flight attachments once they've been handed to the send pipeline.
@@ -110,8 +110,9 @@ export const Composer = React.memo(function Composer({
     if (restoreText === null) return;
     const restored = takeRestore(chatId);
     if (restored === null) return;
-    setText((current) => (current.trim().length > 0 ? `${restored.text}\n${current}` : restored.text));
-    restored.attachments?.forEach(onAttach);
+    // Files alone come back from a failed edit.
+    if (restored.text !== "") setText((current) => (current.trim().length > 0 ? `${restored.text}\n${current}` : restored.text));
+    restored.attachments?.forEach((file) => onAttach(file, true));
   }, [chatId, onAttach, restoreText, takeRestore]);
   useKeptDraft({ draftKey, text, setText, attachments, onAttach, onClearAttachments, isEditing });
   // An edit belongs to its chat: leaving the chat drops it.
@@ -137,14 +138,13 @@ export const Composer = React.memo(function Composer({
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const openModelPicker = useCallback((): void => openPicker("current"), [openPicker]);
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
-  const { tray, keptBytes, count, attach } = useEditTray({ chatId, editingId, attachments, onAttach });
+  const { tray, keptBytes, count, attach, remove, take } = useEditTray({ chatId, editingId, attachments, onAttach, onRemoveAttachment });
   const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(tray, hasVision), [tray, hasVision]);
   // A sent turn takes the + panel down with its draft, or the panel would sit over the reply that streams in.
-  const handleSent = useCallback((sent?: readonly UiAttachment[]): void => {
-    if (sent === undefined) onClearAttachments();
-    else sent.forEach(({ id }) => onRemoveAttachment(id));
+  const handleSent = useCallback((): void => {
+    onClearAttachments();
     closeAttach();
-  }, [closeAttach, onClearAttachments, onRemoveAttachment]);
+  }, [closeAttach, onClearAttachments]);
   // Always null off the Mac.
   const sendBlock = useSendBlock(chatId);
   const composerSend = useComposerSend({
@@ -158,6 +158,7 @@ export const Composer = React.memo(function Composer({
     isWebSearchOn: effectiveWebSearch,
     onEditSend,
     onClearAttachments: handleSent,
+    onTakeAttachments: take,
     draftKey,
   });
   const { isDropTarget, measureCard, setFieldFocused } = useComposerImageIntake({ onAttach: attach, currentCount: count });
@@ -187,7 +188,7 @@ export const Composer = React.memo(function Composer({
     onStopEdit: stopEdit,
     attachments: validatedAttachments,
     isTotalTooLarge: composerSend.isOverTotal,
-    onRemoveAttachment,
+    onRemoveAttachment: remove,
     isAttachOpen,
     onToggleAttach: isAttachOpen ? closeAttach : openAttach,
     panel: IS_MAC_BUILD ? null : (

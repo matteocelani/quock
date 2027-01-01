@@ -3,8 +3,11 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import React from "react";
 import { AttachPanel } from "@/components/chat/AttachSheet";
+import { attachLimitToast } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { asChatId } from "@/lib/types/ids";
+import { ATTACHMENT_SELECTION_LIMIT } from "@/modules/chat/constants";
+import { disk } from "@/modules/chat/lib/testFileSystem";
 import type { CloudModel } from "@/modules/models/api/models";
 
 const mockToast = jest.fn<void, [ToastOptions]>();
@@ -16,6 +19,7 @@ jest.mock("lucide-react-native/icons/folder", () => "Folder");
 jest.mock("lucide-react-native/icons/image", () => "Image");
 jest.mock("lucide-react-native/icons/info", () => "Info");
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
 jest.mock("@/components/ui/GlassOrb", () => ({ GlassOrb: "GlassOrb" }));
 jest.mock("@/components/chat/AttachSheetRows", () => ({ AttachTile: "AttachTile", ThinkingRow: "ThinkingRow" }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
@@ -58,6 +62,24 @@ describe("AttachPanel", () => {
     await act(async () => shown?.action?.onPress());
     expect(picker).toHaveBeenCalledTimes(2);
     expect(mockToast).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["Camera", "launchCameraAsync", 1, [false], 0],
+    ["Photos", "launchImageLibraryAsync", 3, [true, false, false], 1],
+  ] as const)("%s says so when the message has no place for a picture, and keeps no copy of it", async (label, picker, count, answers, kept) => {
+    jest.spyOn(ImagePicker, "requestCameraPermissionsAsync").mockResolvedValue({ granted: true } as never);
+    const uris = Array.from({ length: count }, (_, n) => `file:///APP/Library/Caches/ImagePicker/${n}.jpg`);
+    uris.forEach((uri) => disk.set(uri, new Uint8Array([1])));
+    jest.spyOn(ImagePicker, picker).mockResolvedValue({ canceled: false, assets: uris.map((uri) => ({ uri, width: 1, height: 1 })) } as never);
+    const onAttach = jest.fn();
+    answers.forEach((answer) => onAttach.mockReturnValueOnce(answer));
+    render(<AttachPanel isOpen onClose={jest.fn()} onAttach={onAttach} currentCount={0} chatId={asChatId("chat")} />);
+    await act(async () => {
+      fireEvent.press(screen.UNSAFE_getByProps({ label }));
+    });
+    expect(mockToast.mock.calls).toEqual([[attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT)]]);
+    expect([...disk.keys()]).toEqual(uris.slice(0, kept));
   });
 
   it("names Apple Intelligence as people know it beside Thinking", () => {
