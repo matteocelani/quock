@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useIsFetching } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { pretendMac } from "@/lib/device/testMac";
@@ -37,9 +37,13 @@ async function chatModel(pin: string | null): Promise<UseChatModelResult> {
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const wrapper = ({ children }: { children: React.ReactNode }): React.ReactElement =>
     React.createElement(QueryClientProvider, { client }, children);
-  const { result, unmount } = renderHook(() => useChatModel(CHAT), { wrapper });
-  await waitFor(() => expect(client.getQueryData(queryKeys.chatModel(CHAT))).toBe(pin));
-  const answer = result.current;
+  const { result, unmount } = renderHook(() => ({ isFetching: useIsFetching(), answer: useChatModel(CHAT) }), { wrapper });
+  // The cache has the pin a moment before the hook has drawn it.
+  await waitFor(() => {
+    expect(client.getQueryData(queryKeys.chatModel(CHAT))).toBe(pin);
+    expect(result.current.isFetching).toBe(0);
+  });
+  const { answer } = result.current;
   unmount();
   return answer;
 }
