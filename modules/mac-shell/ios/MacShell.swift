@@ -113,6 +113,7 @@ public final class MacShell: NSObject {
     furnish(window, in: scene, with: main)
     window.makeKeyAndVisible()
     main.applyToolbarState()
+    main.mendAfterReopening()
     return true
   }
 
