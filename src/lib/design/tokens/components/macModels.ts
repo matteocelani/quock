@@ -29,7 +29,7 @@ export const macModelsTable = {
   column: {
     nameMin: 196,
     // All the room but the name's own: the layout engine adds a minimum to a share, so a 1 to 2 split would starve it.
-    goodForShare: 100,
+    goodForShare: 1000,
     parameters: 92,
     quantization: 112,
     size: 84,
