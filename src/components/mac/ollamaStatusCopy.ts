@@ -1,5 +1,5 @@
 // The one line the sidebar's foot says about Ollama, or null while all is well. The composer explains what it means for
-// the chat, and the Models view offers to get it: this row never repeats either.
+// the chat, and the Models window offers to get it: this row never repeats either.
 
 import type { OllamaStatus } from "@/lib/ollama/describe";
 

@@ -1,4 +1,4 @@
-// The models of the Ollama on this Mac, for its Models view. Nothing here asks anything off the Mac or while Ollama
+// The models of the Ollama on this Mac, for its Models window. Nothing here asks anything off the Mac or while Ollama
 // does not answer; the last answer stays on screen when it stops.
 
 import React from "react";

@@ -1,4 +1,4 @@
-// What the Models view shows in place of a table: why there is none, and the one way on. Pure, so that every state of
+// What the Models window shows in place of a table: why there is none, and the one way on. Pure, so that every state of
 // Ollama can be checked against its words.
 
 import { OLLAMA_MIN_VERSION } from "@/lib/ollama/constants";

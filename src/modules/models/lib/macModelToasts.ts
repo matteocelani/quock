@@ -1,4 +1,4 @@
-// The toasts of the Mac's Models view, worded as toastCatalog words the others.
+// The toasts of the Mac's Models window, worded as toastCatalog words the others.
 
 import { tryAgainAction } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";

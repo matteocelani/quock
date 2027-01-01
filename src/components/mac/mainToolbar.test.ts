@@ -1,9 +1,9 @@
+import type { User } from "@/gotypes";
 import {
   accountMenu,
   mainToolbar,
   type MainToolbarState,
 } from "@/components/mac/mainToolbar";
-import type { User } from "@/gotypes";
 import type { MacMenuItem } from "@/lib/mac/types";
 
 const ADA = {

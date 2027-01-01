@@ -1,4 +1,4 @@
-// The Models view of the Mac window: what Ollama holds on this Mac or offers in its cloud, or why there is no list.
+// The page of the Mac's Models window: what Ollama holds on this Mac or offers in its cloud, or why there is no list.
 
 // design: 60-ollama.mac.html#Mac · Ollama · not installed
 

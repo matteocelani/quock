@@ -26,7 +26,7 @@ export default function ChatRoute(): React.ReactElement {
   const { chatId, messageId, q, picker } = useLocalSearchParams<{ chatId: string; messageId?: string; q?: string; picker?: string }>();
   const openModelPicker = useOverlayStore((s) => s.openModelPicker);
   // The on-device first run lands here asking for the picker on Local: it opens once, then the param is dropped.
-  // The Mac has no such sheet: its chat section answers with the download sheet.
+  // The Mac never asks with it: its first run opens the download sheet itself.
   useEffect(() => {
     if (picker !== "local" || IS_MAC_BUILD) return;
     openModelPicker("default", "local");
