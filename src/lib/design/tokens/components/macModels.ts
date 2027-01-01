@@ -81,6 +81,8 @@ export const macModelDetails = {
   headBottom: space[6],
   labelWidth: 104,
   labelGap: space[10],
+  // From the name's own line, so the tip meets the row's edge and not the name.
+  under: 13,
 } as const;
 
 export const macDownloadSheet = {
