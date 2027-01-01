@@ -9,6 +9,7 @@ import { readReplyNoticeWords } from "@/components/mac/thread/replyNoticeWords";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { isOnDeviceModelName } from "@/lib/onDevice/onDeviceLLM";
+import { REPLY_EXTRAS_SETTLE_MS } from "@/modules/chat/constants";
 import { useIsReasoning } from "@/modules/chat/hooks/useIsReasoning";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -48,22 +49,25 @@ export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefine
     wasStreamingRef.current = isStreaming;
     if (isStreaming) {
       if (!wasStreaming) hasAnnouncedThinkingRef.current = false;
-      return;
+      return undefined;
     }
     const last = tailRef.current;
-    if (!wasStreaming || last === undefined || last.role !== "assistant") return;
+    if (!wasStreaming || last === undefined || last.role !== "assistant") return undefined;
     if (last.status === "complete") {
       AccessibilityInfo.announceForAccessibility("Reply finished");
-      return;
+      return undefined;
     }
-    if (last.status !== "error") return;
+    if (last.status !== "error") return undefined;
     // A usage limit is a limit, not a fault: it plays Warning, every other failure plays Error.
     if (last.errorCode === "subscription") haptics.warning();
     else haptics.error();
-    // The Mac's card has its own words.
+    // The Mac's card has its own words, some from what Ollama said of the failure, which lands just after the reply ends.
     if (IS_MAC_BUILD) {
-      AccessibilityInfo.announceForAccessibility(readReplyNoticeWords(queryClient, last, extrasRef.current));
-      return;
+      const timer = setTimeout(
+        () => AccessibilityInfo.announceForAccessibility(readReplyNoticeWords(queryClient, last, extrasRef.current)),
+        REPLY_EXTRAS_SETTLE_MS,
+      );
+      return (): void => clearTimeout(timer);
     }
     const notice = getReplyNotice(last.errorCode, {
       model: last.model,
@@ -71,5 +75,6 @@ export function useReplyAnnouncements(chatId: ChatId, tail: DbMessage | undefine
       isOnDevice: isOnDeviceModelName(last.model ?? ""),
     });
     AccessibilityInfo.announceForAccessibility(`${notice.title} ${notice.detail}`);
+    return undefined;
   }, [isStreaming, haptics, queryClient]);
 }

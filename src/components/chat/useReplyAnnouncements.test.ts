@@ -36,14 +36,23 @@ function wordsOfFailure(): unknown[] {
   const wrapper = ({ children }: { children: ReactNode }): ReactElement =>
     createElement(QueryClientProvider, { client: queryClient }, children);
   mockIsStreaming = true;
-  const { rerender } = renderHook(() => useReplyAnnouncements(asChatId("a"), FAILED, EXTRAS), { wrapper });
+  const initialProps: { extras: MessageExtras | undefined } = { extras: undefined };
+  const { rerender } = renderHook(
+    ({ extras }: { extras: MessageExtras | undefined }) => useReplyAnnouncements(asChatId("a"), FAILED, extras),
+    { wrapper, initialProps },
+  );
   mockIsStreaming = false;
-  rerender({});
+  rerender({ extras: undefined });
+  rerender({ extras: EXTRAS });
+  jest.runOnlyPendingTimers();
   queryClient.clear();
   return say.mock.calls.map(([words]) => words);
 }
 
 describe("a reply that fails in front of the person", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   it("is told on the Mac in the words of the Mac's card", () => {
     mockIsMac = true;
     const words = wordsOfFailure();
