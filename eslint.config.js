@@ -79,12 +79,12 @@ const FEATURE_FOLDERS = components("chat", "models", "settings", "onboarding", "
 // scripts/check-imports.cjs. Flat config replaces a rule's options per block, so every block restates the shared ones.
 function restrictedImports(
   patterns = [],
-  { isDevAllowed = false, isDeviceAllowed = false, isModalAllowed = false, isPrimitiveAllowed = false } = {},
+  { isDevAllowed = false, isDeviceAllowed = false, isDimensionsAllowed = false, isModalAllowed = false, isPrimitiveAllowed = false } = {},
 ) {
   return {
     paths: [
       ...LUCIDE_PATHS,
-      ...RN_PATHS,
+      ...RN_PATHS.filter((path) => !isDimensionsAllowed || !path.importNames.includes("Dimensions")),
       ...(isDeviceAllowed ? [] : DEVICE_PATHS),
       ...(isModalAllowed ? [] : [MODAL_PATH]),
       ...(isPrimitiveAllowed ? [] : PRIMITIVE_PATHS),
@@ -136,6 +136,12 @@ module.exports = [
     ["src/lib/device/**/*.{ts,tsx}"],
     [{ group: ["@/components/**"], message: "lib/ never imports components/: move the shared logic into src/lib/." }],
     { isDeviceAllowed: true },
+  ),
+  // The font scale alone: useWindowDimensions would render every text at each turn and resize.
+  scoped(
+    ["src/lib/device/textScale.ts", "src/lib/device/textScale.test.ts"],
+    [{ group: ["@/components/**"], message: "lib/ never imports components/: move the shared logic into src/lib/." }],
+    { isDeviceAllowed: true, isDimensionsAllowed: true },
   ),
   scoped(["src/modules/**/*.{ts,tsx}"], [
     {
