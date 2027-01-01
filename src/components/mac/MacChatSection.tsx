@@ -131,7 +131,7 @@ export function MacChatSection(): React.ReactElement {
     },
     [chatId, chats, deleteWithUndo, handleNewChat, isModelsOpen, openChat],
   );
-  useMacMenuBar({ chatId, view: isModelsOpen ? "models" : "chat", newChat: handleNewChat, showChat, showModels, stepChat, searchChats, deleteChat });
+  useMacMenuBar({ isCovered: isUnderFirstRun, chatId, view: isModelsOpen ? "models" : "chat", newChat: handleNewChat, showChat, showModels, stepChat, searchChats, deleteChat });
   // design: 10-window.mac.html#Mac · Home · empty
   const title = isModelsOpen ? "Models" : chats?.find((chat) => chat.id === chatId)?.title.trim() || "New Chat";
   const segment = useMacModelsStore((s) => s.segment);

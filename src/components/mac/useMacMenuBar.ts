@@ -1,18 +1,18 @@
 // Keeps the menu bar true to the window and answers it. The thread and the composer take their own commands first
 // (commandRegistry); what is left is the window's.
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { runMacCommand } from "@/components/mac/commandRegistry";
 import { macMenuBar, type MacCommandId } from "@/components/mac/menuBar";
 import { useLocalModelActions } from "@/components/mac/models/useLocalModelActions";
 import { readThinkingItem, thinkingItems } from "@/components/mac/thinkingMenu";
-import { CHANNELS, useMacAppCommands } from "@/components/mac/useMacAppCommands";
+import { CHANNELS, useHoldMacMenus, useMacAppCommands } from "@/components/mac/useMacAppCommands";
 import { useMacModelMenu } from "@/components/mac/useMacModelMenu";
-import { macShell, onMacShell } from "@/lib/mac/macShell";
+import { macShell } from "@/lib/mac/macShell";
 import { useOllamaConnection } from "@/lib/ollama/useOllamaConnection";
 import { MAC_DEFAULT_TEXT_SIZE, macTextStep, useMacPrefsStore } from "@/lib/stores/macPrefs.store";
 import { useMacWindowStore } from "@/lib/stores/macWindow.store";
-import type { ChatId } from "@/lib/types/ids";
+import { asChatId, type ChatId } from "@/lib/types/ids";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useChatFacts } from "@/modules/chat/hooks/useChatFacts";
@@ -29,9 +29,11 @@ import { useListLoadedModels, useRefreshLoadedAfterReply } from "@/modules/model
 import { formatModelName } from "@/modules/models/lib/formatModelName";
 import { useMacModelsStore } from "@/modules/models/stores/macModels.store";
 
-const NO_CHAT = "" as ChatId;
+const NO_CHAT = asChatId("");
 
 export interface UseMacMenuBarArgs {
+  // The first run lies over the window, with the menus it needs.
+  isCovered: boolean;
   chatId: ChatId | null;
   view: "chat" | "models";
   newChat: () => void;
@@ -43,7 +45,7 @@ export interface UseMacMenuBarArgs {
 }
 
 export function useMacMenuBar(args: UseMacMenuBarArgs): void {
-  const { chatId, view, newChat, showChat, showModels, stepChat, searchChats, deleteChat } = args;
+  const { isCovered, chatId, view, newChat, showChat, showModels, stepChat, searchChats, deleteChat } = args;
   const known = chatId ?? NO_CHAT;
   const facts = useChatFacts(chatId);
   const isStreaming = useIsStreaming(known);
@@ -118,7 +120,6 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       webSearchEnabled,
     ],
   );
-  useEffect(() => macShell.setMenus(groups), [groups]);
   const run = useCallback(
     (id: string): void => {
       if (runMacCommand(id) || runAppCommand(id)) return;
@@ -190,5 +191,5 @@ export function useMacMenuBar(args: UseMacMenuBarArgs): void {
       unloadable,
     ],
   );
-  useEffect(() => onMacShell("onCommand", ({ id }) => run(id)), [run]);
+  useHoldMacMenus(groups, run, !isCovered);
 }

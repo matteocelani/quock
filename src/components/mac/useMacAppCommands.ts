@@ -8,7 +8,7 @@ import { OLLAMA_LINKS } from "@/lib/api/config";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
 import { macShell, onMacShell } from "@/lib/mac/macShell";
-import type { MacMenuItem } from "@/lib/mac/types";
+import type { MacMenuGroup, MacMenuItem } from "@/lib/mac/types";
 import { useAbout } from "@/modules/settings/hooks/useAbout";
 
 const LINK_PREFIX = "link:";
@@ -51,10 +51,18 @@ export function useMacAppCommands(): (id: string) => boolean {
   );
 }
 
+// Puts up the menus and answers them. Two holders at once would answer every command twice, so a covered one lets go, and
+// puts its own menus back when it is uncovered.
+export function useHoldMacMenus(groups: readonly MacMenuGroup[], run: (id: string) => void, isHolding: boolean): void {
+  useEffect(() => {
+    if (isHolding) macShell.setMenus(groups);
+  }, [groups, isHolding]);
+  useEffect(() => (isHolding ? onMacShell("onCommand", ({ id }) => run(id)) : undefined), [isHolding, run]);
+}
+
 // The menu bar before there is a chat: everything listed, and only these commands on.
 export function useMacFirstRunMenuBar(): void {
   const run = useMacAppCommands();
   const groups = useMemo(() => macMenuBar(firstRunMenuState(CHANNELS)), []);
-  useEffect(() => macShell.setMenus(groups), [groups]);
-  useEffect(() => onMacShell("onCommand", ({ id }) => void run(id)), [run]);
+  useHoldMacMenus(groups, run, true);
 }
