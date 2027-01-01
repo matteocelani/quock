@@ -8,6 +8,7 @@ import type { LayoutMetrics } from "@/lib/design/tokens/layout";
 import { currentIdiom } from "@/lib/device/idiom";
 import { isIOS } from "@/lib/device/platform";
 import { resolveLayout } from "@/lib/device/resolveLayout";
+import { announceTextScale } from "@/lib/device/textScale";
 import type { LayoutInput, LayoutSpec, Size } from "@/lib/device/types";
 import { FLAT_POSE, poseForFold, useWindowControlsTop, useWindowFold } from "@/lib/device/windowFold";
 
@@ -23,7 +24,8 @@ export function DeviceProvider({
   children,
   isSidebarHidden = false,
 }: DeviceProviderProps): React.ReactElement {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  React.useEffect(announceTextScale, [fontScale]);
   const { top, right, bottom, left } = useSafeAreaInsets();
   const fold = useWindowFold();
   const controlsTop = useWindowControlsTop();
