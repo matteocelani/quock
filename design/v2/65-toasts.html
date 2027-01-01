@@ -10,7 +10,7 @@
       <div id="Title" class="flex-row items-start justify-between">
         <div style="gap: 6px; width: 760px">
           <span class="text-title-1 font-bold text-foreground">Toasts</span>
-          <span class="text-body text-label-secondary">39 toasts by area, plus what was removed. One glass capsule under the header (top 114). Only the icon carries the tone; text stays in label colors. Errors always carry a reason, and an action when there is one.</span>
+          <span class="text-body text-label-secondary">40 toasts by area, plus what was removed. One glass capsule under the header (top 114). Only the icon carries the tone; text stays in label colors. Errors always carry a reason, and an action when there is one.</span>
         </div>
         <div class="flex-row" id="Tones" style="gap: 24px">
           <div class="flex-row items-start" id="Tone · success" style="gap: 10px; width: 196px">
@@ -747,7 +747,7 @@
       <div id="Group · Settings" style="gap: 20px; padding-top: 24px; border-top: 0.5px solid var(--q-sep)">
         <div class="flex-row items-end" style="gap: 12px">
           <span class="text-title-3 font-semibold text-foreground">Settings</span>
-          <span class="text-subhead text-label-secondary">4</span>
+          <span class="text-subhead text-label-secondary">5</span>
           <span class="text-subhead text-label-secondary flex-1" style="padding-left: 8px">Clear Chats, Delete All Data and the links out of the app. Successful deletes say nothing: the empty drawer says it.</span>
         </div>
         <div class="flex-row items-start" id="Specimens" style="flex-wrap: wrap; gap: 32px 64px">
@@ -837,6 +837,26 @@
                 </div>
                 <span class="text-footnote text-label-secondary">Contact Ollama with no mail app set up.</span>
                 <span class="text-footnote text-label-secondary"><span class="font-semibold text-foreground">Decision · </span>Code says “Email: hello@ollama.com”.</span>
+              </div>
+            </div>
+            <div id="Toast · Couldn't open System Settings. · Open it from the Apple menu." style="width: 370px; gap: 14px">
+              <div id="Stage">
+                <div class="q-toast" id="Toast" style="position: relative; top: auto; left: auto; right: auto; width: 370px; padding-top: 10px; padding-bottom: 10px">
+                  <div id="Tone · error" style="color: var(--q-danger)"><i data-lucide="circle-x" data-size="20" data-stroke="2.2"></i></div>
+                  <div class="flex-1" id="Text" style="gap: 1px">
+                    <span class="text-subhead font-semibold text-foreground">Couldn't open System Settings.</span>
+                    <span class="text-footnote text-label-secondary">Open it from the Apple menu.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="Caption" style="gap: 3px; padding: 0 4px">
+                <div class="flex-row items-start" style="gap: 6px">
+                  <div style="width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--q-danger)"></div>
+                  <span class="text-footnote font-semibold text-foreground">Error</span>
+                  <span class="text-footnote text-label-secondary">·</span>
+                  <span class="font-mono text-caption-1 text-label-secondary flex-1" style="padding-top: 1px">useOpenSystemSettings.ts</span>
+                </div>
+                <span class="text-footnote text-label-secondary">Mac only, drawn there as one line (Mac · Overlays). A button that opens System Settings failed.</span>
               </div>
             </div>
         </div>
