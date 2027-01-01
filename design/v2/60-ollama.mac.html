@@ -1,0 +1,159 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Ollama</title>
+  </head>
+  <body>
+    <!-- Ollama was closed while Quock is open. The row at the foot of the sidebar says what is wrong with the connection and the notice over the composer says why this chat cannot send: two places, two sentences. Open and Open Ollama do the same thing, and Quock never starts it without a click. The chats, the thread and the draft stay; only Send is off. -->
+    <section class="screen screen-mac q qm" id="Mac · Ollama · not running">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Kyoto in April" status="Ollama isn't running" action="Open"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Kyoto in April"></kit-mac-toolbar>
+          <div class="qm-column qm-thread" id="Thread">
+            <div class="qm-bubble" id="Your message"><span>When do the cherry trees flower in Kyoto?</span></div>
+            <div class="qm-reply" id="Reply · last">
+              <span>Most years they are in full bloom in the first week of April. The petals last about a week, less if it rains or the wind picks up.</span>
+              <span>Hills and northern valleys run a few days later than the city, so a trip around April 5 usually catches one or the other.</span>
+              <kit-mac-actions for="reply"></kit-mac-actions>
+            </div>
+          </div>
+          <kit-mac-composer model="qwen3:4b" text="Which places are quiet early in the morning?" notice="Ollama isn't running. qwen3:4b needs it." notice-actions="Open Ollama|Use Apple Intelligence"></kit-mac-composer>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- The Models view on a Mac without Ollama: what it is for, whose it is, and one button that opens Ollama's download page in the browser. Check Again is for right after installing; the view also fills by itself once Ollama answers. Adding a model is off until then. Nothing is said at the foot of the sidebar, because nothing is broken. -->
+    <section class="screen screen-mac q qm" id="Mac · Ollama · not installed">
+      <kit-mac-window>
+        <kit-mac-sidebar selected="Models"></kit-mac-sidebar>
+        <div class="qm-content" id="Content">
+          <kit-mac-toolbar title="Models" actions="models" tab="local" add="off"></kit-mac-toolbar>
+          <kit-mac-blank glyph="cpu" title="Run models on this Mac" text="Ollama runs them. It's a separate app, not made by Quock.<br>Once it's open, your models appear here." button="*Get Ollama" link="Check Again"></kit-mac-blank>
+        </div>
+      </kit-mac-window>
+    </section>
+    <!-- Every form of the status row (left) and of the notice over the composer (right), to read and not a screen. The row is there only while something needs attention, with one action at most; where the words and the action do not fit the sidebar, the action goes under them. Details opens an alert. A notice says why this chat cannot send and never repeats the row. With the sidebar hidden, the row stands 8 over the composer, as wide as its words. With cloud turned off in Ollama, Search is off too and its tooltip says why. -->
+    <section class="screen q qm" id="Mac · Ollama · status rows" style="width: 1280px; height: 560px">
+      <div class="qm-board" id="Board">
+        <div id="Sidebar foot · 1" style="position: absolute; left: 40px; top: 38px; width: 240px; gap: 28px">
+          <div id="Checking, after 600 ms" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Checking, after 600 ms</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Looking for Ollama…" spinner="true"></kit-mac-status></div>
+          </div>
+          <div id="Not running" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Not running</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Ollama isn't running" action="Open"></kit-mac-status></div>
+          </div>
+          <div id="Not running, app not found" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Not running, app not found</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Ollama isn't running" action="Check Again" stack="true"></kit-mac-status></div>
+          </div>
+          <div id="Starting" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Starting</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Starting Ollama…" spinner="true"></kit-mac-status></div>
+          </div>
+        </div>
+        <div id="Sidebar foot · 2" style="position: absolute; left: 312px; top: 38px; width: 240px; gap: 28px">
+          <div id="Starting, over 20 seconds" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Starting, over 20 seconds</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Ollama is slow to start" action="Check Again" stack="true"></kit-mac-status></div>
+          </div>
+          <div id="Too old" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Too old</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Ollama needs an update" action="Details"></kit-mac-status></div>
+          </div>
+          <div id="Refused" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Refused</span>
+            <div class="qm-foot-sample" id="Sidebar foot"><kit-mac-status text="Ollama refused the connection" action="Details" stack="true"></kit-mac-status></div>
+          </div>
+          <div id="Sidebar hidden" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Sidebar hidden, over the composer</span>
+            <div class="flex-row" style="margin-left: 8px"><div><kit-mac-status text="Ollama isn't running" action="Open"></kit-mac-status></div></div>
+          </div>
+        </div>
+        <div id="Composer notices" style="position: absolute; left: 600px; top: 38px; width: 640px; gap: 28px">
+          <div id="Not running, model of this Mac" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Not running, model of this Mac</span>
+            <kit-mac-notice detail="Ollama isn't running. qwen3:4b needs it." actions="Open Ollama|Use Apple Intelligence"></kit-mac-notice>
+          </div>
+          <div id="No model can answer" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">No model can answer</span>
+            <kit-mac-notice detail="Choose where replies come from." actions="Set Up…"></kit-mac-notice>
+          </div>
+          <div id="Signed out, cloud model" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Signed out, cloud model</span>
+            <kit-mac-notice detail="Sign in to Ollama to use glm-5.3-flash." actions="Sign In…"></kit-mac-notice>
+          </div>
+          <div id="Cloud off in Ollama, cloud model" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Cloud off in Ollama, cloud model</span>
+            <kit-mac-notice detail="Cloud is turned off in Ollama. Turn it on there, or choose a model on this Mac." actions="Open Ollama"></kit-mac-notice>
+          </div>
+          <div id="Cloud off, search" style="gap: 6px; min-height: 75px">
+            <span class="qm-caption" style="white-space: nowrap">Cloud off in Ollama, Search</span>
+            <div class="flex-row"><div class="qm-pill" id="Search · disabled" style="color: var(--q-label-3)"><div><i data-lucide="globe" data-size="14" data-stroke="2"></i></div><span>Search</span></div></div>
+            <kit-mac-tooltip text="Web search is off because cloud is turned off in Ollama" style="left: 10px; top: 54px"></kit-mac-tooltip>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- Every line and card the thread can show in place of a reply, or after part of one, to read and not a screen. Title, what to do, and the way out on the trailing edge, or under the words when there are more or longer buttons. None is the default button, because Return belongs to the composer. Stop, while a model loads or waits, is the composer's. Ollama's own error text is never shown. -->
+    <section class="screen q qm" id="Mac · Ollama · reply cards" style="width: 1280px; height: 900px">
+      <div class="qm-board" id="Board">
+        <div id="Column 1" style="position: absolute; left: 28px; top: 48px; width: 600px; gap: 10px">
+          <span class="qm-caption" style="white-space: nowrap">Ollama Cloud</span>
+          <kit-mac-notice glyph="circle-user" title="You're signed out of Ollama." detail="Sign in, then try again." actions="Sign In…"></kit-mac-notice>
+          <kit-mac-notice glyph="wifi-off" title="Couldn't reach Ollama Cloud." detail="Check your connection. Models on this Mac still work." actions="Try Again"></kit-mac-notice>
+          <kit-mac-notice glyph="gauge" title="Ollama usage limit reached." detail="Resets at 3:40 PM." actions="Choose a Model on This Mac|Try Again"></kit-mac-notice>
+          <kit-mac-notice glyph="hourglass" title="Too many requests." detail="Try again in a moment." actions="Try Again"></kit-mac-notice>
+          <kit-mac-notice glyph="message-square-warning" title="This chat is too long for glm-5.3-flash." detail="Branch from an earlier reply, or start a new chat." actions="Branch|New Chat"></kit-mac-notice>
+          <kit-mac-notice glyph="ban" title="glm-5.3-flash declined this request." detail="Try rephrasing." actions="Edit Message"></kit-mac-notice>
+          <span class="qm-caption" style="white-space: nowrap; margin-top: 22px">Before the first word</span>
+          <div class="qm-meta" id="Live line"><div><i data-lucide="loader" data-size="14" data-stroke="2"></i></div><span>Loading qwen3:4b…</span></div>
+          <div class="qm-meta" id="Live line"><div><i data-lucide="loader" data-size="14" data-stroke="2"></i></div><span>Loading gemma4:27b… Large models can take a few minutes.</span></div>
+          <div class="qm-meta" id="Live line"><div><i data-lucide="loader" data-size="14" data-stroke="2"></i></div><span>Waiting for the reply in “Kyoto in April”…</span></div>
+          <div style="height: 2px"></div>
+          <kit-mac-notice glyph="hourglass" title="Ollama is busy." detail="Try again in a moment." actions="Try Again"></kit-mac-notice>
+          <kit-mac-notice glyph="circle-alert" title="Ollama stopped before answering." detail="Your message is saved." actions="Try Again"></kit-mac-notice>
+          <kit-mac-notice glyph="circle-alert" title="Ollama stopped before answering." detail="Your message is saved." actions="Open Ollama"></kit-mac-notice>
+        </div>
+        <div id="Column 2" style="position: absolute; left: 652px; top: 48px; width: 600px; gap: 10px">
+          <span class="qm-caption" style="white-space: nowrap">After some of the reply</span>
+          <div class="qm-reply" id="Reply · interrupted">
+            <span>Most years they are in full bloom in the first week of April. The petals last about a week, less if it rains or</span>
+            <div class="flex-row items-center" id="Interrupted" style="gap: 8px"><div class="qm-tag" id="Tag"><span>Interrupted</span></div><span class="text-callout text-label-secondary" style="white-space: nowrap">Ollama stopped before the end.</span><div style="margin-left: 4px"><kit-mac-button label="Continue"></kit-mac-button></div></div>
+          </div>
+          <span class="qm-caption" style="white-space: nowrap; margin-top: 22px">This Mac's memory</span>
+          <kit-mac-notice glyph="circle-alert" title="qwen3:4b stopped unexpectedly." detail="This Mac may be low on memory." actions="Try Again|Choose Another Model"></kit-mac-notice>
+          <kit-mac-notice glyph="circle-alert" title="Not enough memory for gemma4:27b." detail="It needs 20.1 GB and 12.0 GB is available. Close other apps, or choose a smaller model." actions="Choose Another Model|Try Again" stack="true"></kit-mac-notice>
+          <kit-mac-notice glyph="circle-alert" title="Not enough memory for gemma4:27b." detail="Close other apps, or choose a smaller model." actions="Choose Another Model|Try Again"></kit-mac-notice>
+          <kit-mac-notice glyph="circle-alert" title="Not enough memory for gemma4:27b." detail="It needs 20.1 GB and 12.0 GB is available. qwen3:4b is using 5.3 GB. Close other apps, or choose a smaller model." actions="Unload It and Try Again|Choose Another Model|Try Again" stack="true"></kit-mac-notice>
+          <span class="qm-caption" style="white-space: nowrap; margin-top: 22px">The model and the message</span>
+          <kit-mac-notice glyph="circle-alert" title="gemma4:12b isn't on this Mac anymore." actions="Download|Choose Another Model"></kit-mac-notice>
+          <kit-mac-notice glyph="circle-alert" title="gemma4:12b needs to be downloaded again." detail="This version of Ollama can't open the old files." actions="Download Again"></kit-mac-notice>
+          <kit-mac-notice glyph="message-square-warning" title="This message is too long for qwen3:4b." detail="Shorten it, or switch to another model and try again." actions="Edit Message|Try Again"></kit-mac-notice>
+        </div>
+      </div>
+    </section>
+    <!-- The alerts about Ollama and about what Quock keeps, to read and not a screen: native, attached to the window, each with Quock's icon. The safe answer is never the red one. Buttons that do not fit side by side stand one above the other, Cancel last. Use the Ollama on this Mac is asked once, when Ollama appears after Ollama Cloud was set up directly. Delete My Chats is there only when another account has chats on this Mac. -->
+    <section class="screen q qm" id="Mac · Ollama · alerts" style="width: 1280px; height: 900px">
+      <div class="qm-board" id="Board">
+        <span class="qm-caption" style="position: absolute; left: 60px; top: 104px; white-space: nowrap">Too old</span>
+        <kit-mac-alert title="Update Ollama to use it with Quock" message="Quock needs Ollama 0.34.3 or later. This Mac has 0.33.1. Ollama updates from its icon in the menu bar." buttons="Not Now|*Open Ollama" style="position: absolute; left: 60px; top: 128px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 360px; top: 104px; white-space: nowrap">Refused</span>
+        <kit-mac-alert title="Ollama refused the connection" message="Another app may be using Ollama's address. Check it in Settings." buttons="Not Now|*Open Settings" style="position: absolute; left: 360px; top: 128px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 660px; top: 104px; white-space: nowrap">Ollama appears later</span>
+        <kit-mac-alert title="Use the Ollama on this Mac?" message="You'll get its models, and cloud models will use its account." buttons="Not Now|*Use Ollama" style="position: absolute; left: 660px; top: 128px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 960px; top: 104px; white-space: nowrap">Sign out</span>
+        <kit-mac-alert title="Sign out of Ollama on this Mac?" message="The Ollama app and the ollama command are signed out too. Your chats stay here." buttons="Cancel|!Sign Out" style="position: absolute; left: 960px; top: 128px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 60px; top: 464px; white-space: nowrap">Retry an older reply</span>
+        <kit-mac-alert title="Later messages in this chat follow from this reply." buttons="*Retry in a Branch|!Retry and Delete Later Replies|Cancel" stack="true" style="position: absolute; left: 60px; top: 488px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 360px; top: 464px; white-space: nowrap">Forget all</span>
+        <kit-mac-alert title="Forget all 12 facts?" message="Quock won't use them in replies anymore. This can't be undone." buttons="Cancel|!Forget All" style="position: absolute; left: 360px; top: 488px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 660px; top: 464px; white-space: nowrap">Clear chats</span>
+        <kit-mac-alert title="Delete all chats on this Mac?" message="They use 48 MB. This can't be undone." buttons="!Delete All Chats|!Delete My Chats|Cancel" stack="true" style="position: absolute; left: 660px; top: 488px"></kit-mac-alert>
+        <span class="qm-caption" style="position: absolute; left: 960px; top: 464px; white-space: nowrap">Delete all data</span>
+        <kit-mac-alert title="Delete all data?" message="This erases every chat and remembered fact on this Mac and removes your consent. Ollama, its models and its<br>account are not touched.<br>It can't be undone." buttons="!Delete All Data|Cancel" stack="true" style="position: absolute; left: 960px; top: 488px"></kit-mac-alert>
+      </div>
+    </section>
+  </body>
+</html>
