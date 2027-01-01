@@ -1,6 +1,6 @@
 import React from "react";
-import { AppState } from "react-native";
 import { useShallow } from "zustand/react/shallow";
+import { onAppReturn } from "@/lib/device/appFront";
 import { isMac } from "@/lib/device/idiom";
 import { checkOllama } from "@/lib/ollama/connection";
 import { OLLAMA_RETRY_INTERVAL_MS } from "@/lib/ollama/constants";
@@ -19,10 +19,7 @@ export function useWatchOllama(): void {
   React.useEffect(() => {
     if (!isMac()) return undefined;
     void checkOllama();
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void checkOllama();
-    });
-    return (): void => subscription.remove();
+    return onAppReturn(() => void checkOllama());
   }, []);
   React.useEffect(() => {
     if (!isMac() || phase === "running") return undefined;
@@ -42,7 +39,7 @@ export function useOllamaConnection(): OllamaConnection {
     })),
   );
   const version = useOllamaStore((s) => s.version);
-  const isCloudOff = useOllamaStore((s) => s.isCloudOff);
+  const isCloudOff = useOllamaPrefsStore((s) => s.isCloudOff);
   const hasSeenOllama = useOllamaPrefsStore((s) => s.hasSeenOllama);
   const [now, setNow] = React.useState(() => Date.now());
   const { status, canOpen, changesAt } = describeOllama({ ...facts, hasSeenOllama }, now);

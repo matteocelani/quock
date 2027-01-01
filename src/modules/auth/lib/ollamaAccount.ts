@@ -79,10 +79,15 @@ export function chooseOllama(): void {
   useOllamaStore.getState().requestAccountCheck();
 }
 
-// Back to Quock's own sign-in to Ollama Cloud, chosen in Settings. Models on this Mac stay with Ollama.
+// Quock's own sign-in to Ollama Cloud, once it is made. Models on this Mac stay with Ollama.
 export function chooseDirectCloud(): void {
   cancelOllamaSignIn();
-  useOllamaPrefsStore.getState().setCloudBackend("direct");
+  const prefs = useOllamaPrefsStore.getState();
+  const { phase, isAppInstalled } = useOllamaStore.getState();
+  const isOllamaGone = phase !== "running" && isAppInstalled === false;
+  // Its switch is let go only when the person said so, and is read again if an Ollama answers.
+  if (isOllamaGone && useOllamaSignInStore.getState().isTurningCloudOn) prefs.setCloudOff(false);
+  prefs.setCloudBackend("direct");
 }
 
 export async function signOutOfOllama(): Promise<void> {
@@ -93,38 +98,66 @@ export async function signOutOfOllama(): Promise<void> {
 
 // Moves at every start and cancel, so a wait that was given up cannot report.
 let attempt = 0;
+// Ends the pause between two looks, so a cancel is answered at once.
+let endPause: (() => void) | null = null;
 
 function openSignInPage(url: string): Promise<void> {
   return Linking.openURL(url).then(() => undefined);
 }
 
-async function waitForAccount(mine: number): Promise<boolean> {
+// `ask` gives what to do with the account once there is one, null until then.
+async function waitForAccount(mine: number, ask: () => Promise<(() => void) | null>): Promise<boolean> {
   while (mine === attempt) {
-    await new Promise<void>((resolve) => setTimeout(resolve, OLLAMA_SIGN_IN_POLL_MS));
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, OLLAMA_SIGN_IN_POLL_MS);
+      endPause = (): void => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
     if (mine !== attempt) return false;
-    const answer = await askOllamaAccount();
+    const take = await ask();
     if (mine !== attempt) return false;
-    if (answer.kind !== "signedIn") continue;
-    applyAnswer(answer);
+    if (take === null) continue;
+    take();
     useOllamaSignInStore.getState().setPhase("idle");
     return true;
   }
   return false;
 }
 
-// Opens ollama.com in the browser and waits, with no time limit, until Ollama holds an account. False when cancelled.
-export async function signInToOllama(): Promise<boolean> {
+// Quock's own sign-in to Ollama Cloud, with the same page in the browser and the same wait. False when cancelled.
+export async function signInToCloud(url: string, isSignedIn: () => Promise<boolean>): Promise<boolean> {
   const mine = ++attempt;
   const { setPhase } = useOllamaSignInStore.getState();
   setPhase("opening");
+  try {
+    await openSignInPage(url);
+  } catch (err) {
+    if (mine === attempt) setPhase("failed");
+    throw err;
+  }
+  if (mine !== attempt) return false;
+  setPhase("waiting", url);
+  return waitForAccount(mine, async () => ((await isSignedIn()) ? (): void => undefined : null));
+}
+
+// Opens ollama.com in the browser and waits, with no time limit, until Ollama holds an account. False when cancelled.
+export async function signInToOllama(): Promise<boolean> {
+  const mine = ++attempt;
+  const { setPhase, askAboutAccount } = useOllamaSignInStore.getState();
+  setPhase("opening");
   const answer = await askOllamaAccount();
   if (mine !== attempt) return false;
-  isNextAccountExpected = true;
   if (answer.kind === "signedIn") {
     applyAnswer(answer);
     setPhase("idle");
-    return true;
+    if (useOllamaStore.getState().accountStatus === "signedIn") return true;
+    // An account Ollama already held is not one the person just signed in with.
+    askAboutAccount();
+    return false;
   }
+  isNextAccountExpected = true;
   try {
     if (answer.kind === "unavailable" || answer.signinUrl === null) throw new OllamaError("accountUnavailable");
     await openSignInPage(answer.signinUrl);
@@ -136,7 +169,10 @@ export async function signInToOllama(): Promise<boolean> {
   }
   if (mine !== attempt) return false;
   setPhase("waiting", answer.signinUrl);
-  return waitForAccount(mine);
+  return waitForAccount(mine, async () => {
+    const next = await askOllamaAccount();
+    return next.kind === "signedIn" ? (): void => applyAnswer(next) : null;
+  });
 }
 
 export async function reopenOllamaSignIn(): Promise<void> {
@@ -146,6 +182,7 @@ export async function reopenOllamaSignIn(): Promise<void> {
 
 export function cancelOllamaSignIn(): void {
   attempt += 1;
+  endPause?.();
   isNextAccountExpected = false;
   useOllamaSignInStore.getState().setPhase("idle");
 }

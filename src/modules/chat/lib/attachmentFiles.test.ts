@@ -2,8 +2,9 @@ import { AttachmentRepository } from "@/lib/db/attachmentRepository";
 import { ChatRepository } from "@/lib/db/chatRepository";
 import { MessageRepository } from "@/lib/db/messageRepository";
 import { openTestDb } from "@/lib/db/testSqlite";
+import * as idiom from "@/lib/device/idiom";
 import type { ChatId } from "@/lib/types/ids";
-import { deleteWithFiles, discardPicked, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { deleteWithFiles, discardPicked, discardUnsent, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { disk, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
@@ -61,6 +62,32 @@ describe("the files behind attachments", () => {
     [own, held, outside].forEach(discardPicked);
     releaseFiles("tile");
     expect([...disk.keys()].sort()).toEqual([held, outside].sort());
+  });
+
+  it("discards what a draft let go of, but not what was sent meanwhile or is still in another draft", async () => {
+    const [dropped, sent, held] = [file("DocumentPicker/a.pdf"), file("DocumentPicker/b.pdf"), file("DocumentPicker/c.pdf")];
+    const outside = "file:///Users/me/notes.pdf";
+    disk.set(outside, BYTES);
+    holdFiles("other draft", [held]);
+    let endSend = (): void => undefined;
+    void keepFilesWhile(new Promise<void>((resolve) => { endSend = resolve; }));
+    const done = discardUnsent(attachments, [dropped, sent, held, outside]);
+    await chatWith(sent);
+    endSend();
+    await done;
+    releaseFiles("other draft");
+    expect([...disk.keys()].sort()).toEqual([sent, held, outside].sort());
+  });
+
+  it("never deletes a Mac file outside the app, whatever its folder is called", () => {
+    const original = "file:///Users/me/DocumentPicker/mine.pdf";
+    disk.set(original, BYTES);
+    const mac = jest.spyOn(idiom, "isMac").mockReturnValue(true);
+    discardPicked(original);
+    const copy = file("DocumentPicker/a.pdf");
+    discardPicked(copy);
+    mac.mockRestore();
+    expect([...disk.keys()]).toEqual([original]);
   });
 
   describe("deleting a chat", () => {

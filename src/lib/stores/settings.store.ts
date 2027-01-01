@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { isMac } from "@/lib/device/idiom";
 import { mmkvStorage } from "@/lib/stores/mmkv-storage";
 
 export type ThemeMode = "system" | "light" | "dark";
@@ -54,6 +55,13 @@ const DEFAULT_MEMORY = true;
 // Bumped when the consent text gains a new category of processing or recipient (PRIVACY.md §10); 2 added on-device
 // memory, 3 the model registry.
 export const AI_CONSENT_VERSION = 3;
+// The Mac has words of its own (Ollama downloads the models there, and its account signs in), so they are counted apart:
+// a change on one side never asks the other again. From 101, so an acceptance of the phone's words never passes here.
+export const MAC_AI_CONSENT_VERSION = 101;
+
+export function currentConsentVersion(): number {
+  return isMac() ? MAC_AI_CONSENT_VERSION : AI_CONSENT_VERSION;
+}
 
 // Consent counts only for the current wording, so a bumped version re-shows the gate without touching anything else.
 export function hasCurrentAiConsent(
@@ -62,7 +70,7 @@ export function hasCurrentAiConsent(
   return (
     state.aiConsentAcceptedAt !== null &&
     state.aiConsentVersion !== null &&
-    state.aiConsentVersion >= AI_CONSENT_VERSION
+    state.aiConsentVersion >= currentConsentVersion()
   );
 }
 
@@ -111,7 +119,7 @@ export const useSettingsStore = create<SettingsState>()(
       acceptAiConsent: (): void => {
         set({
           aiConsentAcceptedAt: Date.now(),
-          aiConsentVersion: AI_CONSENT_VERSION,
+          aiConsentVersion: currentConsentVersion(),
         });
       },
       setOnDeviceOnly: (isOnDeviceOnly): void => {

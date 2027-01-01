@@ -21,7 +21,7 @@ const RATE_LIMIT = /rate limit|too many (?:concurrent )?requests/i;
 const TOO_LONG =
   /longer than the (?:model'?s? )?context|maximum context length|exceeds the (?:available )?context|context (?:length|window) exceeded|prompt (?:is )?too long|input (?:length )?exceeds/i;
 const LOW_MEMORY = /out[ -]of[ -]memory|insufficient memory|more system memory|failed to allocate|requires .{1,20}B but only/i;
-const MEMORY_NUMBERS = /([\d.]+)\s*([KMGT]?i?B)\b.*?only\s+([\d.]+)\s*([KMGT]?i?B)\b/i;
+const MEMORY_NUMBERS = /([\d.]+)\s*([KMGT]?i?B)\b.*?(?:only\s+|available\s+\()([\d.]+)\s*([KMGT]?i?B)\b/i;
 const NEWER_OLLAMA = /requires (?:a newer version|ollama version\s+v?(\d+(?:\.\d+)+)|ollama\s+v?(\d+(?:\.\d+)+))/i;
 const UNIT_POWER: Readonly<Record<string, number>> = { K: 1, M: 2, G: 3, T: 4 };
 const BINARY_STEP = 1024;

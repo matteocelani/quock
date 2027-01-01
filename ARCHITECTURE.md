@@ -142,6 +142,7 @@ count updates the ledger in the same commit.
 | Guard | Script |
 | --- | --- |
 | Import direction, views reading `lib/db`, modules importing UI, the module order | `node scripts/check-imports.cjs` |
+| A hook of `components/mac` called from shared code: that folder is empty in every other build | `node scripts/check-imports.cjs` |
 | react-native `Text` and `Pressable` (and gesture-handler's) outside `ui/`, its `Touchable*`, `Dimensions` and a default import anywhere; window, inset or `Platform` reads outside `lib/device` and `layout/`; `Modal` outside `layout/Presenter` | ESLint `no-restricted-imports` |
 | Hand-written patterns (styled `<Text>`, numeric `style`, `label` (#000) as an ink) | `node scripts/check-ledger.cjs` |
 | Hand-written `flex-row` + `gap` (hard at zero, with no ledger) | `node scripts/check-ledger.cjs` |

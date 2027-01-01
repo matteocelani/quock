@@ -31,7 +31,15 @@ const running = new Map<string, AbortController>();
 
 function save(): void {
   const pulls = [...useOllamaPullsStore.getState().pulls.values()];
-  writeUnfinishedPulls(pulls.map(({ model, tally }) => ({ model, completed: tally.completed, total: tally.total })));
+  writeUnfinishedPulls(
+    pulls.map(({ model, tally, failure, neededVersion }) => ({
+      model,
+      completed: tally.completed,
+      total: tally.total,
+      failure,
+      neededVersion,
+    })),
+  );
 }
 
 function put(pull: OllamaPull): void {
@@ -78,10 +86,17 @@ async function failureOf(err: unknown): Promise<Pick<OllamaPull, "failure" | "ne
   return { failure: isStopped ? "ollamaStopped" : "connectionLost", neededVersion: null };
 }
 
+// Ollama takes a name in any case, so "Gemma4:12b" carries on the download of "gemma4:12b".
+function knownSpelling(model: string): string {
+  const known = [...useOllamaPullsStore.getState().pulls.keys()];
+  return known.find((name) => name.toLowerCase() === model.toLowerCase()) ?? model;
+}
+
 // Starts a download, or carries on one that was paused or stopped. True once the model is installed, false when it
-// stopped for any reason; the reason is in the store.
-export async function startOllamaPull(name: string): Promise<boolean> {
-  const model = withTag(name);
+// stopped for any reason; the reason is in the store. The download leaves its list only after `onInstalled`, which reads
+// the installed models again: between the two lists an Ollama with one model would look empty.
+export async function startOllamaPull(name: string, onInstalled?: () => Promise<void>): Promise<boolean> {
+  const model = knownSpelling(withTag(name));
   if (running.has(model)) return false;
   const controller = new AbortController();
   running.set(model, controller);
@@ -92,7 +107,8 @@ export async function startOllamaPull(name: string): Promise<boolean> {
   try {
     await readPull(model, first, controller.signal);
     if (controller.signal.aborted) return false;
-    useOllamaPullsStore.getState().remove(model, true);
+    await onInstalled?.();
+    useOllamaPullsStore.getState().remove(model);
     return true;
   } catch (err) {
     if (controller.signal.aborted) return false;

@@ -2,7 +2,7 @@
 
 import { OllamaError } from "@/lib/api/errors";
 import { isMac } from "@/lib/device/idiom";
-import { useOllamaStore } from "@/lib/stores/ollama.store";
+import { type OllamaState, useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { hasCurrentAiConsent, useSettingsStore } from "@/lib/stores/settings.store";
 
@@ -11,26 +11,41 @@ export type CloudBlock = "noConsent" | "cloudOff" | "signedOut" | "accountChange
 interface CloudFacts {
   hasConsent: boolean;
   isOllamaBackend: boolean;
-  isCloudOff: boolean;
+  isSwitchedOff: boolean;
   accountStatus: string;
 }
 
-function blockFrom({ hasConsent, isOllamaBackend, isCloudOff, accountStatus }: CloudFacts): CloudBlock | null {
+function blockFrom({ hasConsent, isOllamaBackend, isSwitchedOff, accountStatus }: CloudFacts): CloudBlock | null {
   if (!hasConsent) return "noConsent";
   // Before the backend: Quock's own sign-in must not be a way around the switch the person set in Ollama.
-  if (isCloudOff) return "cloudOff";
+  if (isSwitchedOff) return "cloudOff";
   if (!isOllamaBackend) return null;
   if (accountStatus === "differs") return "accountChanged";
   return accountStatus === "signedOut" ? "signedOut" : null;
 }
 
+// The switch outlives the Ollama it was set in. With that one removed, or from a command line and not running, nobody
+// can be asked about it but the person.
+export function isSwitchUnanswered(): boolean {
+  return useOllamaPrefsStore.getState().isCloudOff && isGone(useOllamaStore.getState());
+}
+
+export function useIsSwitchUnanswered(): boolean {
+  const isOllamaGone = useOllamaStore(isGone);
+  return useOllamaPrefsStore((s) => s.isCloudOff) && isOllamaGone;
+}
+
+function isGone({ phase, isAppInstalled }: Pick<OllamaState, "phase" | "isAppInstalled">): boolean {
+  return phase === "stopped" && isAppInstalled === false;
+}
+
 function readCloudBlock(): CloudBlock | null {
-  const { isCloudOff, accountStatus } = useOllamaStore.getState();
+  const { cloudBackend, isCloudOff } = useOllamaPrefsStore.getState();
   return blockFrom({
     hasConsent: hasCurrentAiConsent(useSettingsStore.getState()),
-    isOllamaBackend: useOllamaPrefsStore.getState().cloudBackend === "ollama",
-    isCloudOff,
-    accountStatus,
+    isOllamaBackend: cloudBackend === "ollama",
+    isSwitchedOff: isCloudOff,
+    accountStatus: useOllamaStore.getState().accountStatus,
   });
 }
 
@@ -46,7 +61,7 @@ export function assertCloudAllowed(): void {
 export function useCloudBlock(): CloudBlock | null {
   const hasConsent = useSettingsStore(hasCurrentAiConsent);
   const isOllamaBackend = useOllamaPrefsStore((s) => s.cloudBackend === "ollama");
-  const isCloudOff = useOllamaStore((s) => s.isCloudOff);
+  const isSwitchedOff = useOllamaPrefsStore((s) => s.isCloudOff);
   const accountStatus = useOllamaStore((s) => s.accountStatus);
-  return isMac() ? blockFrom({ hasConsent, isOllamaBackend, isCloudOff, accountStatus }) : null;
+  return isMac() ? blockFrom({ hasConsent, isOllamaBackend, isSwitchedOff, accountStatus }) : null;
 }

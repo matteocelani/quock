@@ -2,13 +2,14 @@
 // own selection, handles, edit menu (with Deep Dive and Search the Web) and link menu all work in the reply.
 
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import {
   DEEP_DIVE_ACTION_ID,
   selectionMenuItems,
   useSelectionActions,
   WEB_SEARCH_ACTION_ID,
 } from "@/components/chat/SelectionActionsContext";
+import { ReplyMenuContext } from "@/components/chat/ReplyMenuContext";
 import { HoldOpeningContext } from "@/components/chat/useThreadOpening";
 import { openHref } from "@/components/chat/markdown/openHref";
 import type { BlockNode } from "@/lib/markdown/parseMarkdown";
@@ -19,14 +20,16 @@ import {
   segmentBlocks,
 } from "@/lib/markdown/selectableDoc";
 import { nativeText } from "@/lib/design/tokens";
+import { grow, useReadingScale } from "@/lib/device/readingScale";
 import { linkShareFailedToast } from "@/lib/hooks/systemToasts";
 import { useToast } from "@/lib/hooks/useToast";
+import { shareItems } from "@/lib/mac/shareItems";
 import { NativeSelectableText } from "@/lib/native/NativeSelectableText";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 
 function shareHref(href: string, toast: (options: ToastOptions) => void): void {
-  Share.share({ url: href, message: href }).catch((error: unknown) => {
+  shareItems({ url: href, message: href }).catch((error: unknown) => {
     console.warn("NativeMarkdown: failed to share link", href, error);
     toast(linkShareFailedToast(() => shareHref(href, toast)));
   });
@@ -41,6 +44,8 @@ interface SelectableSegmentProps {
 function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): React.ReactElement | null {
   const colors = useThemeColors();
   const selection = useSelectionActions();
+  const replyMenu = useContext(ReplyMenuContext);
+  const scale = useReadingScale();
   const toast = useToast();
   const [height, setHeight] = useState<number>(0);
   const canWebSearch = selection?.canWebSearch ?? false;
@@ -56,8 +61,10 @@ function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): Reac
           link: colors.primary,
         },
         actions: hasActions ? selectionMenuItems(canWebSearch, isDisabled) : [],
+        ...(replyMenu !== null ? { emptyActions: replyMenu.items } : {}),
+        scale,
       }),
-    [blocks, canWebSearch, colors.foreground, colors.labelSecondary, colors.primary, hasActions, isDisabled],
+    [blocks, canWebSearch, colors.foreground, colors.labelSecondary, colors.primary, hasActions, isDisabled, replyMenu, scale],
   );
   const isMeasured = height > 0;
   useEffect(() => {
@@ -70,11 +77,14 @@ function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): Reac
   const handleMenuAction = useCallback(
     (event: { nativeEvent: { id: string; text: string } }): void => {
       const { id, text } = event.nativeEvent;
-      if (text.length === 0) return;
+      if (text.length === 0) {
+        replyMenu?.onItemPress(id);
+        return;
+      }
       if (id === DEEP_DIVE_ACTION_ID) onDeepDive?.(text);
       else if (id === WEB_SEARCH_ACTION_ID) onWebSearch?.(text);
     },
-    [onDeepDive, onWebSearch],
+    [onDeepDive, onWebSearch, replyMenu],
   );
   if (NativeSelectableText === null) return null;
   return (
@@ -84,7 +94,7 @@ function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): Reac
       style={{
         height: Math.max(height, 1),
         opacity: height > 0 ? 1 : 0,
-        marginBottom: nativeText.blockGap,
+        marginBottom: grow(nativeText.blockGap, scale),
       }}
       onMenuAction={handleMenuAction}
       onLinkPress={(event): void => openHref(event.nativeEvent.href, toast)}

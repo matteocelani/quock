@@ -3,8 +3,10 @@ module.exports = {
   preset: "jest-expo",
   // The optional `(\\.pnpm/[^/]+/node_modules/)?` group lets the whitelist also match pnpm's nested `node_modules/.pnpm/<pkg>@<ver>/node_modules/<pkg>/...` layout; without it Jest treats every RN/Expo source under .pnpm as already-built and chokes on ESM.
   transformIgnorePatterns: [
-    "node_modules/(?!(\\.pnpm/[^/]+/node_modules/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|nativewind|@gorhom/.*|@shopify/.*|zustand))",
+    "node_modules/(?!(\\.pnpm/[^/]+/node_modules/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|nativewind|@gorhom/.*|@shopify/.*|zustand|lucide-react-native))",
   ],
+  // Each icon is its own ES module, which the preset does not compile.
+  transform: { "^.+\\.mjs$": "babel-jest" },
   moduleNameMapper: {
     "^@/gotypes$": "<rootDir>/codegen/gotypes.gen.ts",
     "^@/(.*)$": "<rootDir>/src/$1",

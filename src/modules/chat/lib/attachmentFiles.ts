@@ -3,6 +3,7 @@
 
 import { Directory, File, Paths } from "expo-file-system";
 import type { AttachmentRepository } from "@/lib/db/attachmentRepository";
+import { isMac } from "@/lib/device/idiom";
 import type { ChatId } from "@/lib/types/ids";
 import { ATTACHMENT_FILE_DIRS, FILES_PER_TURN } from "@/modules/chat/constants";
 import { iosAppUri, restoredFile, storedFile } from "@/modules/chat/lib/photoFile";
@@ -48,6 +49,8 @@ function keyOf(uri: string): string {
 
 function isAttachmentFile(uri: string): boolean {
   const folder = uri.split("/").at(-2) ?? "";
+  // A Mac's own folders can have these names too, and a dropped folder arrives by its real address.
+  if (isMac() && !uri.startsWith(`${iosAppUri() ?? ""}/`)) return false;
   return uri.startsWith("file:") && (ATTACHMENT_FILE_DIRS.includes(folder) || PASTED.test(nameOf(uri)));
 }
 
@@ -89,6 +92,19 @@ export function discardPicked(uri: string): void {
     if (picked.exists) picked.delete();
   } catch (err) {
     console.warn("attachmentFiles: could not delete a picked file", err);
+  }
+}
+
+// Files taken out of a draft, or left in the draft of a chat that is gone. A send may be giving one a row meanwhile, and a
+// branch may share it, so this waits for such work and asks the rows.
+export async function discardUnsent(attachments: Attachments, uris: readonly string[]): Promise<void> {
+  const own = uris.filter(isAttachmentFile);
+  if (own.length === 0) return;
+  try {
+    while (openWork.size > 0) await Promise.allSettled([...openWork]);
+    await deleteUnused(own.map((uri) => new File(uri)), await keysInUse(attachments));
+  } catch (err) {
+    console.warn("attachmentFiles: could not delete what a draft left", err);
   }
 }
 

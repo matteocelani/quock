@@ -35,6 +35,7 @@ function ChatPhoto(): React.ReactElement {
   // The last photo stays drawn while the viewer fades out.
   const photo = useOverlayStore((s) => s.photo);
   const close = useOverlayStore((s) => s.close);
+  const stepPhoto = useOverlayStore((s) => s.stepPhoto);
   return (
     <PhotoViewer
       isOpen={isOpen}
@@ -42,6 +43,7 @@ function ChatPhoto(): React.ReactElement {
       filename={photo?.filename ?? ""}
       stamp={photo === null ? "" : photoStamp(photo.sentAt, new Date())}
       onClose={(): void => close("photo")}
+      {...((photo?.siblings?.length ?? 0) > 1 ? { onStep: stepPhoto } : {})}
     />
   );
 }

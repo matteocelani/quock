@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { shallow } from "zustand/shallow";
 import { Stack } from "@/components/ui/Stack";
 import { nativeText } from "@/lib/design/tokens";
+import { grow, useReadingScale } from "@/lib/device/readingScale";
 import { anchorRelativeTo } from "@/lib/geometry/anchorRect";
 import { groupIntoUnits } from "@/lib/markdown/groupIntoUnits";
 import type { BlockNode, InlineNode } from "@/lib/markdown/parseMarkdown";
@@ -181,6 +182,7 @@ export function ExcerptUnits({
   renderBlock,
   renderItem,
 }: ExcerptUnitsProps): React.ReactElement {
+  const scale = useReadingScale();
   const units = React.useMemo(() => groupIntoUnits(blocks), [blocks]);
   // What every unit takes; `onLongPressExcerpt` stays out when absent, since the units take it as optional.
   const triggerOf = (key: string): UnitTrigger & { isHighlighted: boolean } => {
@@ -204,7 +206,7 @@ export function ExcerptUnits({
           ? block.items
           : [];
       out.push(
-        <Stack key={i} gap={LIST_ITEM_GAP} style={{ marginBottom: BLOCK_GAP }}>
+        <Stack key={i} style={{ gap: grow(LIST_ITEM_GAP, scale), marginBottom: grow(BLOCK_GAP, scale) }}>
           {items.map((item, idx) => (
             <ItemUnit
               key={idx}

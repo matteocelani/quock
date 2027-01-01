@@ -3,7 +3,8 @@
 
 import { mathToSegments } from "@/lib/markdown/mathText";
 import type { BlockNode, InlineNode } from "@/lib/markdown/parseMarkdown";
-import { nativeText, type NativeTextStyleKey } from "@/lib/design/tokens";
+import { nativeText, type NativeTextStyle, type NativeTextStyleKey } from "@/lib/design/tokens/type";
+import { grow } from "@/lib/device/readingScale";
 
 export interface SelectableRun {
   text: string;
@@ -137,19 +138,45 @@ export function segmentBlocks(
 export interface SelectablePayloadInput {
   blocks: SelectableBlock[];
   colors: { label: string; secondary: string; link: string };
-  actions: { id: string; title: string; isDisabled?: boolean }[];
+  actions: SelectableAction[];
+  // The menu of a right click with nothing selected; only the Mac has one.
+  emptyActions?: readonly SelectableAction[];
+  // How much larger than drawn the text is set (`useReadingScale`).
+  scale?: number;
+}
+
+export interface SelectableAction {
+  id: string;
+  title: string;
+  isDisabled?: boolean;
+}
+
+// Every measure of a style grows with its words, so an enlarged reply keeps its proportions.
+export function grownStyle(style: NativeTextStyle, scale: number): NativeTextStyle {
+  const grown = Object.fromEntries(
+    Object.entries(style).map(([key, value]) => [key, typeof value === "number" ? grow(value, scale) : value]),
+  );
+  return { ...style, ...grown };
+}
+
+function grownStyles(scale: number): Record<string, NativeTextStyle> {
+  if (scale === 1) return nativeText.styles;
+  return Object.fromEntries(Object.entries(nativeText.styles).map(([key, style]) => [key, grownStyle(style, scale)]));
 }
 
 // One JSON string crosses the bridge, so the native side decodes a single prop instead of a tree of records.
 export function buildPayload(input: SelectablePayloadInput): string {
+  const { scale = 1 } = input;
   return JSON.stringify({
     blocks: input.blocks.map((block) => ({
       ...block,
+      ...(block.spacingAfter !== undefined ? { spacingAfter: grow(block.spacingAfter, scale) } : {}),
       runs: block.runs.map((run) => ({ ...run })),
     })),
-    styles: nativeText.styles,
+    styles: grownStyles(scale),
     colors: input.colors,
     actions: input.actions,
-    codeFontSize: nativeText.codeFontSize,
+    emptyActions: input.emptyActions,
+    codeFontSize: grow(nativeText.codeFontSize, scale),
   });
 }

@@ -101,6 +101,12 @@ function isLikelyBinary(text: string): boolean {
   return bad / sample.length > DOCUMENT_BINARY_REPLACEMENT_RATIO;
 }
 
+// A README, a Makefile or a dotfile names no type: its first bytes say whether it can be read.
+export function isTextData(data: Uint8Array): boolean {
+  const head = data.subarray(0, DOCUMENT_BINARY_SNIFF_CHARS);
+  return head.length > 0 && !head.includes(0) && !isLikelyBinary(decodeDocumentText(head));
+}
+
 export interface TextDocInput {
   filename: string;
   data: Uint8Array;

@@ -80,15 +80,17 @@ describe("useSendBlock", () => {
   beforeEach(() => {
     mockRemoved = null;
     useSettingsStore.getState().acceptAiConsent();
-    useOllamaPrefsStore.setState({ cloudBackend: "ollama", hasSeenOllama: true });
-    useOllamaStore.setState({ phase: "running", isCloudOff: false, accountStatus: "signedIn" });
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama", hasSeenOllama: true, isCloudOff: false });
+    useOllamaStore.setState({ phase: "running", accountStatus: "signedIn" });
   });
 
   it("names what stops a local model and a cloud one apart", () => {
     const restore = pretendMac();
+    useSettingsStore.getState().acceptAiConsent();
     mockPinned = LOCAL;
     expect(reason()).toBeNull();
-    useOllamaStore.setState({ phase: "stopped", isCloudOff: true });
+    useOllamaStore.setState({ phase: "stopped" });
+    useOllamaPrefsStore.setState({ isCloudOff: true });
     expect(reason()).toBe("ollamaNotRunning");
     useOllamaStore.setState({ phase: "running" });
     mockRemoved = LOCAL;
@@ -99,7 +101,8 @@ describe("useSendBlock", () => {
   });
 
   it("never stops a send off the Mac", () => {
-    useOllamaStore.setState({ phase: "stopped", isCloudOff: true });
+    useOllamaStore.setState({ phase: "stopped" });
+    useOllamaPrefsStore.setState({ isCloudOff: true });
     mockPinned = CLOUD;
     expect(reason()).toBeNull();
   });

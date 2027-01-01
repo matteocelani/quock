@@ -6,10 +6,12 @@ import { StyleSheet, View } from "react-native";
 import { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Brain from "lucide-react-native/icons/brain";
 import { Chip } from "@/components/patterns/Chip";
+import { MacStepRow, MacThinkingHeader } from "@/components/mac/thread/MacThinking";
 import { AnimatedStack } from "@/components/ui/AnimatedStack";
 import { Text } from "@/components/ui/Text";
 import { thoughtLabel } from "@/components/chat/replyCopy";
 import { StepRow } from "@/components/chat/ThinkingSteps";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, timings } from "@/lib/design/tokens";
 import { springEasing } from "@/lib/design/motion";
@@ -38,6 +40,7 @@ export interface ThinkingBlockProps {
 
 // Reasoning arrives as blank-line separated paragraphs; each becomes its own quiet line under the rule.
 const PARAGRAPH_BREAK = /\n{2,}/;
+const Step = IS_MAC_BUILD ? MacStepRow : StepRow;
 const EMPTY_STARTS: readonly number[] = [];
 
 // design: 20-conversation.html#Conversation · thinking (unnamed steps)
@@ -115,6 +118,9 @@ function ThinkingBlockImpl({
   return (
     <View className="items-start self-stretch">
       {/* Live work is marked in the signature ink; once landed the glyph settles to tertiary. */}
+      {IS_MAC_BUILD ? (
+        <MacThinkingHeader label={label} detail={suffix} isLive={liveThinking} isOpen={open} onPress={(): void => setOpenOverride(!open)} />
+      ) : (
       <Chip
         variant="disclosure"
         icon={Brain}
@@ -127,6 +133,7 @@ function ThinkingBlockImpl({
         accessibilityLabel={open ? "Hide thinking" : "Show thinking"}
         testID="thinking-block-toggle"
       />
+      )}
       {open && steps !== null ? (
         <View
           className="self-stretch"
@@ -138,7 +145,7 @@ function ThinkingBlockImpl({
           testID="thinking-steps"
         >
           {steps.map((step, index) => (
-            <StepRow
+            <Step
               key={index}
               step={step}
               isLast={index === stepCount - 1}
@@ -175,7 +182,7 @@ function ThinkingBlockImpl({
           {paragraphs.map((paragraph, index) => (
             <Text
               key={index}
-              variant="footnote"
+              variant={IS_MAC_BUILD ? "callout" : "footnote"}
               tone="muted"
               style={{ lineHeight: componentLayout.thinkingSteps.bodyLineHeight }}
               selectable

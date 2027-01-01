@@ -42,7 +42,7 @@ export function Presenter({
   testID,
   children,
 }: PresenterProps): React.ReactElement {
-  const { present } = useOverlayHost();
+  const { present, isWindowOpen } = useOverlayHost();
   useDismissable(isOpen, onRequestClose);
   useEffect(() => {
     if (!isOpen || !hasToasts) return;
@@ -50,7 +50,8 @@ export function Presenter({
   }, [isOpen, hasToasts, present]);
   return (
     <Modal
-      visible={isOpen}
+      // Hidden with its window: a Modal comes up again only after it was.
+      visible={isOpen && isWindowOpen}
       transparent
       animationType={animation}
       onRequestClose={onRequestClose}

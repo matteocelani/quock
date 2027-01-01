@@ -56,6 +56,12 @@ describe("resolveAuthRoute", () => {
     expect(resolveAuthRoute({ ...again, hasConsent: false })).toBe("stay");
     expect(resolveAuthRoute(again)).toBe("/c");
   });
+  it("keeps the Mac's first page open when it was opened again, and only there", () => {
+    const setup = { ...base, isMac: true, isOnLogin: true, isSetupOpen: true };
+    expect(resolveAuthRoute(setup)).toBe("stay");
+    expect(resolveAuthRoute({ ...setup, hasConsent: false, isOnDeviceOnly: true })).toBe("stay");
+    expect(resolveAuthRoute({ ...setup, isMac: false, status: "authenticated" })).toBe("/c");
+  });
   it("sends an on-device-only person back to Home unless they opened Consent", () => {
     const local = { ...base, isOnDeviceOnly: true, isOnLogin: true };
     expect(resolveAuthRoute(local)).toBe("/c");

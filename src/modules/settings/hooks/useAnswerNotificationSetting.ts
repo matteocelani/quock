@@ -1,7 +1,8 @@
 // The Settings "Answer notifications" switch: asks iOS when turned on and stays in step with the real permission.
 
-import { useCallback, useEffect } from "react";
-import { AppState } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { onAppReturn } from "@/lib/device/appFront";
+import { isMac } from "@/lib/device/idiom";
 import { useToast } from "@/lib/hooks/useToast";
 import { notifyFailedToast } from "@/lib/hooks/toastCatalog";
 import { notificationsDeniedToast } from "@/lib/hooks/systemToasts";
@@ -14,12 +15,15 @@ import {
 export interface UseAnswerNotificationSettingResult {
   isEnabled: boolean;
   onChange: (isNextEnabled: boolean) => void;
+  // The system refused, here or in its own settings; the Mac says so under the switch.
+  isDenied: boolean;
 }
 
 export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResult {
   const isEnabled = useSettingsStore((s) => s.isAnswerNotificationEnabled);
   const setEnabled = useSettingsStore((s) => s.setAnswerNotificationEnabled);
   const toast = useToast();
+  const [isDenied, setIsDenied] = useState<boolean>(false);
   // iOS asks only once, so after a denial the toast is the one way back to the permission.
   const onChange = useCallback(
     (isNextEnabled: boolean): void => {
@@ -32,7 +36,8 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
         requestAnswerNotificationPermission()
           .then((isGranted) => {
             setEnabled(isGranted);
-            if (!isGranted) {
+            setIsDenied(!isGranted);
+            if (!isGranted && !isMac()) {
               toast(notificationsDeniedToast());
             }
           })
@@ -49,21 +54,19 @@ export function useAnswerNotificationSetting(): UseAnswerNotificationSettingResu
   // A permission revoked in iOS Settings, or a backup restored onto a new phone, would leave the switch promising a
   // banner iOS drops. Checked on open and on every return from iOS Settings.
   useEffect(() => {
-    if (!isEnabled) return undefined;
+    if (!isEnabled && !isDenied) return undefined;
     const syncWithPermission = (): void => {
       hasAnswerNotificationPermission()
         .then((isAllowed) => {
           if (!isAllowed) setEnabled(false);
+          setIsDenied(!isAllowed);
         })
         .catch((err: unknown) => {
           console.warn("[settings] notification permission check failed:", err);
         });
     };
     syncWithPermission();
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") syncWithPermission();
-    });
-    return () => subscription.remove();
-  }, [isEnabled, setEnabled]);
-  return { isEnabled, onChange };
+    return onAppReturn(syncWithPermission);
+  }, [isEnabled, isDenied, setEnabled]);
+  return { isEnabled, onChange, isDenied };
 }

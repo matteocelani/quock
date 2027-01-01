@@ -8,13 +8,13 @@ import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth
 import { isSameAccount, readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import { OllamaError } from "@/lib/api/errors";
 import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
-import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { isMac } from "@/lib/device/idiom";
 import { checkOllama } from "@/lib/ollama/connection";
+import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useOllamaSession } from "@/modules/auth/hooks/useOllamaSession";
 import { refreshOllamaAccount, signOutOfOllama } from "@/modules/auth/lib/ollamaAccount";
@@ -33,6 +33,8 @@ export interface AuthContextValue {
   // Re-runs the `/api/me` probe; useful after the connect-URL browser closes.
   refresh: () => Promise<ProbeResult>;
   signOut: () => Promise<void>;
+  // Ends and erases the sign-in Quock itself holds, whoever the account on screen belongs to.
+  eraseOwnSignIn: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(
@@ -110,6 +112,12 @@ export function AuthProvider({
       return { isSignedIn: false, failure };
     }
   }, [client, setUser]);
+  // Read at the call: a sign-in may have just changed who holds the account.
+  const refresh = React.useCallback(
+    (): Promise<ProbeResult> =>
+      isMac() && useOllamaPrefsStore.getState().cloudBackend === "ollama" ? probeOllama() : probeUser(),
+    [probeUser],
+  );
   const session = useOllamaSession();
   const isOllama = session !== null;
   // Bootstrap on mount — the keypair already exists (or will be created on first signed request), and `/api/me` tells us whether the server has bound it to a user yet.
@@ -135,14 +143,27 @@ export function AuthProvider({
     signOutsRef.current += 1;
     client.setSignedOut(true);
   }, [client, isOllama]);
+  // True while the keychain holds Quock's own key. One that cannot be read may still be there.
+  const hasOwnKey = React.useCallback(async (): Promise<boolean> => {
+    try {
+      return (await SecureStore.getItemAsync(KEYPAIR_SEED_STORE_KEY)) !== null;
+    } catch (err) {
+      console.warn("AuthContext: could not look for the stored key", err);
+      return true;
+    }
+  }, []);
   // Drop the in-memory keypair cache on sign-out; without it the ApiClient keeps signing with the wiped key and the next sign-in re-auths the same account (only a full restart cleared it).
-  const signOut = React.useCallback(async (): Promise<void> => {
+  const eraseOwnSignIn = React.useCallback(async (): Promise<void> => {
     signOutsRef.current += 1;
     client.setSignedOut(true);
+    const wasSignedIn = readKnownAccount() !== null;
     // Before the network: an app closed while it waits must not open as this account on the stored record alone.
     writeKnownAccount(null);
     try {
-      await apiSignOut(client);
+      // With neither an account nor a key there is no session to end, and asking would make a new key. With cloud off in
+      // Ollama nothing may reach ollama.com, this included: without its key the session is of no use to anyone.
+      const isClosed = isMac() && useOllamaPrefsStore.getState().isCloudOff;
+      if (!isClosed && (wasSignedIn || (await hasOwnKey()))) await apiSignOut(client);
     } catch (err) {
       // Server call is best-effort so an offline user still lands on the login screen.
       console.warn("AuthContext signOut: server signout failed:", err);
@@ -155,9 +176,14 @@ export function AuthProvider({
     resetKeypairCache();
     setUser(null);
     setStatus("unauthenticated");
-    if (isMac()) useOllamaPrefsStore.getState().setCloudBackend(null);
+  }, [client, hasOwnKey, resetKeypairCache, setUser]);
+  const signOut = React.useCallback(async (): Promise<void> => {
+    await eraseOwnSignIn();
+    // An Ollama that answers is who signs in from here on. Without one the choice is open again.
+    const isOllamaHere = useOllamaStore.getState().phase === "running";
+    if (isMac()) useOllamaPrefsStore.getState().setCloudBackend(isOllamaHere ? "ollama" : null);
     queryClient.removeQueries({ queryKey: queryKeys.user() });
-  }, [client, queryClient, resetKeypairCache, setUser]);
+  }, [eraseOwnSignIn, queryClient]);
   // Local-only sign-out for the 401 bridge: the server already rejected the device key, so no revoke call.
   const clearLocalAuth = React.useCallback((): void => {
     client.setSignedOut(true);
@@ -175,30 +201,29 @@ export function AuthProvider({
     };
     return setOnAuthExpired(handler);
   }, [setOnAuthExpired, clearLocalAuth, showToast]);
-  // Clear the chat caches on every account boundary — sign-out, 401 expiry, OR a switch to a different account.
-  // The DB is already user-scoped; this drops React Query's chat entries so the next account never sees the previous one's. Skips the first resolve (nothing to clear yet).
   const shownUser = session === null ? user : session.user;
   const lastAccountId = useOllamaPrefsStore((s) => s.lastAccountId);
   const accountId = shownUser?.id ?? (isMac() ? (lastAccountId ?? undefined) : undefined);
   React.useEffect(() => {
     if (isMac() && shownUser !== null) useOllamaPrefsStore.getState().setLastAccountId(shownUser.id);
   }, [shownUser]);
-  const prevUserIdRef = React.useRef<string | undefined>(undefined);
-  React.useEffect(() => {
-    const currentId = accountId;
-    if (prevUserIdRef.current === currentId) return;
-    if (prevUserIdRef.current !== undefined) {
-      dropChatQueries(queryClient);
-    }
-    prevUserIdRef.current = currentId;
-  }, [accountId, queryClient]);
   const value = React.useMemo<AuthContextValue>(
     () =>
       session === null
-        ? { user, status, accountId, refresh: probeUser, signOut }
-        : { ...session, accountId, refresh: probeOllama, signOut: signOutOfOllama },
-    [session, user, status, accountId, probeUser, signOut],
+        ? { user, status, accountId, refresh, signOut, eraseOwnSignIn }
+        : { ...session, accountId, refresh, signOut: signOutOfOllama, eraseOwnSignIn },
+    [session, user, status, accountId, refresh, signOut, eraseOwnSignIn],
   );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+interface SharedAuthProviderProps {
+  value: AuthContextValue;
+  children: React.ReactNode;
+}
+
+// Hands a window the account another window's AuthProvider holds (the Mac's Settings window).
+export function SharedAuthProvider({ value, children }: SharedAuthProviderProps): React.ReactElement {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

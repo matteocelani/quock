@@ -3,7 +3,9 @@ import type { MacMenuItem } from "@/lib/mac/types";
 
 const IDLE_CHAT: MacMenuState = {
   isReady: true,
+  isInFront: true,
   view: "chat",
+  canCommandRow: false,
   isOllamaRunning: true,
   isTyping: false,
   canAttach: true,
@@ -73,8 +75,8 @@ describe("macMenuBar", () => {
   });
 
   it("leaves ⌘⌫ to a field that is being typed in", () => {
-    expect(commandsOf({ isTyping: true }).get("deleteChat")?.isDisabled).toBe(true);
-    expect(commandsOf().get("deleteChat")?.isDisabled).toBeUndefined();
+    expect(commandsOf({ isTyping: true }).get("deleteChat")?.key).toBeUndefined();
+    expect(commandsOf().get("deleteChat")?.key).toBe("delete");
   });
 
   it("stops the chat's own commands in the Models view", () => {
@@ -82,5 +84,13 @@ describe("macMenuBar", () => {
     for (const id of ["stop", "retry", "togglePin", "deleteChat", "openModelMenu"])
       expect(commands.get(id)?.isDisabled).toBe(true);
     expect(commands.get("showModels")?.isChecked).toBe(true);
+  });
+
+  it("commands a model only while one is selected in the Models view", () => {
+    const isOn = (state: Parameters<typeof commandsOf>[0]): boolean[] =>
+      ["modelDetails", "deleteModel"].map((id) => commandsOf(state).get(id)?.isDisabled !== true);
+    expect(isOn({ view: "models", canCommandRow: true })).toEqual([true, true]);
+    expect(isOn({ view: "models" })).toEqual([false, false]);
+    expect(isOn({ view: "chat", canCommandRow: true })).toEqual([false, false]);
   });
 });

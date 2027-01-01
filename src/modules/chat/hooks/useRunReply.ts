@@ -4,11 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import type { ApiClient } from "@/lib/api/client";
 import { deriveMessageErrorCode } from "@/lib/api/errors";
+import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
 import type { ThinkLevel } from "@/lib/db/chatModesRepository";
 import type { DbMessage } from "@/lib/db/types";
 import { queryKeys } from "@/lib/hooks/queryKeys";
-import { useResolveClient } from "@/lib/ollama/resolveClient";
+import { isLocalModelName } from "@/lib/ollama/modelNames";
+import { resolveWebClient, useResolveClient } from "@/lib/ollama/resolveClient";
 import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import type { Turn } from "@/modules/chat/hooks/useTurn";
@@ -20,7 +22,7 @@ import { runStream, type StreamSeed } from "@/modules/chat/lib/streamPipeline";
 import { chooseTools } from "@/modules/chat/lib/tools";
 import { readTurnNeeds } from "@/modules/chat/lib/turnRoute";
 import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
-import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
+import { noteCloudReply, useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export interface UseRunReplyArgs {
   chatId: ChatId;
@@ -47,6 +49,7 @@ export function useRunReply({
   hasConfirmedTools,
   autoTitle,
 }: UseRunReplyArgs): RunReply {
+  const { client: cloudClient } = useApi();
   const resolveClient = useResolveClient();
   const { messages, memory, extras } = useDb();
   const queryClient = useQueryClient();
@@ -81,6 +84,7 @@ export function useRunReply({
   );
   return React.useCallback<RunReply>(
     async (turn, modelName, assistantId, history, think, isWebOn, seed) => {
+      if (!isLocalModelName(modelName)) noteCloudReply(turn.controller);
       const client = await pickClient(modelName, assistantId, seed !== undefined);
       const needs = await readTurnNeeds(client, queryClient, modelName, think, thinkLevel);
       const { messages: wireMessages, canEditMemory } = await addMemory(
@@ -93,6 +97,7 @@ export function useRunReply({
       await runStream(
         {
           client,
+          webClient: resolveWebClient(cloudClient, client),
           chatId,
           messages,
           queryClient,
@@ -120,6 +125,7 @@ export function useRunReply({
     [
       autoTitle,
       chatId,
+      cloudClient,
       endStream,
       extras,
       hasConfirmedTools,

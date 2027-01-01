@@ -6,7 +6,9 @@ import { useCallback, useMemo } from "react";
 import { Keyboard } from "react-native";
 import { timingsNamed } from "@/lib/design/tokens";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { isMac } from "@/lib/device/idiom";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
+import { macShell } from "@/lib/mac/macShell";
 import { useShellStore, useShellStoreApi } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useNotifyAsk } from "@/modules/chat/hooks/useNotifyAsk";
@@ -86,6 +88,11 @@ export function useChatCommands(currentChatId: ChatId | null): ChatCommands {
     setTimeout(focusChatSearch, timingsNamed.drawerOpen);
   }, [focusChatSearch, isBeside, openSidebar, setSidebarHidden, shell]);
   const openSettings = useCallback((): void => {
+    // A window of its own there, outside the router.
+    if (isMac()) {
+      macShell.openSettings();
+      return;
+    }
     // The header's profile orb shows while the composer may hold focus; the keyboard must not ride over Settings.
     Keyboard.dismiss();
     router.push("/settings");

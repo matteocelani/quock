@@ -2,6 +2,13 @@ import { act, renderHook } from "@testing-library/react-native";
 import { useTailPin } from "@/components/chat/useTailPin";
 import { LANDING_SETTLE_MS } from "@/modules/chat/constants";
 
+const mockMacBuild = { IS_MAC_BUILD: true };
+jest.mock("@/lib/device/macBuild", () => ({
+  get IS_MAC_BUILD(): boolean {
+    return mockMacBuild.IS_MAC_BUILD;
+  },
+}));
+
 interface Props {
   isStreaming: boolean;
   bottomInset: number;
@@ -45,6 +52,27 @@ describe("useTailPin", () => {
     isAtBottomRef.current = false;
     grow();
     expect(scrollToEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays at the end while a Mac window is resized, and leaves a reader who is not there alone", () => {
+    const { result, scrollToEnd, isAtBottomRef, grow } = mount(false);
+    act(() => result.current.followViewport());
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    act(() => result.current.followViewport());
+    grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+    isAtBottomRef.current = false;
+    act(() => result.current.followViewport());
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not follow a changed viewport on a phone", () => {
+    mockMacBuild.IS_MAC_BUILD = false;
+    const { result, scrollToEnd } = mount(false);
+    act(() => result.current.followViewport());
+    act(() => result.current.followViewport());
+    mockMacBuild.IS_MAC_BUILD = true;
+    expect(scrollToEnd).not.toHaveBeenCalled();
   });
 
   it("lets what a tap opens grow in place while a reply streams, then follows again", () => {

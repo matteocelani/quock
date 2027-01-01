@@ -14,6 +14,7 @@ import { useSendMessage } from "@/modules/chat/hooks/useSendMessage";
 import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { isTotalTooLarge } from "@/modules/chat/lib/attachmentDraft";
 import { hasPendingRewrite, useHasPendingRewrite } from "@/modules/chat/stores/chatBusy.store";
+import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { UiAttachment } from "@/modules/chat/types";
 
@@ -30,6 +31,8 @@ export interface UseComposerSendArgs {
   isWebSearchOn: boolean;
   onEditSend: (messageId: MessageId, content: string) => void;
   onClearAttachments: () => void;
+  // Where the Mac keeps what the field holds, absent elsewhere.
+  draftKey?: string | undefined;
 }
 
 export interface ComposerSend {
@@ -44,6 +47,19 @@ export interface ComposerSend {
   submit: (fieldText?: string) => void;
 }
 
+// A send that failed after its chat was left: its draft returns, to the field if a composer shows it by now, and ahead of
+// what was written since.
+function putBack(draftKey: string, text: string, files: readonly UiAttachment[]): void {
+  const { sender, set } = useComposerRestoreStore.getState();
+  if (sender !== null && sender.draftKey === draftKey) {
+    set({ chatId: sender.chatId, text, attachments: files });
+    return;
+  }
+  const { texts, files: kept, keep } = useChatDraftsStore.getState();
+  const joined = [text, texts[draftKey] ?? ""].filter((part) => part !== "").join("\n");
+  keep(draftKey, joined, [...files, ...(kept[draftKey] ?? [])]);
+}
+
 export function useComposerSend({
   chatId,
   text,
@@ -54,6 +70,7 @@ export function useComposerSend({
   isWebSearchOn,
   onEditSend,
   onClearAttachments,
+  draftKey,
 }: UseComposerSendArgs): ComposerSend {
   const haptics = useHaptics();
   const toast = useToast();
@@ -74,6 +91,9 @@ export function useComposerSend({
   // `isStreaming` flips only deep inside the async send, after the DB writes; a second tap in that window would append
   // a duplicate turn.
   const isSendingRef = useRef<boolean>(false);
+  // A chat left while its turn is being stored: the question is sent, so it must not wait there as a draft.
+  const leaveSendRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => leaveSendRef.current?.(), []);
   const sendDraft = useCallback((draft: string): void => {
     const content = draft.trim();
     if (isStopMode) {
@@ -96,6 +116,12 @@ export function useComposerSend({
     haptics.light();
     isSendingRef.current = true;
     let isPersisted = false;
+    let isDraftForgotten = false;
+    leaveSendRef.current = (): void => {
+      if (draftKey === undefined) return;
+      isDraftForgotten = true;
+      useChatDraftsStore.getState().forget(draftKey);
+    };
     // Thinking is decided in useSendMessage from the chat's own preference; web search is sticky across messages.
     // Leaving the chat drops the tiles, so their files are held until the rows name them, not for the whole reply.
     let endHold = (): void => undefined;
@@ -108,6 +134,7 @@ export function useComposerSend({
       webSearch: isWebSearchOn,
       onPersisted: () => {
         isPersisted = true;
+        leaveSendRef.current = null;
         setText("");
         onClearAttachments();
         endHold();
@@ -118,16 +145,19 @@ export function useComposerSend({
       .catch((err: unknown) => {
         // A persisted turn shows its failure on the row; one that never landed (its chat deleted) has no row, so say it.
         console.warn("useComposerSend: send failed", err);
-        if (!isPersisted) toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId)));
+        if (!isPersisted && isDraftForgotten && draftKey !== undefined) putBack(draftKey, draft, attachments);
+        if (!isPersisted) toast(sendFailedToast((): void => useComposerRestoreStore.getState().sendAgain(chatId, draftKey)));
       })
       .finally(() => {
         isSendingRef.current = false;
+        leaveSendRef.current = null;
       });
   }, [
     abort,
     attachments,
     canSend,
     chatId,
+    draftKey,
     editingId,
     hasModel,
     hasPreparingAttachment,
@@ -166,6 +196,6 @@ export function useComposerSend({
   const submitRef = useRef<() => void>(submit);
   submitRef.current = submit;
   const registerSender = useComposerRestoreStore((st) => st.registerSender);
-  useEffect(() => registerSender({ chatId, send: () => submitRef.current() }), [chatId, registerSender]);
+  useEffect(() => registerSender({ chatId, draftKey, send: () => submitRef.current() }), [chatId, draftKey, registerSender]);
   return { isStopMode, isSendEnabled, isOverTotal, send, submit };
 }

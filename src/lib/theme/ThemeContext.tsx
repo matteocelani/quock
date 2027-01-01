@@ -9,6 +9,9 @@ import {
 } from "react-native";
 import { useSettingsStore, type ThemeMode } from "@/lib/stores/settings.store";
 import { darkColors, lightColors, type DesignColors } from "@/lib/design/tokens";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import { useMacAccent } from "@/lib/mac/useMacAccent";
+import { macColors } from "@/lib/theme/macColors";
 
 type ResolvedTheme = "light" | "dark";
 export type { ThemeMode };
@@ -24,7 +27,8 @@ function resolveMode(
 }
 
 function resolveColors(resolved: ResolvedTheme): DesignColors {
-  return resolved === "dark" ? darkColors : lightColors;
+  const base = resolved === "dark" ? darkColors : lightColors;
+  return IS_MAC_BUILD ? macColors(base, null) : base;
 }
 // Resolves the active light/dark colors WITHOUT requiring <ThemeProvider>, for surfaces that paint before it mounts (the DB-open splash). Reads the same persisted mode + system scheme the provider does, so a forced override is honored too.
 export function useResolvedThemeColors(): DesignColors {
@@ -101,6 +105,15 @@ function palette(c: DesignColors): Record<string, string> {
     "--color-surface-raised-tile": c.surfaceRaisedTile,
     "--color-signature": c.signature,
     "--color-signature-ink": c.signatureInk,
+    // The Mac window.
+    "--color-mac-content": c.macContent,
+    "--color-mac-sidebar": c.macSidebar,
+    "--color-mac-composer": c.macComposer,
+    "--color-mac-window": c.macWindow,
+    "--color-mac-group": c.macGroup,
+    "--color-mac-selection": c.macSelection,
+    "--color-mac-hover": c.macHover,
+    "--color-mac-row-alt": c.macRowAlt,
     // Utility.
     "--color-scrim": c.scrim,
   };
@@ -112,6 +125,7 @@ const DARK_VARS = vars(palette(darkColors));
 interface ThemeApi {
   mode: ThemeMode;
   resolved: ResolvedTheme;
+  colors: DesignColors;
   setMode: (next: ThemeMode) => void;
 }
 const ThemeContext = React.createContext<ThemeApi | null>(null);
@@ -141,11 +155,19 @@ export function ThemeProvider({
     },
     [setStoreMode],
   );
+  const accent = useMacAccent()?.[resolved] ?? null;
+  const colors = React.useMemo<DesignColors>(() => {
+    const base = resolved === "dark" ? darkColors : lightColors;
+    return IS_MAC_BUILD ? macColors(base, accent) : base;
+  }, [resolved, accent]);
   const value = React.useMemo<ThemeApi>(
-    () => ({ mode, resolved, setMode }),
-    [mode, resolved, setMode],
+    () => ({ mode, resolved, colors, setMode }),
+    [mode, resolved, colors, setMode],
   );
-  const styleVars = resolved === "dark" ? DARK_VARS : LIGHT_VARS;
+  const styleVars = React.useMemo(() => {
+    if (IS_MAC_BUILD) return vars(palette(colors));
+    return resolved === "dark" ? DARK_VARS : LIGHT_VARS;
+  }, [resolved, colors]);
   return (
     <ThemeContext.Provider value={value}>
       <View style={[styleVars, StyleSheet.absoluteFill]}>{children}</View>
@@ -162,6 +184,5 @@ export function useTheme(): ThemeApi {
 }
 // Convenience hook for components that need raw color values (e.g. Lucide `color` prop) rather than NativeWind classes.
 export function useThemeColors(): DesignColors {
-  const { resolved } = useTheme();
-  return resolveColors(resolved);
+  return useTheme().colors;
 }

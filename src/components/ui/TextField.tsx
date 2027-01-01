@@ -68,6 +68,8 @@ export interface TextFieldProps {
   // Hands over what the field holds: Return can come before React has drawn the last letter.
   onSubmit?: (text: string) => void;
   autoFocus?: boolean;
+  /** Single-line only: the text comes selected, for a field that renames what it holds. */
+  shouldSelectOnFocus?: boolean;
   /** Single-line only: false drops the capsule, its focus ring and padding, for a caller that draws the surface. */
   hasSurface?: boolean;
 }
@@ -100,6 +102,7 @@ export function TextField({
   focusSignal = 0,
   onSubmit,
   autoFocus,
+  shouldSelectOnFocus = false,
   hasSurface = true,
 }: TextFieldProps): React.ReactElement {
   const colors = useThemeColors();
@@ -161,6 +164,7 @@ export function TextField({
         onFocus={handleFocus}
         onBlur={handleBlur}
         multiline={false}
+        {...(shouldSelectOnFocus ? { selectTextOnFocus: true } : {})}
         numberOfLines={1}
         // Belt-and-braces against any internal RN path that might toggle the text view to lay out as a multi-line measurer.
         scrollEnabled

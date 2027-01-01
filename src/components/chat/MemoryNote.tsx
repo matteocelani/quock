@@ -3,8 +3,10 @@
 import React from "react";
 import { View } from "react-native";
 import { InlineNote } from "@/components/patterns/InlineNote";
+import { MacMemoryNote } from "@/components/mac/thread/MacMemoryNote";
 import { Link } from "@/components/ui/Link";
 import { componentLayout } from "@/lib/design/tokens";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { DbMemoryChange } from "@/lib/db/types";
 
 export interface MemoryNoteProps {
@@ -25,6 +27,7 @@ function MemoryNoteImpl({
   onUndo,
   onManage,
 }: MemoryNoteProps): React.ReactElement {
+  if (IS_MAC_BUILD) return <MacMemoryNote text={memoryNoteLabel(change)} onUndo={(): void => onUndo(change)} onManage={onManage} />;
   return (
     <View className="justify-center" style={{ minHeight: componentLayout.memoryNote.minHeight }} testID="memory-note">
       <InlineNote

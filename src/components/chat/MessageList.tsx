@@ -2,24 +2,19 @@
 
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import clsx from "clsx";
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import type { MessageExtras } from "@/lib/db/messageExtrasRepository";
 import type { DbAttachment, DbMessage } from "@/lib/db/types";
-import { componentLayout } from "@/lib/design/tokens";
 import type { MessageId } from "@/lib/types/ids";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
+import { ThreadRow, ThreadShell } from "@/components/chat/ThreadRow";
+import type { MacThreadActions } from "@/components/mac/thread/MacThread";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { useIsFreshReply } from "@/components/chat/useIsFreshReply";
 import { useOfferedJump } from "@/components/chat/useOfferedJump";
+import { useScrollToMessage } from "@/components/chat/useScrollToMessage";
 import { useTailPin } from "@/components/chat/useTailPin";
 import { HoldOpeningContext, useThreadOpening } from "@/components/chat/useThreadOpening";
 import {
@@ -68,6 +63,8 @@ export interface MessageListProps {
   anchorSpace: React.RefObject<View | null>;
   // Stays on the first turn at mount instead of jumping to the latest one.
   shouldOpenAtStart?: boolean;
+  // What a failed reply's card asks of the page; only the Mac passes it.
+  macActions?: MacThreadActions;
 }
 
 const messageKey = (item: DbMessage): string => String(item.id);
@@ -92,6 +89,7 @@ function MessageListInner(
     attachmentsByMessage,
     anchorSpace,
     shouldOpenAtStart = false,
+    macActions,
   }: MessageListProps,
   ref: React.ForwardedRef<MessageListHandle>,
 ): React.ReactElement {
@@ -125,22 +123,15 @@ function MessageListInner(
     [marked],
   );
   const renderItem = useCallback(
-    ({
-      item,
-      index,
-    }: {
-      item: DbMessage;
-      index: number;
-    }): React.ReactElement => {
+    ({ item, index }: { item: DbMessage; index: number }): React.ReactElement => {
       const isLast = index === messages.length - 1;
-      const isLastAssistantStreaming =
-        isLast && item.role === "assistant" && isStreaming;
+      const isLastAssistantStreaming = isLast && item.role === "assistant" && isStreaming;
       if (item.role === "user") {
         const rowAttachments = attachmentsByMessage?.get(item.id);
         const props: React.ComponentProps<typeof UserMessage> = { message: item, hasReadWeb: hasTurnReadWeb(messages, index) };
         if (rowAttachments !== undefined) props.attachments = rowAttachments;
         if (onEdit !== undefined) props.onEdit = onEdit;
-        return <ReadingColumn surface="thread">{markHit(item, <UserMessage {...props} />)}</ReadingColumn>;
+        return <ThreadRow messages={messages} index={index}>{markHit(item, <UserMessage {...props} />)}</ThreadRow>;
       }
       // Tool messages reuse the assistant row in v1 since their content already contains the formatted tool output.
       const aProps: React.ComponentProps<typeof AssistantMessage> = {
@@ -162,7 +153,7 @@ function MessageListInner(
       }
       if (isLast && onContinue !== undefined) aProps.onContinue = onContinue;
       // A reply washes only the paragraph that matched (inside the row), so the row itself is left bare.
-      return <ReadingColumn surface="thread"><AssistantMessage {...aProps} /></ReadingColumn>;
+      return <ThreadRow messages={messages} index={index}><AssistantMessage {...aProps} /></ThreadRow>;
     },
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
@@ -223,22 +214,7 @@ function MessageListInner(
     setFollow(true);
     listRef.current?.scrollToEnd({ animated: true });
   }, [setFollow]);
-  const scrollToMessage = useCallback(
-    (id: MessageId): void => {
-      const index = messages.findIndex((m) => m.id === id);
-      if (index < 0) return;
-      isDraggingRef.current = false;
-      // Unpinned without offering the jump: the frames show it only after the user has scrolled.
-      isAtBottomRef.current = false;
-      // The hit opens a fixed band under the header, so the question that led to it stays in view above it. By offset,
-      // not by index: FlashList caps an index scroll short of the composer's room, which would leave the hit under it.
-      const list = listRef.current;
-      const layout = list?.getLayout(index);
-      if (list === null || list === undefined || layout === undefined) return;
-      list.scrollToOffset({ offset: Math.max(0, list.getFirstItemOffset() + layout.y - topInset - componentLayout.searchHit.contextAbove), animated: false });
-    },
-    [messages, topInset],
-  );
+  const scrollToMessage = useScrollToMessage({ listRef, messages, topInset, isAtBottomRef, isDraggingRef });
   useImperativeHandle(
     ref,
     () => ({ scrollToLatest: handleScrollToBottom, scrollToMessage }),
@@ -290,8 +266,9 @@ function MessageListInner(
       }
     });
   }, [isFreshReplyRef, isStreaming, setFollow]);
-  const { followHeight, releaseLanding } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isOpeningRef, isStreaming, bottomInset });
+  const { followHeight, releaseLanding, followViewport } = useTailPin({ listRef, isAtBottomRef, isDraggingRef, touchedAtRef, isOpeningRef, isStreaming, bottomInset });
   return (
+    <ThreadShell macActions={macActions} keys={{ listRef, viewportRef, coveredHeight: topInset + bottomInset, setFollow, scrollToLatest: handleScrollToBottom }}>
     <HoldOpeningContext.Provider value={opening.hold}>
     <View className={clsx("flex-1", isOpening && "opacity-0")} testID="thread">
       <FlashList<DbMessage>
@@ -312,6 +289,7 @@ function MessageListInner(
         onMomentumScrollEnd={onMomentumEnd}
         onLayout={(e): void => {
           viewportRef.current = e.nativeEvent.layout.height;
+          followViewport();
         }}
         onContentSizeChange={(_w: number, h: number): void => {
           offerJumpIfLong(h);
@@ -324,6 +302,7 @@ function MessageListInner(
       />
     </View>
     </HoldOpeningContext.Provider>
+    </ThreadShell>
   );
 }
 

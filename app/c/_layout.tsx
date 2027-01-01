@@ -8,7 +8,9 @@ import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { NotificationReplies } from "@/components/chat/NotificationReplies";
 import { AppShell } from "@/components/layout/AppShell";
+import { MacChatSection } from "@/components/mac/MacChatSection";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { isSidebarBeside } from "@/lib/device/resolveLayout";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
 import { useIsSidebarOver, useShellStore, useShellStoreApi } from "@/lib/stores/shell.store";
@@ -22,7 +24,7 @@ import {
   takeOpenedChat,
 } from "@/lib/notifications/answerNotification";
 
-export default function ChatSectionLayout(): React.ReactElement {
+function ChatSectionLayout(): React.ReactElement {
   // Null on `/c`, the route that creates a chat and redirects: the orbs stay up through that moment rather than
   // blinking out of existence mid-animation.
   const { chatId: rawChatId } = useGlobalSearchParams<{ chatId?: string }>();
@@ -116,3 +118,6 @@ export default function ChatSectionLayout(): React.ReactElement {
     </View>
   );
 }
+
+// The Mac has one window of its own; no other build carries it.
+export default IS_MAC_BUILD ? MacChatSection : ChatSectionLayout;

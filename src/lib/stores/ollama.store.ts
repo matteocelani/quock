@@ -8,7 +8,7 @@ export type OllamaPhase = "unknown" | "running" | "stopped" | "tooOld" | "refuse
 // "differs": Ollama is signed in to an account other than the one whose chats are on screen.
 export type OllamaAccountStatus = "unknown" | "signedIn" | "signedOut" | "differs" | "unavailable";
 
-interface OllamaState {
+export interface OllamaState {
   phase: OllamaPhase;
   version: string | null;
   // When the first look began, so a quick answer shows nothing at all.
@@ -17,13 +17,12 @@ interface OllamaState {
   openedAt: number | null;
   // Null until the native side has looked for the app.
   isAppInstalled: boolean | null;
-  isCloudOff: boolean;
   accountStatus: OllamaAccountStatus;
   user: User | null;
   otherUser: User | null;
   // Set when Ollama starts answering and when it refused a request for want of an account.
   needsAccountCheck: boolean;
-  applyProbe: (probe: Partial<Pick<OllamaState, "phase" | "version" | "isCloudOff">>) => void;
+  applyProbe: (probe: Partial<Pick<OllamaState, "phase" | "version">>) => void;
   setChecking: (now: number) => void;
   setOpened: (now: number | null) => void;
   setAppInstalled: (isAppInstalled: boolean) => void;
@@ -37,7 +36,6 @@ const INITIAL = {
   version: null,
   checkingSince: null,
   openedAt: null,
-  isCloudOff: false,
   accountStatus: "unknown",
   user: null,
   otherUser: null,

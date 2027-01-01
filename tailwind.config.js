@@ -1,5 +1,21 @@
 const colors = require("./src/lib/design/colors.cjs");
 
+// The macOS type ramp under the same class names, in the Mac build only (src/lib/device/macBuild.ts reads the same flag).
+const macFontSize = {
+  "large-title": ["26px", { lineHeight: "32px" }],
+  "title-1": ["22px", { lineHeight: "26px" }],
+  "title-2": ["17px", { lineHeight: "22px" }],
+  "title-3": ["15px", { lineHeight: "20px" }],
+  headline: ["13px", { lineHeight: "16px" }],
+  body: ["13px", { lineHeight: "16px" }],
+  reply: ["14px", { lineHeight: "21px" }],
+  callout: ["12px", { lineHeight: "15px" }],
+  subhead: ["11px", { lineHeight: "14px" }],
+  footnote: ["11px", { lineHeight: "14px" }],
+  "caption-1": ["11px", { lineHeight: "14px" }],
+  "caption-2": ["10px", { lineHeight: "13px" }],
+};
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
@@ -73,6 +89,15 @@ module.exports = {
         // Aqua Splash: light only (aura, live marks), never text or controls.
         signature: "var(--color-signature, " + colors.signature + ")",
         "signature-ink": "var(--color-signature-ink, " + colors.signatureInk + ")",
+        // The Mac window.
+        "mac-content": "var(--color-mac-content, " + colors.macContent + ")",
+        "mac-sidebar": "var(--color-mac-sidebar, " + colors.macSidebar + ")",
+        "mac-composer": "var(--color-mac-composer, " + colors.macComposer + ")",
+        "mac-window": "var(--color-mac-window, " + colors.macWindow + ")",
+        "mac-group": "var(--color-mac-group, " + colors.macGroup + ")",
+        "mac-selection": "var(--color-mac-selection, " + colors.macSelection + ")",
+        "mac-hover": "var(--color-mac-hover, " + colors.macHover + ")",
+        "mac-row-alt": "var(--color-mac-row-alt, " + colors.macRowAlt + ")",
         // Utility.
         scrim: "var(--color-scrim, " + colors.scrim + ")",
       },
@@ -111,6 +136,7 @@ module.exports = {
         footnote: ["13px", { lineHeight: "18px" }],
         "caption-1": ["12px", { lineHeight: "16px" }],
         "caption-2": ["11px", { lineHeight: "13px" }],
+        ...(process.env.EXPO_PUBLIC_MAC === "1" ? macFontSize : {}),
       },
       fontFamily: {
         // System = SF Pro on iOS, Roboto on Android — Apple HIG defaults. No custom font is loaded.

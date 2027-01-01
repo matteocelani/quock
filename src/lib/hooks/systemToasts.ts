@@ -82,6 +82,11 @@ export function notificationsDeniedToast(): ToastOptions {
   };
 }
 
+// The Mac's own settings, which have no link worth copying.
+export function systemSettingsFailedToast(): ToastOptions {
+  return { title: "Couldn't open System Settings.", description: "Open it from the Apple menu.", tone: "error" };
+}
+
 // A link that would not open: the way out is to copy it and use Safari.
 export function linkFailedToast(url: string): ToastOptions {
   return {
@@ -102,6 +107,14 @@ function systemFailedToast(title: string, description: string, onTryAgain: () =>
 
 export function photoShareFailedToast(onTryAgain: () => void): ToastOptions {
   return systemFailedToast("Couldn't share the photo.", SHARE_SHEET_UNAVAILABLE, onTryAgain);
+}
+
+export function photoCopyFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't copy the photo.", CLIPBOARD_UNAVAILABLE, onTryAgain);
+}
+
+export function photoSaveFailedToast(onTryAgain: () => void): ToastOptions {
+  return systemFailedToast("Couldn't save the photo.", "The save panel isn't available right now.", onTryAgain);
 }
 
 export function linkCopyFailedToast(onTryAgain: () => void): ToastOptions {

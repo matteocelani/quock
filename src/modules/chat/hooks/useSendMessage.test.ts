@@ -112,10 +112,10 @@ jest.mock("@/modules/chat/api/chat", () => ({
 jest.mock("@/modules/chat/lib/streamPipeline", () => ({
   runStream: (...args: unknown[]): unknown => mockRunStream(...args),
 }));
+jest.mock("@/modules/chat/hooks/useSendBlock", () => ({ useCanSearchWeb: (): boolean => false }));
 jest.mock("@/modules/models/hooks/useModelCapabilities", () => ({
   useHasConfirmedToolsCapability: (): boolean => mockHasConfirmedTools,
   useHasThinkingCapability: (): boolean => false,
-  useHasToolsCapability: (): boolean => false,
   useHasVisionCapability: (): boolean => mockHasVision,
 }));
 // What the hook answers before the chat's pin is read: the default, here a cloud model.

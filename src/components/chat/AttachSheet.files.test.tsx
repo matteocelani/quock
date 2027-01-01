@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { asChatId } from "@/lib/types/ids";
+import type { UiAttachment } from "@/modules/chat/types";
 
 const mockKeep = jest.fn<void, [Promise<unknown>]>();
 jest.mock("@/modules/chat/lib/attachmentFiles", () => ({
@@ -40,7 +41,7 @@ jest.mock("@/components/ui/Text", () => ({ Text: "Text" }));
 jest.mock("@/components/chat/AttachSheetRows", () => ({ AttachTile: "AttachTile", ThinkingRow: "ThinkingRow" }));
 
 it("holds every file against a sweep until the picked photo is in the composer", async () => {
-  const onAttach = jest.fn();
+  const onAttach = jest.fn((_file: UiAttachment) => true);
   render(<AttachPanel isOpen onClose={jest.fn()} onAttach={onAttach} currentCount={0} chatId={asChatId("chat")} isDisabled={false} />);
   const tile = screen.UNSAFE_getAllByType("AttachTile" as never).find((node) => /photo/i.test(String(node.props.label)));
   if (tile === undefined) throw new Error("no Photos tile");
@@ -65,14 +66,14 @@ it("attaches an image from Files unread, to be prepared like a photo, and a docu
       { name: "report.pdf", uri: "file:///b.pdf", mimeType: "application/pdf", size: 3 },
     ],
   });
-  const onAttach = jest.fn();
+  const onAttach = jest.fn((_file: UiAttachment) => true);
   render(<AttachPanel isOpen onClose={jest.fn()} onAttach={onAttach} currentCount={0} chatId={asChatId("chat")} />);
   await act(async () => {
     fireEvent.press(screen.UNSAFE_getByProps({ label: "Files" }));
   });
   const [image, document] = onAttach.mock.calls.map(([file]) => file);
   expect(image).toMatchObject({ filename: "IMG_1.HEIC", status: "preparing", sizeBytes: 1200 });
-  expect(image.data).toBeUndefined();
+  expect(image?.data).toBeUndefined();
   expect(document).toMatchObject({ filename: "report.pdf", status: "ready", sizeBytes: 3, data: new Uint8Array(3) });
   expect(mockRead.mock.calls).toEqual([["file:///b.pdf"]]);
 });

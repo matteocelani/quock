@@ -111,7 +111,7 @@ function OpenThinkingFrame(props: OpenThinkingFrameProps): React.ReactElement {
       <Composer
         chatId={chatId}
         attachments={[]}
-        onAttach={noop}
+        onAttach={() => true}
         onEditSend={noop}
         shouldShowDisclaimer={false}
         onRemoveAttachment={noop}

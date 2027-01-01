@@ -5,7 +5,9 @@ import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
+import { newChatDraftKey, useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export interface UseClearAllChatsResult {
@@ -21,8 +23,10 @@ export function useClearAllChats(): UseClearAllChatsResult {
       useStreamingStore.getState().abortAll();
       const all = await db.chats.list();
       for (const chat of all) {
+        useChatDraftsStore.getState().forget(chat.id);
         await db.chats.delete(chat.id);
       }
+      useChatDraftsStore.getState().forget(newChatDraftKey(useOllamaPrefsStore.getState().lastAccountId));
       // Once, after the loop — never per chat: VACUUM rebuilds the whole file, so N of them would be N rewrites.
       await db.chats.reclaimSpace();
     },

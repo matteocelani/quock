@@ -1,3 +1,4 @@
+import { pretendMac } from "@/lib/device/testMac";
 import {
   classifyDownloadError,
   describeNoMatches,
@@ -67,6 +68,13 @@ describe("formatModelBytes", () => {
     expect(formatModelBytes(3.9 * GB)).toBe("3.9 GB");
     expect(formatModelBytes(700 * 1024 ** 2)).toBe("0.7 GB");
     expect(formatModelBytes(80 * 1024 ** 2)).toBe("80 MB");
+  });
+
+  it("counts as Ollama does on the Mac", () => {
+    const restore = pretendMac();
+    expect([5.3e9, 522_653_767, 1].map(formatModelBytes)).toEqual(["5.3 GB", "523 MB", "1 MB"]);
+    expect(formatProgressBytes(18e6, 271e6)).toBe("18 of 271 MB");
+    restore();
   });
 });
 

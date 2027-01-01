@@ -6,6 +6,7 @@ import ArrowRight from "lucide-react-native/icons/arrow-right";
 import RotateCw from "lucide-react-native/icons/rotate-cw";
 import { useToast } from "@/lib/hooks/useToast";
 import { copyFailedToast } from "@/lib/hooks/toastCatalog";
+import { MacReplyFooter } from "@/components/mac/thread/MacReplyFooter";
 import { Button } from "@/components/ui/Button";
 import { HStack } from "@/components/ui/HStack";
 import { Text } from "@/components/ui/Text";
@@ -17,11 +18,14 @@ import {
   stepVersionIndex,
 } from "@/modules/chat/lib/messageVersions";
 import { COPIED_CONFIRM_MS } from "@/modules/chat/constants";
-import type { DbMessage } from "@/lib/db/types";
+import type { DbMessage, DbMessageSource } from "@/lib/db/types";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { MessageId } from "@/lib/types/ids";
 
 export interface ReplyFooterProps {
   message: DbMessage;
+  // Only the Mac's foot names them; elsewhere they are a row of their own.
+  sources?: readonly DbMessageSource[];
   // A half answer that can be resumed: Continue replaces Retry on both rows.
   canContinue: boolean;
   shouldShowActionRow: boolean;
@@ -33,8 +37,11 @@ export interface ReplyFooterProps {
   onContinue?: (assistantMessageId: MessageId) => void;
 }
 
+const NO_SOURCES: readonly DbMessageSource[] = [];
+
 function ReplyFooterImpl({
   message,
+  sources = NO_SOURCES,
   canContinue,
   shouldShowActionRow,
   isChatBusy,
@@ -90,6 +97,26 @@ function ReplyFooterImpl({
     onContinue?.(message.id);
   }, [onContinue, message.id]);
   const handleShare = useCallback((): void => shareReply(message.content, toast), [message.content, toast]);
+  const handleAgain = onRegenerate !== undefined ? handleRegenerate : handleRetry;
+  const canRetry = onRegenerate !== undefined || onRetry !== undefined;
+  const hasVersions = onSelectVersion !== undefined && isPagerShown(message);
+  if (IS_MAC_BUILD) {
+    return (
+      <MacReplyFooter
+        message={message}
+        sources={sources}
+        hasActions={shouldShowActionRow}
+        isChatBusy={isChatBusy}
+        isCopied={isCopied}
+        onCopy={handleCopy}
+        onShare={handleShare}
+        {...(canRetry ? { onRetry: handleAgain } : {})}
+        {...(onFork !== undefined ? { onBranch: handleFork } : {})}
+        {...(canContinue ? { onContinue: handleContinue } : {})}
+        {...(hasVersions ? { versions: { onPrevious: handlePreviousVersion, onNext: handleNextVersion } } : {})}
+      />
+    );
+  }
   // A fragment, so each part stays its own child of the bubble's stack and keeps the 12pt part gap.
   return (
     <>
@@ -111,7 +138,7 @@ function ReplyFooterImpl({
           </Text>
         </HStack>
       ) : null}
-      {onSelectVersion !== undefined && isPagerShown(message) ? (
+      {hasVersions ? (
         <VersionPager
           index={message.versionIndex}
           total={message.versionCount}
@@ -122,13 +149,13 @@ function ReplyFooterImpl({
       {shouldShowActionRow ? (
         <ReplyActions
           hasCopy
-          hasRetry={(onRegenerate !== undefined || onRetry !== undefined) && !canContinue}
+          hasRetry={canRetry && !canContinue}
           hasBranch={onFork !== undefined}
           hasShare
           isBusy={isChatBusy}
           isCopied={isCopied}
           onCopy={handleCopy}
-          onRetry={onRegenerate !== undefined ? handleRegenerate : handleRetry}
+          onRetry={handleAgain}
           onBranch={handleFork}
           onShare={handleShare}
         />

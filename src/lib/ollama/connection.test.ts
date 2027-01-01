@@ -3,7 +3,7 @@ import { pretendMac } from "@/lib/device/testMac";
 import { ollamaClient } from "@/lib/ollama/client";
 import { changeOllamaAddress, checkOllama, isVersionSupported } from "@/lib/ollama/connection";
 import { OLLAMA_DEFAULT_ADDRESS } from "@/lib/ollama/constants";
-import { resolveClient } from "@/lib/ollama/resolveClient";
+import { resolveClient, resolveWebClient } from "@/lib/ollama/resolveClient";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useSettingsStore } from "@/lib/stores/settings.store";
@@ -31,8 +31,9 @@ beforeEach(() => {
     asked.push({ url, init });
     return (answers[new URL(url).pathname] ?? silent)();
   }) as unknown as typeof fetch;
-  useOllamaPrefsStore.setState({ address: OLLAMA_DEFAULT_ADDRESS, hasSeenOllama: false, cloudBackend: null });
+  useOllamaPrefsStore.setState({ address: OLLAMA_DEFAULT_ADDRESS, hasSeenOllama: false, cloudBackend: null, isCloudOff: false });
   useOllamaStore.getState().reset();
+  useOllamaStore.setState({ isAppInstalled: null });
   useSettingsStore.getState().acceptAiConsent();
 });
 afterEach(() => restore());
@@ -43,10 +44,9 @@ describe("checkOllama", () => {
     expect(useOllamaStore.getState()).toMatchObject({
       phase: "running",
       version: "0.40.25",
-      isCloudOff: false,
       needsAccountCheck: true,
     });
-    expect(useOllamaPrefsStore.getState()).toMatchObject({ hasSeenOllama: true, cloudBackend: "ollama" });
+    expect(useOllamaPrefsStore.getState()).toMatchObject({ hasSeenOllama: true, cloudBackend: "ollama", isCloudOff: false });
   });
 
   it("never replaces a sign-in the person made in Quock", async () => {
@@ -81,7 +81,22 @@ describe("checkOllama", () => {
     await checkOllama();
     answers["/api/status"] = silent;
     await checkOllama();
-    expect(useOllamaStore.getState().isCloudOff).toBe(true);
+    expect(useOllamaPrefsStore.getState().isCloudOff).toBe(true);
+  });
+
+  it("keeps the switch after Ollama quits and after it is removed, until one answers with cloud on", async () => {
+    answers["/api/status"] = ok({ cloud: { disabled: true } });
+    await checkOllama();
+    useOllamaPrefsStore.setState({ cloudBackend: "direct" });
+    answers = {};
+    await checkOllama();
+    useOllamaStore.getState().setAppInstalled(true);
+    expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
+    useOllamaStore.getState().setAppInstalled(false);
+    expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
+    answers = { "/api/version": ok({ version: "0.40.25" }), "/api/status": ok({ cloud: { disabled: false } }) };
+    await checkOllama();
+    expect(resolveClient(cloud, "a:cloud")).toBe(cloud);
   });
 
   it("asks once for calls made together, and looks at a new address at once", async () => {
@@ -142,14 +157,24 @@ describe("resolveClient", () => {
   });
 
   it("stops at Ollama's own cloud switch and at an account that changed", () => {
-    useOllamaStore.getState().applyProbe({ isCloudOff: true });
+    useOllamaPrefsStore.getState().setCloudOff(true);
     for (const cloudBackend of ["direct", "ollama"] as const) {
       useOllamaPrefsStore.setState({ cloudBackend });
       expect(() => resolveClient(cloud, "a:cloud")).toThrow("cloudOff");
     }
-    useOllamaStore.getState().applyProbe({ isCloudOff: false });
+    useOllamaPrefsStore.getState().setCloudOff(false);
     useOllamaStore.getState().setAccount("differs");
     expect(() => resolveClient(cloud, "a:cloud")).toThrow("accountChanged");
     expect(resolveClient(cloud, "a:7b")).toBe(ollamaClient());
+  });
+
+  it("searches with the account that answers cloud models, also for a model on this Mac", () => {
+    const local = resolveClient(cloud, "a:7b");
+    useOllamaPrefsStore.setState({ cloudBackend: "ollama" });
+    expect(resolveWebClient(cloud, local)).toBe(local);
+    for (const cloudBackend of ["direct", null] as const) {
+      useOllamaPrefsStore.setState({ cloudBackend });
+      expect(resolveWebClient(cloud, local)).toBe(cloud);
+    }
   });
 });

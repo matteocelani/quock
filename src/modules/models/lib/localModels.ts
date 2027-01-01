@@ -1,7 +1,12 @@
 // Pure helpers behind the picker's Local tab: families of sizes, download wording and error kinds.
 
-import { BYTES_PER_GB, BYTES_PER_MB } from "@/lib/constants/magic-numbers";
-import { deviceNoun } from "@/lib/device/idiom";
+import {
+  BYTES_PER_GB,
+  BYTES_PER_MB,
+  DECIMAL_BYTES_PER_GB,
+  DECIMAL_BYTES_PER_MB,
+} from "@/lib/constants/magic-numbers";
+import { deviceNoun, isMac } from "@/lib/device/idiom";
 import { normalizeModelName } from "@/modules/models/api/models";
 import { GB_DISPLAY_MIN_BYTES } from "@/modules/models/constants";
 
@@ -52,6 +57,11 @@ export function groupLocalModels(
 
 // One decimal in GB down to a tenth of one, as the design writes model sizes ("3.9 GB", "0.7 GB"); MB below that.
 export function formatModelBytes(bytes: number): string {
+  // On the Mac the same figures stand in `ollama ls` and in the Finder, which count in thousands.
+  if (isMac()) {
+    if (bytes >= DECIMAL_BYTES_PER_GB) return `${(bytes / DECIMAL_BYTES_PER_GB).toFixed(1)} GB`;
+    return `${Math.max(1, Math.round(bytes / DECIMAL_BYTES_PER_MB))} MB`;
+  }
   if (bytes >= GB_DISPLAY_MIN_BYTES) return `${(bytes / BYTES_PER_GB).toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / BYTES_PER_MB))} MB`;
 }
