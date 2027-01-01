@@ -20,6 +20,7 @@ export interface MacIconButtonProps {
   menu?: readonly MacMenuItem[];
   onItemPress?: (id: string) => void;
   glyph?: number;
+  stroke?: IconProps["stroke"];
   // A 28 circle, as the composer's controls are, in place of the 26 × 24 box.
   isRound?: boolean;
   isOn?: boolean;
@@ -37,6 +38,7 @@ export function MacIconButton({
   menu,
   onItemPress,
   glyph = macIconBox.glyph,
+  stroke = "bold",
   isRound = false,
   isOn = false,
   isDisabled = false,
@@ -69,7 +71,7 @@ export function MacIconButton({
           className="items-center justify-center"
           style={{ ...box, backgroundColor: isHovered && !isDisabled ? colors.macHover : "transparent" }}
         >
-          <Icon icon={icon} size={glyph} color={color ?? (isOn ? colors.primary : colors.labelSecondary)} />
+          <Icon icon={icon} size={glyph} stroke={stroke} color={color ?? (isOn ? colors.primary : colors.labelSecondary)} />
         </View>
       </MacPressable>
     </MacControl>

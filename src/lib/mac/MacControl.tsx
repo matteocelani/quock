@@ -22,6 +22,7 @@ interface NativeMacControlProps {
   children?: React.ReactNode;
   onItemPress: (event: { nativeEvent: { id: string } }) => void;
   onHover: (event: { nativeEvent: { isHovered: boolean } }) => void;
+  onContextMenu: (event: { nativeEvent: { isOpen: boolean } }) => void;
 }
 
 const MODULE_NAME = "MacShell";
@@ -40,6 +41,8 @@ export interface MacControlProps {
   onItemPress?: (id: string) => void;
   tooltip?: string;
   onHoverChange?: (isHovered: boolean) => void;
+  // While `contextMenu` is up, for a row to say that it is the one meant.
+  onContextMenuChange?: (isOpen: boolean) => void;
   isDisabled?: boolean;
   // What VoiceOver reads for the menu button, which lies over the children.
   accessibilityLabel?: string;
@@ -55,6 +58,7 @@ export function MacControl({
   onItemPress,
   tooltip,
   onHoverChange,
+  onContextMenuChange,
   isDisabled,
   accessibilityLabel,
   testID,
@@ -91,6 +95,7 @@ export function MacControl({
       style={style}
       onItemPress={(event): void => onItemPress?.(event.nativeEvent.id)}
       onHover={(event): void => onHoverChange?.(event.nativeEvent.isHovered)}
+      onContextMenu={(event): void => onContextMenuChange?.(event.nativeEvent.isOpen)}
     >
       {children}
     </NativeView>

@@ -6,7 +6,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import FileText from "lucide-react-native/icons/file-text";
 import X from "lucide-react-native/icons/x";
 import React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { MacPressable } from "@/components/mac/MacPressable";
 import { useMacHover } from "@/components/mac/useMacHover";
 import { HStack } from "@/components/ui/HStack";
@@ -72,13 +72,13 @@ export function MacComposerChip({ attachment, onRemove, onOpen }: MacComposerChi
               paddingLeft: CHIP.padLeft,
               paddingRight: CHIP.padRight,
               borderRadius: CHIP.radius,
-              borderWidth: macComposer.border,
+              borderWidth: StyleSheet.hairlineWidth,
               borderColor: isInvalid ? colors.destructive : "transparent",
               gap: CHIP.gap,
             }}
           >
-            <Icon icon={isInvalid ? CircleAlert : FileText} size={CHIP.glyph} tone={isInvalid ? "destructive" : "muted"} />
-            <Stack>
+            <Icon icon={isInvalid ? CircleAlert : FileText} size={CHIP.glyph} stroke="medium" tone={isInvalid ? "destructive" : "muted"} />
+            <Stack style={{ gap: CHIP.textGap }}>
               <Text variant="callout" weight="medium" numberOfLines={1}>{label.title}</Text>
               <Text variant="subhead" tone={isInvalid ? "destructive" : "muted"} numberOfLines={1}>{detail}</Text>
             </Stack>
@@ -92,7 +92,7 @@ export function MacComposerChip({ attachment, onRemove, onOpen }: MacComposerChi
               className="items-center justify-center rounded-full border-mac-composer bg-foreground"
               style={{ width: REMOVE.size, height: REMOVE.size, borderWidth: REMOVE.border }}
             >
-              <Icon icon={X} size={REMOVE.glyph} stroke="max" color={colors.macComposer} />
+              <Icon icon={X} size={REMOVE.glyph} stroke="strong" color={colors.macComposer} />
             </View>
           </MacPressable>
         </View>

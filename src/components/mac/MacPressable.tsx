@@ -20,7 +20,7 @@ export const MacPressable = React.forwardRef<View, MacPressableProps>(function M
       onPressIn={(): void => setIsPressed(true)}
       onPressOut={(): void => setIsPressed(false)}
     >
-      <View style={isPressed ? { opacity: macButton.pressed } : null}>{children}</View>
+      <View style={isPressed && rest.onPress !== undefined ? { opacity: macButton.pressed } : null}>{children}</View>
     </Pressable>
   );
 });

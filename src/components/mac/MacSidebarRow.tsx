@@ -10,7 +10,7 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Stack } from "@/components/ui/Stack";
 import { Text } from "@/components/ui/Text";
 import { TextField } from "@/components/ui/TextField";
-import { macSidebar } from "@/lib/design/tokens/components/mac";
+import { macField, macSidebar } from "@/lib/design/tokens/components/mac";
 import { MacControl } from "@/lib/mac/MacControl";
 import { MacKeys, type MacKey } from "@/lib/mac/MacKeys";
 import type { MacMenuItem } from "@/lib/mac/types";
@@ -52,6 +52,7 @@ export const MacSidebarRow = React.memo(function MacSidebarRow({
 }: MacSidebarRowProps): React.ReactElement {
   const colors = useThemeColors();
   const [isHovered, onHoverChange] = useMacHover();
+  const [isMenuOpen, setMenuOpen] = useState<boolean>(false);
   const isAccent = isSelected && isListFocused;
   const ink = isAccent ? { style: { color: colors.primaryForeground } } : {};
   const hasSnippet = snippet !== undefined && snippet !== null;
@@ -60,6 +61,7 @@ export const MacSidebarRow = React.memo(function MacSidebarRow({
       {...(contextMenu !== undefined ? { contextMenu } : {})}
       {...(onItemPress !== undefined ? { onItemPress } : {})}
       onHoverChange={onHoverChange}
+      onContextMenuChange={setMenuOpen}
       tooltip={title}
       style={{ marginHorizontal: ROW.marginX }}
     >
@@ -80,7 +82,7 @@ export const MacSidebarRow = React.memo(function MacSidebarRow({
             gap: ROW.gap,
           }}
         >
-          <Stack className="flex-1">
+          <Stack className="flex-1" style={{ gap: ROW.snippetGap }}>
             <Text numberOfLines={1} weight={isStrong ? "semibold" : "regular"} {...ink}>
               {title}
             </Text>
@@ -98,6 +100,14 @@ export const MacSidebarRow = React.memo(function MacSidebarRow({
             <View className="items-end" style={{ width: ROW.slot }}>
               {trailing}
             </View>
+          ) : null}
+          {/* Which row the menu is about, as the system rings it in its own lists. */}
+          {isMenuOpen ? (
+            <View
+              pointerEvents="none"
+              className="absolute inset-0 border-primary"
+              style={{ borderWidth: ROW.targetRing, borderRadius: ROW.radius }}
+            />
           ) : null}
         </HStack>
       </Pressable>
@@ -127,15 +137,15 @@ export function MacRenameRow({ title, onSave, onCancel }: MacRenameRowProps): Re
   };
   return (
     <MacKeys keys={CANCEL_KEYS} onKey={(): void => finish(false)} style={{ marginHorizontal: ROW.marginX }}>
-      <View className="justify-center bg-mac-selection" style={{ height: ROW.height, paddingHorizontal: ROW.padX - RENAME.reach, borderRadius: ROW.radius }}>
+      <View style={{ height: ROW.height, padding: RENAME.ring }}>
         <View
-          className="justify-center border-primary bg-mac-composer"
-          style={{
-            height: RENAME.height,
-            paddingHorizontal: RENAME.reach - RENAME.ring,
-            borderRadius: RENAME.radius,
-            borderWidth: RENAME.ring,
-          }}
+          pointerEvents="none"
+          className="absolute inset-0 border-primary"
+          style={{ borderWidth: RENAME.ring, borderRadius: ROW.radius, opacity: macField.ringOpacity }}
+        />
+        <View
+          className="flex-1 justify-center bg-mac-composer"
+          style={{ paddingHorizontal: RENAME.reach, borderRadius: RENAME.radius }}
         >
           <TextField
             value={value}

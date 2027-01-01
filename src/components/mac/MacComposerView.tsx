@@ -5,7 +5,7 @@ import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Paperclip from "lucide-react-native/icons/paperclip";
 import X from "lucide-react-native/icons/x";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import type { ComposerViewProps } from "@/components/chat/composerViewProps";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { ScrollEdgeBlur } from "@/components/layout/ScrollEdgeBlur";
@@ -17,6 +17,7 @@ import { MacIconButton } from "@/components/mac/MacIconButton";
 import { MacJumpButton } from "@/components/mac/MacJumpButton";
 import { MacOllamaStatus } from "@/components/mac/MacOllamaStatus";
 import { threadKeyCommand } from "@/components/mac/thread/useThreadKeys";
+import { isTypedTab } from "@/components/mac/typedTab";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
@@ -27,8 +28,9 @@ import { useDevice } from "@/lib/device/DeviceProvider";
 import type { MacControlHandle } from "@/lib/mac/MacControl";
 import { MacKeys, type MacKey } from "@/lib/mac/MacKeys";
 import { useMacTextScale } from "@/lib/stores/macPrefs.store";
-import { useMacWindowStore } from "@/lib/stores/macWindow.store";
+import { isMainHeld, useMacWindowStore } from "@/lib/stores/macWindow.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useShellStore } from "@/lib/stores/shell.store";
 import type { ChatId } from "@/lib/types/ids";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { useAttachFiles } from "@/modules/chat/hooks/useAttachFiles";
@@ -111,7 +113,9 @@ export function MacComposerView({
   useEffect(
     () =>
       useMacWindowStore.subscribe((next, last) => {
-        if (next.composerFocus !== last.composerFocus) takeFocus();
+        // A sheet that opened before the composer ever had the caret has nothing to give it back to.
+        const isSheetGone = isMainHeld(last) && !isMainHeld(next) && next.sidebarFocus === null && next.frontWindow === "main";
+        if (next.composerFocus !== last.composerFocus || isSheetGone) takeFocus();
       }),
     [takeFocus],
   );
@@ -122,6 +126,11 @@ export function MacComposerView({
     onChangeText(text + typedText);
     takeTypedText();
   }, [onChangeText, takeTypedText, text, typedText]);
+  const focusChatSearch = useShellStore((s) => s.focusChatSearch);
+  const changeText = (next: string): void => {
+    if (!isTypedTab(text, next)) onChangeText(next);
+    else if (!sidebar.isHidden) focusChatSearch();
+  };
   const setComposerTop = useMacWindowStore((s) => s.setComposerTop);
   const setOverThread = useMacWindowStore((s) => s.setOverThread);
   const [dockTop, setDockTop] = useState<number>(0);
@@ -151,6 +160,7 @@ export function MacComposerView({
   };
   const fontSize = Math.round(CARD.text.fontSize * scale);
   const lineHeight = Math.round(CARD.text.lineHeight * scale);
+  const sink = CARD.text.sink * scale;
   const modelName = model?.name ?? (sendBlock?.reason === "modelMissing" ? null : pinnedName) ?? null;
   const keys = isEditing ? EDIT_KEYS : text === "" ? EMPTY_KEYS : PAGE_KEYS;
   return (
@@ -176,7 +186,7 @@ export function MacComposerView({
             <View
               ref={cardRef}
               className="border-separator bg-mac-composer"
-              style={{ borderRadius: CARD.radius, borderWidth: CARD.border, boxShadow: CARD.shadow }}
+              style={{ borderRadius: CARD.radius, borderWidth: StyleSheet.hairlineWidth, padding: CARD.edge - StyleSheet.hairlineWidth, boxShadow: CARD.shadow }}
               testID="composer-card"
             >
               {/* design: 20-conversation.mac.html#Mac · Conversation · editing */}
@@ -202,13 +212,13 @@ export function MacComposerView({
               <MacKeys
                 keys={keys}
                 onKey={handleKey}
-                style={{ paddingTop: CARD.text.padTop, paddingHorizontal: CARD.text.padX, paddingBottom: CARD.text.padBottom }}
+                style={{ paddingTop: CARD.text.padTop - sink, paddingHorizontal: CARD.text.padX, paddingBottom: CARD.text.padBottom + sink }}
               >
                 <View className={isDropTarget ? "opacity-0" : undefined}>
                   <TextField
                     value={text}
                     focusSignal={focusSignal + ownSignal}
-                    onChangeText={onChangeText}
+                    onChangeText={changeText}
                     onSubmit={onSubmit}
                     onFocus={(): void => onFieldFocusChange?.(true)}
                     onBlur={(): void => onFieldFocusChange?.(false)}
@@ -229,7 +239,7 @@ export function MacComposerView({
                     style={{ top: CARD.text.padTop, paddingHorizontal: CARD.text.padX, height: lineHeight, gap: CARD.drop.gap }}
                   >
                     <Icon icon={Paperclip} size={CARD.drop.glyph} tone="accent" />
-                    <Text tone="accent">Drop to attach</Text>
+                    <Text tone="accent" weight="medium" style={{ fontSize, lineHeight }}>Drop to attach</Text>
                   </HStack>
                 ) : null}
               </MacKeys>
@@ -250,8 +260,8 @@ export function MacComposerView({
               {isDropTarget ? (
                 <View
                   pointerEvents="none"
-                  className="absolute -inset-px border-primary"
-                  style={{ borderWidth: CARD.drop.ring, borderRadius: CARD.drop.radius }}
+                  className="absolute border-primary"
+                  style={{ inset: -StyleSheet.hairlineWidth, borderWidth: CARD.drop.ring, borderRadius: CARD.drop.radius }}
                 />
               ) : null}
             </View>

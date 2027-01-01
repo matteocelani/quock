@@ -36,6 +36,8 @@ export interface TextFieldProps {
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
+  /** Defaults to the tertiary label. */
+  placeholderColor?: string;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoComplete?: TextInputProps["autoComplete"];
   keyboardType?: TextInputProps["keyboardType"];
@@ -79,6 +81,7 @@ export function TextField({
   value,
   onChangeText,
   placeholder,
+  placeholderColor,
   autoCapitalize,
   autoComplete,
   keyboardType,
@@ -154,7 +157,7 @@ export function TextField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.labelTertiary}
+        placeholderTextColor={placeholderColor ?? colors.labelTertiary}
         {...(maxLength !== undefined ? { maxLength } : {})}
         autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
@@ -248,7 +251,7 @@ export function TextField({
       onBlur={handleBlur}
       onSelectionChange={onSelectionChange}
       multiline
-      placeholderTextColor={colors.labelTertiary}
+      placeholderTextColor={placeholderColor ?? colors.labelTertiary}
       // The caret and the selection wear the accent, as the design draws them.
       selectionColor={colors.primary}
       {...(onSubmit !== undefined ? { submitBehavior: "submit" as const, onSubmitEditing: handleSubmit } : {})}
