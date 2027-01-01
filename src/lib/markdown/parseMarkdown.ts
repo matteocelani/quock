@@ -11,7 +11,7 @@ import {
 } from "@/lib/markdown/displayMath";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { emphasise, emphasisReader } from "@/lib/markdown/emphasis";
-import { breakLines, fenceIndent, isTableDelimiter, isThematicBreak, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
+import { HEADING, breakLines, closesFence, fenceIndent, isTableDelimiter, isThematicBreak, linesOf, outdent, splitTableRow } from "@/lib/markdown/sourceLines";
 
 export type InlineNode =
   | { type: "text"; value: string }
@@ -89,7 +89,7 @@ function joinLines(lines: readonly string[]): string {
 
 /** Public entry point — accepts a markdown string and returns block nodes. */
 export function parseMarkdown(source: string): BlockNode[] {
-  const lines = source.split("\n");
+  const lines = linesOf(source);
   const blocks: BlockNode[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -100,7 +100,7 @@ export function parseMarkdown(source: string): BlockNode[] {
       const lang = line.slice(indent + 3).trim();
       const codeLines: string[] = [];
       i += 1;
-      while (i < lines.length && fenceIndent(lines[i]) === null) {
+      while (i < lines.length && !closesFence(lines[i], indent)) {
         codeLines.push(outdent(lines[i], indent));
         i += 1;
       }
@@ -122,7 +122,7 @@ export function parseMarkdown(source: string): BlockNode[] {
       continue;
     }
     // Heading — levels 1-6 (CommonMark). 7+ hashes isn't a heading, so it falls through to a paragraph.
-    const headingMatch = /^(#{1,6})\s+(.*)$/.exec(line);
+    const headingMatch = HEADING.exec(line);
     if (headingMatch !== null) {
       const level = headingMatch[1].length as 1 | 2 | 3 | 4 | 5 | 6;
       blocks.push({
@@ -165,7 +165,7 @@ export function parseMarkdown(source: string): BlockNode[] {
       const [, listIndent, start] = orderedMatch;
       const items: InlineNode[][] = [];
       while (i < lines.length && /^(\s*)\d+\.\s+/.exec(lines[i])?.[1] === listIndent) {
-        items.push(parseInline(lines[i].replace(/^\s*\d+\.\s+/, "")));
+        items.push(parseInline(breakLines(lines[i].replace(/^\s*\d+\.\s+/, ""))));
         i += 1;
       }
       blocks.push({ type: "orderedList", start: parseInt(start, 10), items });
@@ -175,7 +175,7 @@ export function parseMarkdown(source: string): BlockNode[] {
     if (/^\s*[-*] +/.test(line)) {
       const items: InlineNode[][] = [];
       while (i < lines.length && /^\s*[-*] +/.test(lines[i])) {
-        items.push(parseInline(lines[i].replace(/^\s*[-*] +/, "")));
+        items.push(parseInline(breakLines(lines[i].replace(/^\s*[-*] +/, ""))));
         i += 1;
       }
       blocks.push({ type: "list", items });
@@ -209,10 +209,10 @@ export function parseMarkdown(source: string): BlockNode[] {
       i = paragraphLineEnd(lines, i);
     }
     // Strip 2+ backtick runs (LLM noise that would render as empty chips) and collapse whitespace before inline parse.
-    const sanitised = breakLines(joinLines(lines.slice(paraStart, i)))
+    const sanitised = joinLines(lines.slice(paraStart, i))
       .replace(/`{2,}/g, "")
       .replace(/[^\S\n]{2,}/g, " ");
-    for (const part of splitDisplayMath(sanitised)) {
+    for (const part of splitDisplayMath(breakLines(sanitised))) {
       if (part.isMath) {
         blocks.push({ type: "math", value: flat(part.value) });
         continue;

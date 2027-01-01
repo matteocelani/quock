@@ -61,7 +61,8 @@ export function MacPopover({
 }: MacPopoverProps): React.ReactElement {
   const { window } = useDevice();
   const colors = useThemeColors();
-  const tint = macPopover.tint[useTheme().resolved];
+  const { resolved } = useTheme();
+  const tint = macPopover.tint[resolved];
   const keys = useRef<MacKeysHandle>(null);
   const [height, setHeight] = useState<number>(0);
   const taken = useMemo(() => (contentKeys === undefined ? KEYS : [...KEYS, ...contentKeys]), [contentKeys]);
@@ -76,15 +77,16 @@ export function MacPopover({
     Math.max(left + macPopover.radius, place.x + (place.width - tip.width) / 2),
     left + width - macPopover.radius - tip.width,
   );
-  // It was placed for the window as it was: one that changes size moves what it points at.
+  // It was placed for the window as it was: a new size moves what it points at, and a new appearance under it has AppKit
+  // draw the title over the sidebar until it is gone.
   const isOpen = anchor !== null;
-  const size = `${window.width}x${window.height}`;
-  const openSize = useRef<string | null>(null);
+  const look = `${resolved} ${window.width}x${window.height}`;
+  const openLook = useRef<string | null>(null);
   useEffect(() => {
-    if (!isOpen) openSize.current = null;
-    else if (openSize.current === null) openSize.current = size;
-    else if (openSize.current !== size) onClose();
-  }, [isOpen, size, onClose]);
+    if (!isOpen) openLook.current = null;
+    else if (openLook.current === null) openLook.current = look;
+    else if (openLook.current !== look) onClose();
+  }, [isOpen, look, onClose]);
   return (
     <Presenter
       isOpen={isOpen}

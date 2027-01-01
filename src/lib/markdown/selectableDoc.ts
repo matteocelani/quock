@@ -2,6 +2,7 @@
 // segment (so a selection can span paragraphs), everything else stays a React block between segments.
 
 import { mathToSegments } from "@/lib/markdown/mathText";
+import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import type { BlockNode, InlineNode } from "@/lib/markdown/parseMarkdown";
 import { nativeText, type NativeTextStyle, type NativeTextStyleKey } from "@/lib/design/tokens/type";
 import { grow } from "@/lib/device/readingScale";
@@ -65,7 +66,8 @@ export function inlineToRuns(nodes: InlineNode[]): SelectableRun[] {
 }
 
 // A kept line break starts a block of its own, with no gap above it: inside a block the text view would add one.
-function splitLines(runs: readonly SelectableRun[]): SelectableRun[][] {
+function splitLines(runs: SelectableRun[]): SelectableRun[][] {
+  if (!IS_MAC_BUILD) return [runs];
   const lines: SelectableRun[][] = [[]];
   for (const run of runs) {
     run.text.split("\n").forEach((text, index) => {
@@ -108,13 +110,16 @@ export function blockToSelectable(
     case "orderedList": {
       const isOrdered = node.type === "orderedList";
       const orderedStyle = isWideOrdered ? "orderedWide" : "ordered";
-      return node.items.map((item, index) => ({
-        style: isOrdered ? orderedStyle : "bullet",
-        marker: isOrdered ? `${node.start + index}.` : "•",
-        runs: inlineToRuns(item),
-        // Items sit closer to each other than the list does to what follows.
-        ...(index < node.items.length - 1 ? { spacingAfter: nativeText.listGap } : {}),
-      }));
+      return node.items.flatMap((item, index) =>
+        splitLines(inlineToRuns(item)).map((runs, line, lines) => ({
+          style: isOrdered ? orderedStyle : "bullet",
+          // An empty marker sets a further line of the item in as far as its first.
+          marker: line > 0 ? "" : isOrdered ? `${node.start + index}.` : "•",
+          runs,
+          // Items sit closer to each other than the list does to what follows.
+          ...(line < lines.length - 1 ? { spacingAfter: 0 } : index < node.items.length - 1 ? { spacingAfter: nativeText.listGap } : {}),
+        })),
+      );
     }
     default:
       return null;
