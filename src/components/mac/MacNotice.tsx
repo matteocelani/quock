@@ -38,7 +38,6 @@ export function MacNotice({
     );
   return (
     <View
-      accessibilityLiveRegion="polite"
       onLayout={(event): void => setWidth(event.nativeEvent.layout.width)}
       className="bg-mac-group"
       style={{
