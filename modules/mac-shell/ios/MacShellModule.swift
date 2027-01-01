@@ -7,7 +7,7 @@ public class MacShellModule: Module {
   public func definition() -> ModuleDefinition {
     Name("MacShell")
 
-    Events("onCommand", "onSidebar", "onSegment", "onPane", "onAccent")
+    Events("onCommand", "onSidebar", "onSegment", "onPane", "onWindow", "onFront", "onAccent")
 
     OnCreate {
       MacShell.shared.onEvent = { [weak self] name, body in self?.sendEvent(name, body) }
@@ -23,14 +23,17 @@ public class MacShellModule: Module {
 
     Function("setMenus") { (json: String) in
       guard let groups = MacMenuNode.decode(json, as: [MacMenuGroup].self) else { return }
-      DispatchQueue.main.async { MacShell.shared.setMenus(groups) }
+      DispatchQueue.main.async {
+        MacCommandKeys.watch()
+        MacShell.shared.setMenus(groups)
+      }
     }
 
     Function("setToolbar") { (json: String) in
       guard let state = MacMenuNode.decode(json, as: MacToolbarState.self) else { return }
       DispatchQueue.main.async {
         MacShell.shared.toolbarState = state
-        MacShell.shared.mainWindow?.applyToolbarState()
+        MacShell.shared.mainWindow?.followToolbarState()
       }
     }
 
@@ -55,11 +58,28 @@ public class MacShellModule: Module {
       DispatchQueue.main.async { MacSettingsSceneDelegate.current?.setHeight(CGFloat(height)) }
     }
 
+    Function("isFront") { MacShell.shared.isFront }
+
     Function("openSettings") { DispatchQueue.main.async { MacShell.shared.openSettings() } }
+
+    Function("closeSettings") { DispatchQueue.main.async { MacShell.shared.closeSettings() } }
 
     Function("openMain") { DispatchQueue.main.async { MacShell.shared.openMain() } }
 
     AsyncFunction("accentColors") { () -> [String: String] in Self.accentColors() }.runOnQueue(.main)
+
+    Function("physicalMemory") { () -> Double in Double(ProcessInfo.processInfo.physicalMemory) }
+
+    // The system's save panel, for a picture out of a chat.
+    Function("exportFile") { (url: URL) in
+      DispatchQueue.main.async {
+        MacShell.shared.mainWindow?.present(UIDocumentPickerViewController(forExporting: [url], asCopy: true), animated: true)
+      }
+    }
+
+    Function("share") { (text: String?, url: URL?) in
+      DispatchQueue.main.async { MacShell.shared.share(text: text, url: url) }
+    }
 
     View(MacControlView.self) {
       Events("onItemPress", "onHover")
@@ -68,6 +88,15 @@ public class MacShellModule: Module {
       Prop("tooltip") { (view: MacControlView, text: String?) in view.setTooltip(text) }
       Prop("isDisabled") { (view: MacControlView, value: Bool?) in view.setDisabled(value ?? false) }
       AsyncFunction("openMenu") { (view: MacControlView) in view.openMenu() }
+    }
+
+    View(MacKeysView.self) {
+      ViewName("MacKeys")
+      Events("onKey", "onFocusChange", "onType")
+      Prop("keys") { (view: MacKeysView, keys: [String]?) in view.keys = keys ?? [] }
+      Prop("isFocusable") { (view: MacKeysView, value: Bool?) in view.isFocusable = value ?? false }
+      Prop("hasAutoFocus") { (view: MacKeysView, value: Bool?) in view.hasAutoFocus = value ?? false }
+      AsyncFunction("focus") { (view: MacKeysView) in view.takeFocus() }
     }
   }
 

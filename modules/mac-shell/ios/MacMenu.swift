@@ -51,35 +51,37 @@ struct MacMenuNode: Decodable {
     }
   }
 
-  private func submenu(_ build: (MacMenuNode) -> UIMenuElement) -> UIMenu? {
+  private func submenu(_ build: (Int, MacMenuNode) -> UIMenuElement) -> UIMenu? {
     guard let children else { return nil }
     let options: UIMenu.Options = isSection == true ? .displayInline : []
-    return UIMenu(title: title ?? "", options: options, children: children.map(build))
+    return UIMenu(title: title ?? "", options: options, children: children.enumerated().map(build))
   }
 
-  // Entries of the menu bar: a command, so it can carry a key and travel the responder chain.
-  func command() -> UIMenuElement {
-    if let menu = submenu({ $0.command() }) { return menu }
+  // Entries of the menu bar: a command, so it can carry a key and travel the responder chain. The bar refuses two alike,
+  // and a model can stand in two of its lists, so each carries its place beside its id.
+  func command(at place: String) -> UIMenuElement {
+    if let menu = submenu({ $1.command(at: "\(place).\($0)") }) { return menu }
+    let property = [id ?? "", place]
     let state: UIMenuElement.State = isChecked == true ? .on : .off
     guard let input else {
       let command = UICommand(
-        title: title ?? "", action: #selector(UIApplication.quockRunCommand(_:)), propertyList: id ?? "",
+        title: title ?? "", action: #selector(UIApplication.quockRunCommand(_:)), propertyList: property,
         attributes: attributes, state: state)
       command.subtitle = subtitle
       return command
     }
     let command = UIKeyCommand(
       title: title ?? "", action: #selector(UIApplication.quockRunCommand(_:)), input: input, modifierFlags: flags,
-      propertyList: id ?? "", attributes: attributes, state: state)
+      propertyList: property, attributes: attributes, state: state)
     command.subtitle = subtitle
-    // A key held down runs its command once.
+    // Needs MacCommandKeys: without a key's release UIKit would take its next press for the same one.
     if #available(iOS 26.0, *) { command.repeatBehavior = .nonRepeatable }
     return command
   }
 
   // Entries of a menu that opens in place, whose choice goes back to the view that owns it.
   func action(_ onPress: @escaping (String) -> Void) -> UIMenuElement {
-    if let menu = submenu({ $0.action(onPress) }) { return menu }
+    if let menu = submenu({ $1.action(onPress) }) { return menu }
     let image = symbol.flatMap { UIImage(systemName: $0) }
     return UIAction(
       title: title ?? "", subtitle: subtitle, image: image, attributes: attributes, state: isChecked == true ? .on : .off
@@ -98,7 +100,16 @@ struct MacMenuGroup: Decodable {
 extension UIApplication {
   // The application closes every responder chain, so a menu command is found whatever has the focus.
   @objc func quockRunCommand(_ sender: Any?) {
-    guard let id = (sender as? UICommand)?.propertyList as? String else { return }
+    guard !isKeyHeld, let id = ((sender as? UICommand)?.propertyList as? [String])?.first else { return }
     MacShell.shared.send(id)
+  }
+
+  // A key held down runs its command once, before iOS 26 too, which has no `repeatBehavior`.
+  private var isKeyHeld: Bool {
+    let keyDown = 10
+    guard let app = (NSClassFromString("NSApplication") as AnyObject?)?.value(forKey: "sharedApplication") as? NSObject,
+      let event = app.value(forKey: "currentEvent") as? NSObject, event.value(forKey: "type") as? Int == keyDown
+    else { return false }
+    return event.value(forKey: "ARepeat") as? Bool == true
   }
 }

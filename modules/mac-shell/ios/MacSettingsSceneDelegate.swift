@@ -10,6 +10,7 @@ final class MacSettingsSceneDelegate: UIResponder, UIWindowSceneDelegate {
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
     MacShell.shared.isOpeningSettings = false
     guard let scene = scene as? UIWindowScene, let surface = MacShell.shared.makeSurface?(MacShell.settingsSurface) else { return }
+    session.userInfo = MacShell.settingsMark
     Self.current = self
     let window = UIWindow(windowScene: scene)
     let controller = UIViewController()
@@ -17,12 +18,13 @@ final class MacSettingsSceneDelegate: UIResponder, UIWindowSceneDelegate {
     window.rootViewController = controller
     self.window = window
     #if targetEnvironment(macCatalyst)
-      let toolbar = NSToolbar(identifier: "settings")
+      let toolbar = NSToolbar(identifier: MacShell.settingsToolbar)
       toolbar.delegate = self
       toolbar.displayMode = .iconAndLabel
       scene.titlebar?.toolbar = toolbar
       scene.titlebar?.toolbarStyle = .preference
       scene.sizeRestrictions?.allowsFullScreen = false
+      scene.windowingBehaviors?.isMiniaturizable = false
     #endif
     setHeight(MacMetrics.settingsHeight)
     window.makeKeyAndVisible()

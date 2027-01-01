@@ -48,6 +48,8 @@ const DELEGATE_METHODS = `  override func buildMenu(with builder: UIMenuBuilder)
 `;
 const START_LINE = `    app.reactNativeFactory?.startReactNative(withModuleName: "main", in: window, launchOptions: launchOptions)
 `;
+const REOPEN_LINE = `    if MacShell.shared.reopen(window, in: windowScene) { return }
+`;
 const ADOPT_LINE = `    MacShell.shared.adopt(window, in: windowScene)
 `;
 
@@ -99,7 +101,7 @@ function withMacDelegate(config) {
     delegateConfig.modResults.contents = replaceOnce(
       contents,
       START_LINE,
-      START_LINE + ADOPT_LINE,
+      REOPEN_LINE + START_LINE + ADOPT_LINE,
     );
     return delegateConfig;
   });
@@ -110,6 +112,9 @@ function withMacInfo(config) {
     const plist = plistConfig.modResults;
     plist.UIApplicationSceneManifest.UIApplicationSupportsMultipleScenes = true;
     plist.LSApplicationCategoryType = "public.app-category.productivity";
+    // A Catalyst app lets the system end it unseen; a reply or a download may still be running with the window closed.
+    plist.NSSupportsAutomaticTermination = false;
+    plist.NSSupportsSuddenTermination = false;
     // Asking whether the Ollama app is here, and opening it after a click.
     plist.LSApplicationQueriesSchemes = [
       ...new Set([...(plist.LSApplicationQueriesSchemes ?? []), "ollama"]),
