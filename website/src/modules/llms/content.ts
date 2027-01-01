@@ -16,7 +16,7 @@ export function buildLlmsTxt(): string {
     "",
     `> ${SITE.description}`,
     "",
-    `Version ${LATEST_RELEASE.version}, ${SITE.priceLabel.toLowerCase()} on the App Store, iOS or iPadOS ${SITE.minimumIos} or later. Made by ${SITE.author}.`,
+    `Version ${LATEST_RELEASE.version}, ${SITE.priceLabel.toLowerCase()} on the App Store. Needs ${SITE.requirements}. Made by ${SITE.author}.`,
     "",
     "Features:",
     "",

@@ -1,6 +1,6 @@
 # Contributing to Quock
 
-Thanks for helping out. Quock is an unofficial, MIT-licensed mobile client for [Ollama Cloud](https://ollama.com). This is the short human path; the full rulebook is [`AGENTS.md`](./AGENTS.md).
+Thanks for helping out. Quock is an unofficial, MIT-licensed client for [Ollama Cloud](https://ollama.com) on iPhone, iPad, Android and Mac. This is the short human path; the full rulebook is [`AGENTS.md`](./AGENTS.md).
 
 ## Setup
 
@@ -10,6 +10,8 @@ pnpm ios        # or: pnpm android
 ```
 
 You'll need [Node 22+](https://nodejs.org), [pnpm 11+](https://pnpm.io), [Xcode 16+](https://developer.apple.com/xcode/) (iOS) or [Android Studio](https://developer.android.com/studio) (Android), and a free [`ollama.com`](https://ollama.com) account. On first launch, follow the on-device prompt to pair the app.
+
+The Mac app is the same project built for Mac Catalyst, for macOS 15 or later. To work on it, also install [Ollama](https://ollama.com/download): the Mac app talks to it, and never installs, starts or changes it on its own. Generate its project with `EXPO_PUBLIC_MAC=1 pnpm prebuild --platform ios --clean`, then build the `Quock` scheme in Xcode for My Mac (Mac Catalyst), with Metro started as `EXPO_PUBLIC_MAC=1 pnpm start`. To go back to iPhone and iPad, run `pnpm prebuild --platform ios --clean`. [`ARCHITECTURE.md`](./ARCHITECTURE.md) says where its code lives.
 
 ## The flow
 

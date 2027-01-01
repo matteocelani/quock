@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Heading, Lead, Marker } from "@/components/ui/heading";
 import { ArrowIcon, LockIcon } from "@/components/ui/icons";
 import { TextLink } from "@/components/ui/text-link";
+import { PointTiles } from "@/components/home/point-tiles";
 import { Eyebrow } from "@/components/home/typography";
 import { HOME_PRIVACY, HOME_PRIVACY_POINTS } from "@/modules/home/content";
 import { PATHS } from "@/lib/site";
@@ -20,16 +21,7 @@ export function Privacy(): ReactNode {
         </Heading>
         <Lead className="mt-6 max-w-2xl">{HOME_PRIVACY.lead}</Lead>
       </div>
-      <ul className="mx-auto mt-14 grid max-w-content gap-3 sm:grid-cols-3">
-        {HOME_PRIVACY_POINTS.map(({ icon: Icon, lead, body }) => (
-          <li key={lead} className="reveal bg-panel rounded-tile p-6 sm:p-7">
-            <Icon className="size-7" />
-            <p className="mt-4 text-body leading-snug font-bold text-pretty">
-              {lead} <span className="text-muted-foreground">{body}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
+      <PointTiles points={HOME_PRIVACY_POINTS} className="mt-14" />
       <p className="mt-8 text-center">
         <TextLink href={PATHS.privacy} className="inline-flex items-center gap-1.5 text-body">
           {HOME_PRIVACY.link}

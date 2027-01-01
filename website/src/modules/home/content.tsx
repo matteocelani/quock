@@ -8,11 +8,13 @@ import {
   HandIcon,
   ImageIcon,
   KeyIcon,
+  LaptopIcon,
   LockIcon,
   OfflineIcon,
   PhoneIcon,
   PinIcon,
   SparkIcon,
+  TableIcon,
   TabletIcon,
   ThinkIcon,
 } from "@/components/ui/icons";
@@ -94,7 +96,8 @@ export const THINKING_SHOWCASE: Showcase = {
   ],
 };
 
-interface PrivacyPoint {
+// An icon, a bold lead-in and a muted line: the tiles under privacy and under the Mac.
+export interface HomePoint {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   lead: string;
   body: string;
@@ -108,10 +111,35 @@ export const HOME_PRIVACY = {
   link: "How Quock handles your data",
 } as const;
 
-export const HOME_PRIVACY_POINTS: readonly PrivacyPoint[] = [
+export const HOME_PRIVACY_POINTS: readonly HomePoint[] = [
   { icon: PhoneIcon, lead: "Runs on your device.", body: "The model reads and answers right there." },
   { icon: OfflineIcon, lead: "Works offline.", body: "Download a model once, then chat in airplane mode." },
-  { icon: KeyIcon, lead: "No account needed.", body: "Choose Use On-Device Only, download a model and type." },
+  { icon: KeyIcon, lead: "No account needed.", body: "Skip the sign-in, download a model and type." },
+];
+
+export const MAC_SECTION = {
+  eyebrow: "On the Mac",
+  title: "The models you already have.",
+  lead: "Quock works with the Ollama installed on your Mac. Same models, same account, nothing installed twice.",
+  footnote: `macOS ${SITE.minimumMacos} or later. Ollama is a separate app, version ${SITE.minimumOllama} or later.`,
+} as const;
+
+export const MAC_POINTS: readonly HomePoint[] = [
+  {
+    icon: TableIcon,
+    lead: "Every model in one table.",
+    body: "Run, download and delete the ones on your Mac, and see how much memory the running ones use.",
+  },
+  {
+    icon: LaptopIcon,
+    lead: "Built for the Mac.",
+    body: "A sidebar, a full menu bar, keyboard shortcuts, and files you drop right into the chat.",
+  },
+  {
+    icon: CloudIcon,
+    lead: "No Ollama? Still works.",
+    body: "Sign in to Ollama Cloud from Quock, or use Apple Intelligence where your Mac has it.",
+  },
 ];
 
 export const HERO = {
@@ -157,7 +185,7 @@ export const BENTO_CELLS: readonly BentoCell[] = [
   {
     mock: "dataFlow",
     lead: "See where it goes.",
-    body: "No AI service sees a local chat. Cloud chats go straight to Ollama Cloud, with no Quock server between.",
+    body: "A local chat is answered on your device. Cloud chats go to Ollama Cloud, with no Quock server between.",
   },
   { mock: "continue", lead: "Never lose an answer.", body: "A reply cut short continues where it stopped, instead of starting over." },
   {
@@ -180,7 +208,7 @@ export const FEATURES: readonly Feature[] = [
   { icon: GlobeIcon, title: ["Live web", "search"] },
   { icon: DocumentIcon, title: ["On-device", "PDF reading"] },
   { icon: PinIcon, title: ["Pinned chats", "and branches"] },
-  { icon: TabletIcon, title: ["Fits iPad and", "iPhone Duo"] },
+  { icon: TabletIcon, title: ["Made for iPad,", "Duo and Mac"] },
   { icon: CodeIcon, title: [`${SITE.priceLabel} and`, "open source"] },
 ];
 
@@ -191,6 +219,8 @@ export const APP_FEATURES: readonly string[] = [
   "Apple Intelligence as a model, on devices that support it",
   "On iPad, a sidebar beside the chat in landscape, a window you can resize and keyboard shortcuts",
   "On iPhone Duo, a layout for the outer screen, the inner one and both half-open poses",
+  "On the Mac, the models of the Ollama installed there: run, download and delete them without installing anything twice",
+  "On the Mac, a sidebar, a full menu bar, keyboard shortcuts, a Settings window and files you can drop into a chat",
   "Replies that stream in word by word",
   "Images and screenshots for vision models",
   "Memory stored on your device, sent to cloud models with your messages only while it is on",
@@ -229,8 +259,8 @@ export const MOCK_COPY = {
 // The device itself, then the recipients of docs/PRIVACY.md section 4 (Ollama split in two), drawn as the bento's data table.
 export const DATA_FLOW = [
   { where: "Your device", what: "Chats, memory, local models", when: "Always", isNothing: false },
-  { where: "Ollama Cloud", what: "A cloud chat you send, with memory while it is on", when: "On send", isNothing: false },
+  { where: "Ollama Cloud", what: "Cloud chats and web searches you send, with memory while it is on", when: "On send", isNothing: false },
   { where: "Ollama's registry", what: "The name of a model you download", when: "On download", isNothing: false },
-  { where: "Apple", what: "The telemetry iOS collects for every app", when: "Per your settings", isNothing: false },
+  { where: "Apple", what: "The telemetry its system collects for every app", when: "Per your settings", isNothing: false },
   { where: "Quock's author", what: "Nothing", when: "Never", isNothing: true },
 ] as const;
