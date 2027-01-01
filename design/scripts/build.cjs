@@ -64,7 +64,7 @@ const APP_STORE = [
   ["iPad 13", 2064, 2752, 6],
 ];
 const STORE_PAGE = "App Store";
-const SOCIAL_PAGE = "Social";
+const POSTERS_PAGE = "Posters";
 // The phone in a store screenshot, in px of the 1320×2868 slide: its bezel's width and the space left under it.
 const STORE_DEVICE = { width: 1040, bottom: 92 };
 // Inter widens its letters below 32px, down to 14px: em taken back so a line in a shrunken phone wraps as in the slide.
@@ -602,11 +602,11 @@ for (const page of sheetPages) {
 }
 
 const storeSlides = sheetPages.find((p) => p.name === DATA.store.page);
-const socialPage = sheetPages.find((p) => p.name === DATA.store.socialPage);
+const postersPage = sheetPages.find((p) => p.name === DATA.store.postersPage);
 const framesOf = (page) => (page ? page.children.filter((n) => n.type === "FRAME") : []);
 
 // Store and share images: the glow fades out.
-for (const image of [...framesOf(storeSlides), ...framesOf(socialPage)]) {
+for (const image of [...framesOf(storeSlides), ...framesOf(postersPage)]) {
   for (const glow of image.findAll((n) => n.name === "Glow")) {
     const { color } = glow.fills[0];
     const stop = (position, a) => ({ position, color: { ...color, a } });
@@ -650,9 +650,9 @@ for (const slide of framesOf(storeSlides)) {
   device.y = slide.height - DATA.store.bottom - device.height;
 }
 
-// Store art and share images (91-social.html): each phone is a copy of a store slide's, so no set shows a different screen.
-for (const box of [...framesOf(storeSlides), ...framesOf(socialPage)].flatMap((image) => image.findAll((n) => n.name.startsWith("Phone · ")))) {
-  const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Phone · ", ""));
+// Store art and posters (91-posters.html): each phone is a copy of a store slide's, so no set shows a different screen.
+for (const box of [...framesOf(storeSlides), ...framesOf(postersPage)].flatMap((image) => image.findAll((n) => n.name.startsWith("Copy of ")))) {
+  const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Copy of ", ""));
   if (!slide) throw new Error("no store slide for " + box.name);
   const phone = slide.findOne((n) => n.name === "Device").clone();
   box.layoutMode = "NONE";
@@ -720,8 +720,30 @@ if (DATA.isFullBuild) {
     art.y = storeY;
     artX += art.width + 160;
   }
+
+  // Posters: one row per poster, every shape of it side by side.
+  if (postersPage) postersPage.children.filter((n) => n.name === "group-title").forEach((n) => n.remove());
+  const posters = framesOf(postersPage);
+  const posterNames = [...new Set(posters.map((n) => n.name.replace(/ · [^·]+$/, "")))];
+  let posterY = 0;
+  for (const name of posterNames) {
+    const title = figma.createText();
+    title.fontName = { family: "Inter", style: "Bold" };
+    title.characters = name;
+    title.fontSize = 72;
+    postersPage.appendChild(title);
+    title.y = posterY;
+    const row = posters.filter((n) => n.name.startsWith(name + " · "));
+    let posterX = 0;
+    for (const poster of row) {
+      poster.x = posterX;
+      poster.y = posterY + 140;
+      posterX += poster.width + 120;
+    }
+    posterY += 140 + Math.max(...row.map((n) => n.height)) + 240;
+  }
 ${tokensPageCode()}
-  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page && name !== DATA.store.socialPage), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page, DATA.store.socialPage];
+  const order = ["Tokens", ...sheetPages.map((p) => p.name).filter((name) => name !== DATA.store.page && name !== DATA.store.postersPage), DATA.componentsPage, DATA.iphonePage, ...Object.keys(DATA.devices), DATA.store.page, DATA.store.postersPage];
   order
     .map((name) => figma.root.children.find((p) => p.name === name))
     .filter(Boolean)
@@ -961,7 +983,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
-    store: { page: STORE_PAGE, socialPage: SOCIAL_PAGE, optical: INTER_OPTICAL, ...STORE_DEVICE, bezels },
+    store: { page: STORE_PAGE, postersPage: POSTERS_PAGE, optical: INTER_OPTICAL, ...STORE_DEVICE, bezels },
     isFullBuild: !pngDir,
     background,
     raised,
