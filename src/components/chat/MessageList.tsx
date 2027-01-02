@@ -161,7 +161,7 @@ function MessageListInner(
     [isStreaming, onRegenerate, onRetry, onFork, onContinue, onEdit, onNewChat, extrasByMessage, onSelectVersion, attachmentsByMessage, anchorSpace, messages, marked, markHit],
   );
   const getItemType = useCallback((item: DbMessage): string => item.role, []);
-  const { onBeginDrag, onEndDrag, onMomentumEnd } = useFollowGestures({ isDraggingRef, setFollow });
+  const { onBeginDrag, onEndDrag, onMomentumEnd, onScrollToTop } = useFollowGestures({ listRef, isDraggingRef, setFollow });
   const handleScrollToBottom = useCallback((): void => {
     // Tapping the button proves no finger is on the list, which also heals a drag flag leaked by Android's ACTION_CANCEL (it can swallow end-drag).
     isDraggingRef.current = false;
@@ -250,6 +250,7 @@ function MessageListInner(
         ListHeaderComponent={header === undefined ? undefined : <ReadingColumn surface="thread">{header}</ReadingColumn>}
         onScrollBeginDrag={onBeginDrag}
         onScrollEndDrag={onEndDrag}
+        onScrollToTop={onScrollToTop}
         // Dragging the thread down takes the keyboard away with the finger, as iOS does.
         keyboardDismissMode="interactive"
         // A tap on a reply's action lands on the first try with the keyboard up; a tap on bare thread still puts it away.

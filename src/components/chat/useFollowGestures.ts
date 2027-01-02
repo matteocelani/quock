@@ -1,7 +1,9 @@
-// What the reader's own gestures do to following a reply: a drag lets go, a return to the end takes hold again.
+// What the reader's own gestures do to following a reply: a drag or a tap on the status bar lets go, a return to the end takes hold again.
 
+import type { FlashListRef } from "@shopify/flash-list";
 import { useCallback, useRef, type RefObject } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import type { DbMessage } from "@/lib/db/types";
 import { dismissKeyboardOnFlick } from "@/components/chat/keyboardDismissal";
 import {
   AT_BOTTOM_CLAMP_PX,
@@ -12,6 +14,7 @@ import {
 type OnScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 
 interface UseFollowGesturesArgs {
+  listRef: RefObject<FlashListRef<DbMessage> | null>;
   isDraggingRef: RefObject<boolean>;
   setFollow: (isFollowing: boolean) => void;
 }
@@ -20,9 +23,11 @@ interface FollowGestures {
   onBeginDrag: OnScroll;
   onEndDrag: OnScroll;
   onMomentumEnd: OnScroll;
+  onScrollToTop: OnScroll;
 }
 
 export function useFollowGestures({
+  listRef,
   isDraggingRef,
   setFollow,
 }: UseFollowGesturesArgs): FollowGestures {
@@ -40,6 +45,17 @@ export function useFollowGestures({
       setFollow(false);
     },
     [isDraggingRef, setFollow],
+  );
+  // A tap on the status bar leaves the end without a drag.
+  const onScrollToTop = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
+      const { contentSize, layoutMeasurement } = e.nativeEvent;
+      if (contentSize.height <= layoutMeasurement.height) return;
+      setFollow(false);
+      // A reply being written cancels the system's climb with its next step down.
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    },
+    [listRef, setFollow],
   );
   // Gesture direction comes from NET displacement (end minus start), never per-event deltas: a slow drag moves ~1px per event and is direction-blind to any epsilon. At the clamped bottom the offset can't lie regardless of contentSize lag, so engagement there is unconditional; otherwise re-engage only when the user arrived moving down and near the end.
   const maybeReengage = useCallback(
@@ -76,5 +92,5 @@ export function useFollowGestures({
     },
     [isDraggingRef, maybeReengage],
   );
-  return { onBeginDrag, onEndDrag, onMomentumEnd };
+  return { onBeginDrag, onEndDrag, onMomentumEnd, onScrollToTop };
 }
