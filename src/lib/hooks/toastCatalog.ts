@@ -293,7 +293,7 @@ export function factRefusedToast(reason: FactRefusal): ToastOptions {
 export function deleteAllDataFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't delete all data.",
-    description: "Check your connection, then try again.",
+    description: `Some of it may still be on this ${deviceNoun()}.`,
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };

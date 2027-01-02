@@ -69,7 +69,7 @@ export function AiDataView({ sample }: AiDataViewProps): React.ReactElement {
         <ConfirmDialog
           isOpen={isConfirmOpen || sample?.overlay === "delete-all"}
           title="Delete all data?"
-          message={`This erases every chat and remembered fact on this ${deviceNoun()} and signs you out. It can’t be undone.`}
+          message={`This erases every chat, remembered fact and custom instruction on this ${deviceNoun()} and signs you out. It can’t be undone.`}
           tone="destructive"
           actionLayout="stacked"
           confirmLabel="Delete All Data"
@@ -139,7 +139,7 @@ export function AiDataView({ sample }: AiDataViewProps): React.ReactElement {
           </Button>
         </Section>
       )}
-      <Section hasCard={false} footer={`Erases every chat and remembered fact on this ${deviceNoun()} and signs you out.`}>
+      <Section hasCard={false} footer={`Erases every chat, remembered fact and custom instruction on this ${deviceNoun()} and signs you out.`}>
         <Button variant="card" tone="destructive" size="lg" isFullWidth onPress={openConfirm} testID="ai-data-revoke">
           Delete All Data
         </Button>
