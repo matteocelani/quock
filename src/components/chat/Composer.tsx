@@ -175,7 +175,7 @@ export const Composer = React.memo(function Composer({
       onRemoveAttachment={onRemoveAttachment}
       isAttachOpen={isAttachOpen}
       onToggleAttach={isAttachOpen ? closeAttach : openAttach}
-      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />}
+      panel={(room): React.ReactElement => <AttachPanel room={room} isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />}
       hasWebSearch={hasWebSearch}
       isSearchOn={webSearchEnabled}
       onToggleSearch={(): void => {

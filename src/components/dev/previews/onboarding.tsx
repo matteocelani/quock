@@ -167,7 +167,7 @@ function FirstRunHome({
         onRemoveAttachment={noop}
         isAttachOpen={false}
         onToggleAttach={noop}
-        panel={null}
+        panel={(): null => null}
         hasWebSearch
         isSearchOn={isSearchOn}
         onToggleSearch={(): void => setSearchOn((v) => !v)}

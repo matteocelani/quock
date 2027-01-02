@@ -3,12 +3,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { AppState } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
-import {
-  deriveMessageErrorCode,
-  isRefusal,
-  resetAtFromError,
-  StreamInterruptedError,
-} from "@/lib/api/errors";
+import { deriveMessageErrorCode, isRefusal, markSaidOnReply, resetAtFromError, StreamInterruptedError } from "@/lib/api/errors";
 import type { MessageExtrasRepository } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import type { ChatSummary, DbMessage, MessageErrorCode, MessageStatus } from "@/lib/db/types";
@@ -672,7 +667,7 @@ export async function runStream(
     errorResetAt = resetAtFromError(err, Date.now());
     await writeStatus("error", deriveMessageErrorCode(err));
     release();
-    throw err;
+    throw markSaidOnReply(err);
   } finally {
     ctx.leaveEngine(controller);
     foregroundWatch.remove();

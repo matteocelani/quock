@@ -99,7 +99,9 @@ function AuthRouteGuard(): null {
       isOnboardingStarted,
     });
     if (target === "stay") return;
-    router.replace(target);
+    // A link to /login while signed in lies over the chats: a replace would leave a second section of them in the stack.
+    if (target === "/c") router.dismissTo(target);
+    else router.replace(target);
   }, [
     status,
     isOnLogin,

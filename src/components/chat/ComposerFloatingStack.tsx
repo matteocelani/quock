@@ -1,32 +1,41 @@
 // What floats above the composer card: the + panel, which unfolds out of + and folds back into it, the attachment
-// strip, and the scroll-to-latest orb over both.
+// strip, the no-model hint over them, and the scroll-to-latest orb.
 
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import ArrowDown from "lucide-react-native/icons/arrow-down";
+import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import { AttachmentStrip } from "@/components/chat/AttachmentStrip";
+import { attachPanelRoom, useKeyboardGivesWay } from "@/components/chat/attachPanelRoom";
+import { headerCapsuleAnchor } from "@/components/layout/FloatingHeader";
 import { ReadingColumn } from "@/components/layout/ReadingColumn";
 import { Unfold } from "@/components/layout/Unfold";
 import { OrbButton } from "@/components/patterns/OrbButton";
 import { useIconCircleSize } from "@/components/ui/IconButton";
 import { componentLayout, zLayer } from "@/lib/design/tokens";
-import { useLayoutMetrics } from "@/lib/device/DeviceProvider";
+import { useDevice, useLayoutMetrics } from "@/lib/device/DeviceProvider";
+import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import type { UiAttachment } from "@/modules/chat/types";
 
 const CARD = componentLayout.composerCard;
 const PANEL = componentLayout.attachPanel;
 
-// The card under the stack: its height, where its bar (which + opens) starts inside it, and the pad below it.
+// The card under the stack: its height, where its bar (which + opens) starts inside it, and the pad below it
+// with Home's disclaimer, which the keyboard covers.
 export interface ComposerFloatingCard {
   height: number;
   barTop: number;
   bottomPad: number;
+  disclaimer: number;
 }
 
 export interface ComposerFloatingStackProps {
-  // The attach panel, drawn above the strip while it is open.
-  panel: React.ReactNode;
+  // Draws the attach panel, above the strip while it is open, within the height left for it.
+  panel: (room: number) => React.ReactNode;
   isPanelOpen: boolean;
+  onClosePanel: () => void;
+  // Present while there is no model to send to: a hint over the card opens the picker.
+  onPickModel?: () => void;
   attachments: UiAttachment[];
   isTotalTooLarge: boolean;
   onRemoveAttachment: (id: string) => void;
@@ -39,6 +48,8 @@ export interface ComposerFloatingStackProps {
 export function ComposerFloatingStack({
   panel,
   isPanelOpen,
+  onClosePanel,
+  onPickModel,
   attachments,
   isTotalTooLarge,
   onRemoveAttachment,
@@ -47,10 +58,24 @@ export function ComposerFloatingStack({
   isDisabled = false,
 }: ComposerFloatingStackProps): React.ReactElement {
   const [stripHeight, setStripHeight] = useState<number>(0);
+  const [hintHeight, setHintHeight] = useState<number>(0);
   const buttonSize = useIconCircleSize("md");
   const { attachPanelMax } = useLayoutMetrics();
   // Between the stack and the card: the strip and its gap, when there is one.
   const stripRise = attachments.length > 0 ? stripHeight + CARD.floatGap : 0;
+  const { window, insets } = useDevice();
+  const keyboardHeight = useSettledKeyboard((k) => k.height);
+  const isKeyboardUp = keyboardHeight > 0;
+  const hintRise = onPickModel !== undefined ? hintHeight + CARD.hintGap : 0;
+  const { height: panelRoom, isKeyboardInTheWay } = attachPanelRoom({
+    windowHeight: window.height,
+    headerBottom: headerCapsuleAnchor(insets.top).bottom,
+    // One gap under the panel, one over it.
+    stack: hintRise + PANEL.gap + stripRise + card.height + PANEL.gap,
+    resting: card.bottomPad + card.disclaimer,
+    keyboard: isKeyboardUp ? keyboardHeight + componentLayout.composer.minBottomPad : 0,
+  });
+  useKeyboardGivesWay({ isOpen: isPanelOpen, isInTheWay: isKeyboardInTheWay, isKeyboardUp, onClose: onClosePanel });
   // Measured from the panel's own foot, which its bottom margin keeps a gap above the strip or card.
   const plusAnchor = useMemo(
     () => ({
@@ -60,15 +85,26 @@ export function ComposerFloatingStack({
     }),
     [buttonSize, card.barTop, stripRise],
   );
+  const drawnPanel = panel(panelRoom);
   return (
     <>
+      {/* design: 10-home.html#Home · no model */}
+      {onPickModel !== undefined ? (
+        <View
+          className="items-center"
+          style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}
+          onLayout={(e): void => setHintHeight(Math.round(e.nativeEvent.layout.height))}
+        >
+          <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" isDisabled={isDisabled} />
+        </View>
+      ) : null}
       <ReadingColumn surface="composer">
         <Unfold
-          isOpen={isPanelOpen && panel !== null}
+          isOpen={isPanelOpen && drawnPanel !== null}
           anchor={plusAnchor}
           style={{ marginBottom: PANEL.gap, maxWidth: attachPanelMax }}
         >
-          {panel}
+          {drawnPanel}
         </Unfold>
       </ReadingColumn>
       {attachments.length > 0 ? (

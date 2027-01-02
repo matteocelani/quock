@@ -22,7 +22,6 @@ import type { UseChatData } from "@/modules/chat/hooks/useChat";
 import { useToast } from "@/lib/hooks/useToast";
 import {
   documentTrimmedToast,
-  editFailedToast,
   retryFailedToast,
 } from "@/lib/hooks/toastCatalog";
 import { useChatModel } from "@/modules/models/hooks/useChatModel";
@@ -70,7 +69,7 @@ export interface UseSendMessageResult {
   isStreaming: boolean;
 }
 
-type RewriteAgain = Pick<UseSendMessageResult, "retry" | "editAndResend">;
+type RewriteAgain = Pick<UseSendMessageResult, "retry">;
 
 function warnTryAgain(err: unknown): void {
   console.warn("useSendMessage: Try Again failed", err);
@@ -651,14 +650,8 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       try {
         history = await replay([...headSlice, editedUser]);
       } catch (err) {
-        await failPending(
-          placeholderAssistant.id,
-          err,
-          undefined,
-          editFailedToast((): void => {
-            void rewriteAgainRef.current?.editAndResend(userMessageId, newContent).catch(warnTryAgain);
-          }),
-        );
+        // The edited text is already in the chat, so its reply's card says what failed and offers Retry.
+        await failPending(placeholderAssistant.id, err);
         return;
       }
       await runStreamWithContext(
@@ -691,7 +684,7 @@ export function useSendMessage(chatId: ChatId): UseSendMessageResult {
       runTurn((turn) => runEdit(userMessageId, newContent, turn)),
     [runEdit, runTurn],
   );
-  rewriteAgainRef.current = { retry, editAndResend };
+  rewriteAgainRef.current = { retry };
   return React.useMemo<UseSendMessageResult>(
     () => ({
       send,
