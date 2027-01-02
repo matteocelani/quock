@@ -1,7 +1,7 @@
 // Single- or multi-line input. Multi-line grows to `maxLines`, then RN's internal scroll kicks in.
 
 import clsx from "clsx";
-import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   TextInput,
@@ -131,6 +131,10 @@ export function TextField({
       easing: springEasing,
     });
   }, [isFocused, focusProgress]);
+  // React Native measures words already in the field with the type they had before a change of size. This one follows a
+  // layout later and has the field measured again; without it the old height stays until the next key.
+  const [settledLineHeight, setSettledLineHeight] = useState<number>(lineHeight);
+  useLayoutEffect(() => setSettledLineHeight(lineHeight), [lineHeight]);
   const handleFocus = (): void => {
     setIsFocused(true);
     onFocus?.();
@@ -222,6 +226,7 @@ export function TextField({
 
   // No explicit `height` — RN auto-sizes the multiline TextInput between minHeight and maxHeight; past maxHeight it scrolls internally. Manual contentSize tracking jittered on iOS Fabric, so the platform owns the layout.
   const oneLineHeight = lineHeight + paddingY * 2;
+  const minHeight = settledLineHeight + paddingY * 2;
   const maxHeight = maxLines * lineHeight + paddingY * 2;
   // Pin to one line while empty: iOS Fabric keeps a stale multi-line contentSize for a frame after a programmatic
   // clear (e.g. on send), flashing the box to two lines. Deriving from value (not contentSize) avoids the jitter.
@@ -262,7 +267,7 @@ export function TextField({
           paddingTop: paddingY,
           paddingBottom: paddingY,
           textAlignVertical: "top",
-          minHeight: oneLineHeight,
+          minHeight,
           maxHeight,
           ...(isEmpty ? { height: oneLineHeight } : null),
         },
