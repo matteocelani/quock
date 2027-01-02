@@ -151,5 +151,6 @@ export function buildPayload(input: SelectablePayloadInput): string {
     colors: input.colors,
     actions: input.actions,
     codeFontSize: nativeText.codeFontSize,
+    codeFontFamily: nativeText.codeFontFamily,
   });
 }

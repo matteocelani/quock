@@ -51,6 +51,8 @@ struct SelectablePayload: Decodable {
   let colors: SelectableColors
   let actions: [SelectableAction]
   let codeFontSize: CGFloat
+  // The system's monospaced face when it is absent.
+  let codeFontFamily: String?
 }
 
 private let markerAttribute = NSAttributedString.Key("quock.marker")
@@ -182,10 +184,12 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     }
   }
 
-  private func font(_ style: SelectableStyle, run: SelectableRun, codeSize: CGFloat) -> UIFont {
+  private func font(_ style: SelectableStyle, run: SelectableRun, payload: SelectablePayload) -> UIFont {
     var base: UIFont
     if run.isCode == true {
-      base = UIFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
+      let size = payload.codeFontSize
+      base = payload.codeFontFamily.flatMap { UIFont(name: $0, size: size) }
+        ?? UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
     } else {
       let w = run.isBold == true ? max(weight(style.weight), .semibold) : weight(style.weight)
       base = UIFont.systemFont(ofSize: style.fontSize, weight: w)
@@ -236,7 +240,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       }
       for run in block.runs {
         var attrs: [NSAttributedString.Key: Any] = [
-          .font: font(style, run: run, codeSize: payload.codeFontSize),
+          .font: font(style, run: run, payload: payload),
           .foregroundColor: color,
         ]
         if let href = run.href, let url = URL(string: href) {
