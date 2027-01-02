@@ -10,6 +10,7 @@ import { OllamaError } from "@/lib/api/errors";
 import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
 import { eraseKeypairSeed } from "@/lib/crypto/keypair";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
@@ -181,6 +182,12 @@ export function AuthProvider({
       scrubRemovedPreferences();
     } catch (err) {
       console.warn("AuthContext signOut: the preferences file could not be scrubbed:", err);
+    }
+    try {
+      // Builds that let the system store answers left the account in its cache.
+      forgetRequests();
+    } catch (err) {
+      console.warn("AuthContext signOut: the system's cache could not be emptied:", err);
     }
     resetKeypairCache();
     try {

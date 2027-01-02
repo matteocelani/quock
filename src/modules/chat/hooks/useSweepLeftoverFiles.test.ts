@@ -8,7 +8,7 @@ import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 const mockSweep = jest.fn((): Promise<boolean> => Promise.resolve(true));
 jest.mock("@/modules/chat/lib/attachmentFiles", () => ({ sweepAttachmentFiles: (): Promise<boolean> => mockSweep() }));
 const mockForgetRequests = jest.fn();
-jest.mock("@/modules/chat/lib/backgroundAssertion", () => ({ forgetRequests: (): void => mockForgetRequests() }));
+jest.mock("@/lib/native/systemCache", () => ({ forgetRequests: (): void => mockForgetRequests() }));
 const mockClearDiskCache = jest.fn((): Promise<boolean> => Promise.resolve(true));
 jest.mock("expo-image", () => ({ Image: { clearDiskCache: (): Promise<boolean> => mockClearDiskCache() } }));
 const mockDb = { attachments: {} };
