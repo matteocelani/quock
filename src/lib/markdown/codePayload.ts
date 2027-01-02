@@ -54,6 +54,6 @@ export function buildCodePayload({ runs, colors, actions, emptyActions, scale }:
     actions,
     emptyActions,
     codeFontSize: fontSize,
-    codeFontFamily: "Menlo",
+    codeFontFamily: nativeText.codeFontFamily,
   });
 }

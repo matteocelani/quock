@@ -197,5 +197,6 @@ export function buildPayload(input: SelectablePayloadInput): string {
     actions: input.actions,
     emptyActions: input.emptyActions,
     codeFontSize: grow(nativeText.codeFontSize, scale),
+    codeFontFamily: nativeText.codeFontFamily,
   });
 }
