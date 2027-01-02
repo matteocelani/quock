@@ -75,6 +75,10 @@
     "spinnerDefault": {
       "$type": "number",
       "$value": 18
+    },
+    "phoneCard": {
+      "$type": "number",
+      "$value": 370
     }
   },
   "componentLayout": {
@@ -565,6 +569,10 @@
         "$type": "number",
         "$value": 0.75
       },
+      "fullPlaceholderMinWidth": {
+        "$type": "number",
+        "$value": 291
+      },
       "panelRadius": {
         "$type": "number",
         "$value": 34
@@ -865,6 +873,10 @@
         "$type": "number",
         "$value": 150
       },
+      "cardBottomEdge": {
+        "$type": "number",
+        "$value": 60
+      },
       "hardEdgeOverhang": {
         "$type": "number",
         "$value": 6
@@ -929,6 +941,10 @@
         "pageGap": {
           "$type": "number",
           "$value": 26
+        },
+        "narrowPage": {
+          "$type": "number",
+          "$value": 340
         }
       }
     },
@@ -1807,6 +1823,10 @@
         "$type": "number",
         "$value": 0.6
       },
+      "labelSlack": {
+        "$type": "number",
+        "$value": 1
+      },
       "rowGlyph": {
         "$type": "number",
         "$value": 17
@@ -1852,10 +1872,6 @@
       "dismissVelocity": {
         "$type": "number",
         "$value": 900
-      },
-      "sideInset": {
-        "$type": "number",
-        "$value": 16
       },
       "barFadeMs": {
         "$type": "number",
@@ -2537,6 +2553,10 @@
         "$type": "number",
         "$value": 12
       },
+      "tableFade": {
+        "$type": "number",
+        "$value": 40
+      },
       "turnGap": {
         "$type": "number",
         "$value": 18
@@ -2660,6 +2680,10 @@
       "rowHeight": {
         "$type": "number",
         "$value": 56
+      },
+      "centredWidth": {
+        "$type": "number",
+        "$value": 370
       },
       "sideInset": {
         "$type": "number",

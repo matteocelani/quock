@@ -1,6 +1,7 @@
 // The header's trailing slot: one glass that is the profile orb on a chat before its first message is sent, opening
 // Settings, and grows into the More | New chat capsule after it. The faces trade places inside the glass.
 
+import clsx from "clsx";
 import React, { useEffect } from "react";
 import { View, type ViewProps } from "react-native";
 import Animated, {
@@ -12,7 +13,6 @@ import Ellipsis from "lucide-react-native/icons/ellipsis";
 import SquarePen from "lucide-react-native/icons/square-pen";
 import { Avatar } from "@/components/ui/Avatar";
 import { GlassOrb } from "@/components/ui/GlassOrb";
-import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { Pressable } from "@/components/ui/Pressable";
 import { useSwap } from "@/components/ui/useSwap";
@@ -47,6 +47,8 @@ export interface HeaderActionsProps {
   systemMore: HeaderMoreMenu | undefined;
   onMore: () => void;
   onNewChat: () => void;
+  // Stacked in the Duo's rail: New chat over More, in one upright capsule.
+  isVertical?: boolean;
 }
 
 // A face hidden behind the other takes no touch and leaves the accessibility tree.
@@ -71,25 +73,35 @@ export function HeaderActions({
   systemMore,
   onMore,
   onNewChat,
+  isVertical = false,
 }: HeaderActionsProps): React.ReactElement {
   const orbHeight = HEADER.orbHeight;
   const isProfile = isProfileShown && profile !== undefined;
   const { first: profileStyle, second: actionsStyle } = useSwap(!isProfile);
   // The glass starts at its own width, so nothing plays on the first frame; after that it grows and shrinks with the swap.
-  const width = useSharedValue<number>(
+  const length = useSharedValue<number>(
     isProfile ? orbHeight : HEADER.actionsWidth,
   );
   useEffect(() => {
-    width.value = withSpring(
+    length.value = withSpring(
       isProfile ? orbHeight : HEADER.actionsWidth,
       surfaceSpring,
     );
-  }, [isProfile, orbHeight, width]);
-  const widthStyle = useAnimatedStyle(() => ({ width: width.value }));
+  }, [isProfile, orbHeight, length]);
+  const isUpright = useSharedValue<boolean>(isVertical);
+  useEffect(() => {
+    isUpright.value = isVertical;
+  }, [isUpright, isVertical]);
+  const sizeStyle = useAnimatedStyle(() =>
+    isUpright.value ? { width: orbHeight, height: length.value } : { width: length.value, height: orbHeight },
+  );
+  const capsule = isVertical
+    ? { width: orbHeight, height: HEADER.actionsWidth }
+    : { width: HEADER.actionsWidth, height: orbHeight };
   return (
     <View
       className="items-end"
-      style={{ width: HEADER.actionsWidth, height: orbHeight }}
+      style={capsule}
     >
       {/* One body of glass that swells as a whole under whatever it holds; still when nothing in it can be pressed. */}
       <GlassOrb
@@ -97,7 +109,7 @@ export function HeaderActions({
         isInteractive={isProfile || !isMoreOff || !isNewChatOff}
         testID="header-actions"
       >
-        <Animated.View style={[{ height: orbHeight }, widthStyle]}>
+        <Animated.View style={sizeStyle}>
           {profile !== undefined ? (
             <Animated.View
               {...faceProps(isProfile)}
@@ -122,7 +134,7 @@ export function HeaderActions({
             className="absolute right-0 top-0"
             style={actionsStyle}
           >
-            <HStack style={{ width: HEADER.actionsWidth, height: orbHeight }}>
+            <View className={clsx("items-center", isVertical ? "flex-col-reverse" : "flex-row")} style={capsule}>
               {systemMore === undefined ? (
                 <Pressable
                   onPress={onMore}
@@ -150,10 +162,11 @@ export function HeaderActions({
               )}
               <View
                 className="bg-separator"
-                style={{
-                  width: HEADER.dividerWidth,
-                  height: HEADER.dividerHeight,
-                }}
+                style={
+                  isVertical
+                    ? { width: HEADER.dividerHeight, height: HEADER.dividerWidth }
+                    : { width: HEADER.dividerWidth, height: HEADER.dividerHeight }
+                }
               />
               <Pressable
                 onPress={onNewChat}
@@ -165,7 +178,7 @@ export function HeaderActions({
               >
                 <Icon icon={SquarePen} size="xl" />
               </Pressable>
-            </HStack>
+            </View>
           </Animated.View>
         </Animated.View>
       </GlassOrb>

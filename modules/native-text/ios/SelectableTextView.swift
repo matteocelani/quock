@@ -28,6 +28,9 @@ struct SelectableStyle: Decodable {
   let spacingBefore: CGFloat?
   let color: String
   let markerWidth: CGFloat?
+  // Where the marker starts in its column, and its weight: a heavier bullet is a larger dot on the same line.
+  let markerInset: CGFloat?
+  let markerWeight: String?
 }
 
 struct SelectableAction: Decodable {
@@ -48,6 +51,8 @@ struct SelectablePayload: Decodable {
   let colors: SelectableColors
   let actions: [SelectableAction]
   let codeFontSize: CGFloat
+  // The system's monospaced face when it is absent.
+  let codeFontFamily: String?
 }
 
 private let markerAttribute = NSAttributedString.Key("quock.marker")
@@ -82,11 +87,13 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   let onLinkShare = EventDispatcher()
   let onContentSize = EventDispatcher()
 
-  private let textView = UITextView()
+  // TextKit 2 takes the baseline offset off the line, which would set a reply tighter than it streamed.
+  private let textView = UITextView(usingTextLayoutManager: false)
   private var actions: [SelectableAction] = []
   private var lastHeight: CGFloat = -1
   private var measuredWidth: CGFloat = 0
   private var lastJson: String = ""
+  private var payload: SelectablePayload?
   // Sub-point layout jitter would otherwise re-fire onContentSize on every pass.
   private static let heightReportThreshold: CGFloat = 0.5
 
@@ -126,6 +133,19 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       .foregroundColor: UIColor.quock(payload.colors.link),
       .underlineStyle: 0,
     ]
+    self.payload = payload
+    showText(of: payload)
+  }
+
+  // The fonts are scaled once, when the text is built, so a new system text size builds it again.
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    let size = traitCollection.preferredContentSizeCategory
+    guard size != previous?.preferredContentSizeCategory, let payload else { return }
+    showText(of: payload)
+  }
+
+  private func showText(of payload: SelectablePayload) {
     textView.attributedText = build(payload)
     setNeedsLayout()
     lastHeight = -1
@@ -156,6 +176,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
 
   private func weight(_ name: String) -> UIFont.Weight {
     switch name {
+    case "heavy": return .heavy
     case "bold": return .bold
     case "semibold": return .semibold
     case "medium": return .medium
@@ -163,10 +184,12 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     }
   }
 
-  private func font(_ style: SelectableStyle, run: SelectableRun, codeSize: CGFloat) -> UIFont {
+  private func font(_ style: SelectableStyle, run: SelectableRun, payload: SelectablePayload) -> UIFont {
     var base: UIFont
     if run.isCode == true {
-      base = UIFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
+      let size = payload.codeFontSize
+      base = payload.codeFontFamily.flatMap { UIFont(name: $0, size: size) }
+        ?? UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
     } else {
       let w = run.isBold == true ? max(weight(style.weight), .semibold) : weight(style.weight)
       base = UIFont.systemFont(ofSize: style.fontSize, weight: w)
@@ -176,7 +199,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
         base = UIFont(descriptor: d, size: style.fontSize)
       }
     }
-    return UIFontMetrics.default.scaledFont(for: base)
+    return UIFontMetrics.default.scaledFont(for: base, compatibleWith: traitCollection)
   }
 
   private func build(_ payload: SelectablePayload) -> NSAttributedString {
@@ -187,7 +210,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     for (index, block) in payload.blocks.enumerated() {
       guard let style = payload.styles[block.style] else { continue }
       let isLast = index == payload.blocks.count - 1
-      let lineHeight = UIFontMetrics.default.scaledValue(for: style.lineHeight)
+      let lineHeight = UIFontMetrics.default.scaledValue(
+        for: style.lineHeight, compatibleWith: traitCollection)
       let paragraph = NSMutableParagraphStyle()
       paragraph.minimumLineHeight = lineHeight
       paragraph.maximumLineHeight = lineHeight
@@ -195,9 +219,11 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       paragraph.paragraphSpacingBefore = index == 0 ? 0 : (style.spacingBefore ?? 0)
       if block.isCentered == true { paragraph.alignment = .center }
       if let markerWidth = style.markerWidth, block.marker != nil {
-        let indent = UIFontMetrics.default.scaledValue(for: markerWidth)
+        let indent = UIFontMetrics.default.scaledValue(
+          for: markerWidth, compatibleWith: traitCollection)
         paragraph.headIndent = indent
-        paragraph.firstLineHeadIndent = 0
+        paragraph.firstLineHeadIndent = UIFontMetrics.default.scaledValue(
+          for: style.markerInset ?? 0, compatibleWith: traitCollection)
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: indent)]
         paragraph.defaultTabInterval = indent
       }
@@ -205,20 +231,17 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       let start = out.length
       if let marker = block.marker {
         let scaled = UIFontMetrics.default.scaledFont(
-          for: UIFont.systemFont(ofSize: style.fontSize, weight: .regular))
+          for: UIFont.systemFont(ofSize: style.fontSize, weight: weight(style.markerWeight ?? "regular")),
+          compatibleWith: traitCollection)
         out.append(
           NSAttributedString(
             string: marker + "\t",
-            attributes: [
-              .font: scaled, .foregroundColor: secondary, .kern: style.kern,
-              markerAttribute: true,
-            ]))
+            attributes: [.font: scaled, .foregroundColor: secondary, markerAttribute: true]))
       }
       for run in block.runs {
         var attrs: [NSAttributedString.Key: Any] = [
-          .font: font(style, run: run, codeSize: payload.codeFontSize),
+          .font: font(style, run: run, payload: payload),
           .foregroundColor: color,
-          .kern: style.kern,
         ]
         if let href = run.href, let url = URL(string: href) {
           attrs[.link] = url
@@ -229,8 +252,11 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       if !isLast { out.append(NSAttributedString(string: "\n")) }
       let range = NSRange(location: start, length: out.length - start)
       out.addAttribute(.paragraphStyle, value: paragraph, range: range)
+      // Even a kern of 0 would replace the font's own tracking.
+      if style.kern != 0 { out.addAttribute(.kern, value: style.kern, range: range) }
       // Centers the glyphs in the fixed leading, which UIKit would otherwise stack above the text.
-      let baseFont = UIFont.systemFont(ofSize: style.fontSize)
+      let baseFont = UIFontMetrics.default.scaledFont(
+        for: UIFont.systemFont(ofSize: style.fontSize), compatibleWith: traitCollection)
       out.addAttribute(
         .baselineOffset, value: (lineHeight - baseFont.lineHeight) / 2, range: range)
     }

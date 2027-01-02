@@ -40,6 +40,14 @@
           </div>
           <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
         </div>
+        <div id="User turn" class="items-end store-wide" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">And if it’s still a no?</span></div>
+          <div class="q-icon-actions" id="User actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
+        <div class="q-reply store-wide" id="Reply">
+          <div id="Answer" style="gap: 12px"><span class="text-body" style="line-height: 24px">Thank her and ask <span class="font-semibold">what she’d need to see</span> by spring. Write it down the same day, so you both remember it.</span></div>
+          <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
@@ -148,6 +156,7 @@
             <div class="q-chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
           </div>
         </div>
+        <div id="Bottom fade" class="store-cut" style="position: absolute; left: 0; right: 0; bottom: 0px; height: 56px"><div style="height: 7px; background: var(--q-bg); opacity: 0.12"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.25"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.38"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.5"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.62"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.75"></div><div style="height: 7px; background: var(--q-bg); opacity: 0.88"></div><div style="height: 7px; background: var(--q-bg); opacity: 1"></div></div>
       </div>
       <kit-home-indicator device="max"></kit-home-indicator>
     </div>
@@ -190,7 +199,16 @@
           </div>
           <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
         </div>
+        <div id="User turn" class="items-end store-wide" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">And if it’s still a no?</span></div>
+          <div class="q-icon-actions" id="User actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
+        <div class="q-reply store-wide" id="Reply">
+          <div id="Answer" style="gap: 12px"><span class="text-body" style="line-height: 24px">Thank her and ask <span class="font-semibold">what she’d need to see</span> by spring. Write it down the same day, so you both remember it.</span></div>
+          <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
       </div>
+        <div class="q-edge-top" id="Top edge"></div>
         <div class="q-composer" id="Composer">
           <span class="text-body q-placeholder">Ask anything</span>
           <div class="q-composer-bar">
@@ -235,10 +253,15 @@
         </div>
         <div id="Profile row · opens Settings" style="border-top: 0.5px solid var(--q-sep); padding: 8px 8px 0">
           <div class="flex-row items-center" id="Profile" style="height: 56px; gap: 12px; padding: 0 12px 0 8px; border-radius: 16px">
-            <span class="q-avatar" id="Avatar" style="width: 36px; height: 36px; font-size: 14px">AM</span>
-            <div class="flex-1" style="gap: 1px">
+            <span class="q-avatar store-signed-in" id="Avatar" style="width: 36px; height: 36px; font-size: 14px">AM</span>
+            <div class="flex-1 store-signed-in" id="Account" style="gap: 1px">
               <span class="text-body font-semibold text-foreground">Alex Morgan</span>
               <span class="text-footnote text-label-secondary">Pro plan · Settings</span>
+            </div>
+            <span class="q-avatar store-signed-out" id="Avatar · no name" style="width: 36px; height: 36px; color: var(--q-label-2)"><i data-lucide="user" data-size="18" data-stroke="2"></i></span>
+            <div class="flex-1 store-signed-out" id="Account · none" style="gap: 1px">
+              <span class="text-body font-semibold text-foreground">Account</span>
+              <span class="text-footnote text-label-secondary">Settings</span>
             </div>
             <div class="q-chevron" id="Chevron"><i data-lucide="chevron-right" data-size="18" data-stroke="2.2"></i></div>
           </div>
@@ -374,6 +397,14 @@
             <div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div>
           </div>
         </div>
+        <div id="User turn" class="items-end store-wide" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">What should I pack?</span></div>
+          <div class="q-icon-actions" id="User actions"><span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Web search</span><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
+        <div class="q-reply store-wide" id="Reply">
+          <div id="Answer" style="gap: 12px"><span class="text-body" style="line-height: 24px">Mornings start <span class="font-semibold">around 6°C</span> and afternoons reach 16°C: bring layers, a light rain jacket and shoes you can walk in all day.</span></div>
+          <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
@@ -454,6 +485,14 @@
           </div>
           <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
         </div>
+        <div id="User turn" class="items-end store-wide" style="gap: 4px">
+          <div class="q-bubble" id="Bubble"><span class="text-body">Write the expense note for me.</span></div>
+          <div class="q-icon-actions" id="User actions"><span id="Sent with" class="text-caption-1 text-label-secondary" style="padding-right: 6px">Thinking</span><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Edit"><i data-lucide="pencil" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
+        <div class="q-reply store-wide" id="Reply">
+          <div id="Answer" style="gap: 12px"><span class="text-body" style="line-height: 24px">“Client lunch, <span class="font-semibold">March 4</span>, €126.50. Receipt and invoice attached.”</span></div>
+          <div class="q-icon-actions" id="Reply actions"><div class="q-icon-action" id="Copy"><i data-lucide="copy" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Retry"><i data-lucide="rotate-cw" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Branch"><i data-lucide="git-branch" data-size="18" data-stroke="1.75"></i></div><div class="q-icon-action" id="Share"><i data-lucide="share" data-size="18" data-stroke="1.75"></i></div></div>
+        </div>
       </div>
       <div class="q-edge-top" id="Top edge"></div>
       <div class="q-edge-bottom" id="Bottom edge"></div>
@@ -472,12 +511,168 @@
     </div>
       </div>
     </div>
-    <!-- Creative assets for the header and search results (iOS 27). The App Store crops them, so the copy stays in Apple's art safe area; phones and glow are background. -->
+    <!-- iPhone Duo, open: every screen below is the iPhone slide it names, laid out by device-frames.cjs. -->
+    <div class="store store-light store-duo store-no-account" id="iPhone Duo / 1">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Private AI,</span><span class="store-title store-title-italic">unfolded.</span></div>
+        <span class="store-sub">Works offline. No account needed.</span>
+      </div>
+      <div class="store-device store-device-duo" id="Device · Duo open">
+        <div class="screen q screen-duo-inner-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 1"></kit-frame></div>
+      </div>
+    </div>
+    <!-- The same chat on both displays. Facts: the open page and the draft survive the fold (src/lib/device/resolveLayout.ts). -->
+    <div class="store store-light store-duo store-no-account" id="iPhone Duo / 2">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Closed or open,</span><span class="store-title store-title-italic">same chat.</span></div>
+        <span class="store-sub">Unfold your iPhone and keep going where you were.</span>
+      </div>
+      <div class="poster-device" id="Copy of iPhone Duo closed / 1" style="left: 90px; top: 548px; width: 885px; height: 1234px"></div>
+      <div class="poster-device" id="Copy of iPhone Duo / 1" style="left: 1025px; top: 532px; width: 1738px; height: 1263px"></div>
+    </div>
+    <div class="store store-dark store-duo" id="iPhone Duo / 3">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Your chats</span><span class="store-title store-title-italic">stay yours.</span></div>
+        <span class="store-sub">On your iPhone. No Quock servers, no tracking.</span>
+      </div>
+      <div class="store-device store-device-duo" id="Device · Duo open">
+        <div class="screen q screen-duo-inner-landscape" id="Screen · Dark"><kit-frame from="90-app-store.html#iPhone 6.9 / 3"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-duo" id="iPhone Duo / 4">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Local models,</span><span class="store-title store-title-italic">made to fit.</span></div>
+        <span class="store-sub">Qwen, Gemma, LFM3 and more, on the device.</span>
+      </div>
+      <div class="store-device store-device-duo" id="Device · Duo open">
+        <div class="screen q screen-duo-inner-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 2"><kit-set layer="Hero" drop></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-duo" id="iPhone Duo / 5">
+      <div class="store-glow store-glow-cloud" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Search the web,</span><span class="store-title store-title-italic">see the sources.</span></div>
+        <span class="store-sub">Live answers, with links you can open.</span>
+      </div>
+      <div class="store-device store-device-duo" id="Device · Duo open">
+        <div class="screen q screen-duo-inner-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 5"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-duo" id="iPhone Duo / 6">
+      <div class="store-glow store-glow-cloud" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Photos and PDFs.</span><span class="store-title store-title-italic">Just ask.</span></div>
+        <span class="store-sub">Attach a file and ask what’s inside.</span>
+      </div>
+      <div class="store-device store-device-duo" id="Device · Duo open">
+        <div class="screen q screen-duo-inner-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 6"></kit-frame></div>
+      </div>
+    </div>
+    <!-- iPhone Duo, closed: the outer display’s own size. -->
+    <div class="store store-light store-duo-closed" id="iPhone Duo closed / 1">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <span class="store-title">Private AI,</span>
+        <span class="store-title store-title-italic">on your iPhone.</span>
+        <span class="store-sub">Works offline. No account needed.</span>
+      </div>
+      <div class="store-device store-device-duo-closed" id="Device · Duo closed">
+        <div class="screen q screen-duo-outer" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 1"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-duo-closed" id="iPhone Duo closed / 2">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <span class="store-title">Local models,</span>
+        <span class="store-title store-title-italic">made to fit.</span>
+        <span class="store-sub">Qwen, Gemma, LFM3 and more, on the device.</span>
+      </div>
+      <div class="store-device store-device-duo-closed" id="Device · Duo closed">
+        <div class="screen q screen-duo-outer" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 2"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-dark store-duo-closed" id="iPhone Duo closed / 3">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <span class="store-title">Your chats</span>
+        <span class="store-title store-title-italic">stay yours.</span>
+        <span class="store-sub">On your iPhone. No Quock servers, no tracking.</span>
+      </div>
+      <div class="store-device store-device-duo-closed" id="Device · Duo closed">
+        <div class="screen q screen-duo-outer" id="Screen · Dark"><kit-frame from="90-app-store.html#iPhone 6.9 / 3"></kit-frame></div>
+      </div>
+    </div>
+    <!-- iPad, landscape: the sidebar stands beside the chat. -->
+    <div class="store store-light store-ipad store-no-account" id="iPad 13 / 1">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Private AI,</span><span class="store-title store-title-italic">on your iPad.</span></div>
+        <span class="store-sub">Works offline. No account needed.</span>
+      </div>
+      <div class="store-device store-device-ipad" id="Device · iPad">
+        <div class="screen q screen-ipad-13-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 1"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-ipad" id="iPad 13 / 2">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Local models,</span><span class="store-title store-title-italic">made to fit.</span></div>
+        <span class="store-sub">Qwen, Gemma, LFM3 and more, on the device.</span>
+      </div>
+      <div class="store-device store-device-ipad" id="Device · iPad">
+        <div class="screen q screen-ipad-13-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 2"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-dark store-ipad" id="iPad 13 / 3">
+      <div class="store-glow" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Your chats</span><span class="store-title store-title-italic">stay yours.</span></div>
+        <span class="store-sub">On your iPad. No Quock servers, no tracking.</span>
+      </div>
+      <div class="store-device store-device-ipad" id="Device · iPad">
+        <div class="screen q screen-ipad-13-landscape" id="Screen · Dark"><kit-frame from="90-app-store.html#iPhone 6.9 / 3"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-ipad" id="iPad 13 / 4">
+      <div class="store-glow store-glow-cloud" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Need more?</span><span class="store-title store-title-italic">Go cloud.</span></div>
+        <span class="store-sub">Bigger open models, with your Ollama account.</span>
+      </div>
+      <div class="store-device store-device-ipad" id="Device · iPad">
+        <div class="screen q screen-ipad-13-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 4"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-ipad" id="iPad 13 / 5">
+      <div class="store-glow store-glow-cloud" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Search the web,</span><span class="store-title store-title-italic">see the sources.</span></div>
+        <span class="store-sub">Live answers, with links you can open.</span>
+      </div>
+      <div class="store-device store-device-ipad" id="Device · iPad">
+        <div class="screen q screen-ipad-13-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 5"></kit-frame></div>
+      </div>
+    </div>
+    <div class="store store-light store-ipad" id="iPad 13 / 6">
+      <div class="store-glow store-glow-cloud" id="Glow"></div>
+      <div class="store-copy" id="Copy">
+        <div class="store-line" id="Title"><span class="store-title">Photos and PDFs.</span><span class="store-title store-title-italic">Just ask.</span></div>
+        <span class="store-sub">Attach a file and ask what’s inside.</span>
+      </div>
+      <div class="store-device store-device-ipad" id="Device · iPad">
+        <div class="screen q screen-ipad-13-landscape" id="Screen"><kit-frame from="90-app-store.html#iPhone 6.9 / 6"></kit-frame></div>
+      </div>
+    </div>
+    <!-- Creative assets for the header and search results (iOS 27). The App Store crops them, so the copy stays in Apple's art safe area. -->
     <!-- Header, 21:9: a question typed by the user, answered by the model on the phone. Facts: docs/PRIVACY.md › On-device models. -->
     <div class="store store-light store-art-header" id="Store art / header">
       <div class="store-glow" id="Glow" style="left: 620px; top: -477px; width: 2600px; height: 2600px"></div>
-      <div class="social-phone" id="Phone · iPhone 6.9 / 2" style="left: 300px; top: 163px; width: 647px; height: 1320px"></div>
-      <div class="social-phone" id="Phone · iPhone 6.9 / 1" style="left: 2893px; top: 163px; width: 647px; height: 1320px"></div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 2" style="left: 300px; top: 163px; width: 647px; height: 1320px"></div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 1" style="left: 2893px; top: 163px; width: 647px; height: 1320px"></div>
       <div class="store-art-copy" id="Copy">
         <div class="store-art-bubble" id="Bubble"><span class="store-art-ask">Can you keep a secret?</span></div>
         <span class="store-title">Yes. I run</span>
@@ -487,8 +682,8 @@
     <!-- Search results, 3:2: what the app is at a glance, and its composer. -->
     <div class="store store-light store-art-search" id="Store art / search results">
       <div class="store-glow" id="Glow" style="left: 120px; top: -520px; width: 3600px; height: 3600px"></div>
-      <div class="social-phone" id="Phone · iPhone 6.9 / 1" style="left: 110px; top: 200px; width: 1058px; height: 2160px"></div>
-      <div class="social-phone" id="Phone · iPhone 6.9 / 2" style="left: 2672px; top: 200px; width: 1058px; height: 2160px"></div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 1" style="left: 110px; top: 200px; width: 1058px; height: 2160px"></div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 2" style="left: 2672px; top: 200px; width: 1058px; height: 2160px"></div>
       <div class="store-art-copy" id="Copy">
         <span class="store-title">Private AI chat,</span>
         <span class="store-title store-title-italic">even offline.</span>
@@ -504,12 +699,50 @@
     <!-- Universal, 16:9: the header's idea on the canvas that serves both placements and Apple's featured spots. -->
     <div class="store store-light store-art-universal" id="Store art / universal">
       <div class="store-glow" id="Glow" style="left: 622px; top: -859px; width: 4000px; height: 4000px"></div>
-      <div class="social-phone" id="Phone · iPhone 6.9 / 2" style="left: 640px; top: 141px; width: 980px; height: 2000px"></div>
-      <div class="social-phone" id="Phone · iPhone 6.9 / 1" style="left: 3624px; top: 141px; width: 980px; height: 2000px"></div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 2" style="left: 640px; top: 141px; width: 980px; height: 2000px"></div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 1" style="left: 3624px; top: 141px; width: 980px; height: 2000px"></div>
       <div class="store-art-copy" id="Copy">
         <div class="store-art-bubble" id="Bubble"><span class="store-art-ask">Can you keep a secret?</span></div>
         <span class="store-title">Yes. I run</span>
         <span class="store-title store-title-italic">on your iPhone.</span>
+      </div>
+    </div>
+    <!-- From 0.3.1, when the app also runs on iPad and iPhone Duo: each device crops the same file its own way, so the phone moves inside the safe area or goes, and the copy names no device. -->
+    <div class="store store-light store-art-header" id="Store art / header · 0.3.1">
+      <div class="store-glow" id="Glow" style="left: -180px; top: -1277px; width: 4200px; height: 4200px"></div>
+      <div class="store-art-copy store-art-centred" id="Copy">
+        <div class="store-art-bubble" id="Bubble"><span class="store-art-ask">Can you keep a secret?</span></div>
+        <div class="store-line">
+          <span class="store-title">Yes. I run</span>
+          <span class="store-title store-title-italic">right here.</span>
+        </div>
+        <span class="store-sub">Private AI chat, with on-device models.</span>
+      </div>
+    </div>
+    <div class="store store-light store-art-search" id="Store art / search results · 0.3.1">
+      <div class="store-glow" id="Glow" style="left: -180px; top: -820px; width: 4200px; height: 4200px"></div>
+      <div class="store-art-copy store-art-beside" id="Copy">
+        <span class="store-title">Private AI chat,</span>
+        <span class="store-title store-title-italic">even offline.</span>
+        <div class="store-art-composer" id="Composer">
+          <span class="store-art-placeholder">Ask anything</span>
+          <div class="store-art-bar" id="Bar">
+            <div class="store-art-button" id="Add"><i data-lucide="plus" data-size="66" data-stroke="2"></i></div>
+            <div class="store-art-button store-art-send" id="Send"><i data-lucide="arrow-up" data-size="62" data-stroke="2.4"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="poster-device" id="Copy of iPhone 6.9 / 1" style="left: 2409px; top: 765px; width: 505px; height: 1030px"></div>
+    </div>
+    <div class="store store-light store-art-universal" id="Store art / universal · 0.3.1">
+      <div class="store-glow" id="Glow" style="left: -128px; top: -1609px; width: 5500px; height: 5500px"></div>
+      <div class="store-art-copy store-art-centred" id="Copy">
+        <div class="store-art-bubble" id="Bubble"><span class="store-art-ask">Can you keep a secret?</span></div>
+        <div class="store-line">
+          <span class="store-title">Yes. I run</span>
+          <span class="store-title store-title-italic">right here.</span>
+        </div>
+        <span class="store-sub">Private AI chat, with on-device models.</span>
       </div>
     </div>
   </body>

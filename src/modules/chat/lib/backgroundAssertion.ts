@@ -6,8 +6,6 @@ import { requireOptionalNativeModule } from "expo";
 interface BackgroundAssertionModule {
   hold: () => void;
   release: () => void;
-  // Optional only for dev builds made before it.
-  forgetRequests?: () => void;
 }
 
 const native =
@@ -21,9 +19,4 @@ export function holdBackgroundAssertion(): void {
 /** Releases this stream's claim. The assertion ends when the last holder lets go. */
 export function releaseBackgroundAssertion(): void {
   native?.release();
-}
-
-/** Empties the system's cache of past requests, where older builds left the last chat. Android's keeps no POST. */
-export function forgetRequests(): void {
-  native?.forgetRequests?.();
 }

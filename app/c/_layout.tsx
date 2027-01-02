@@ -2,7 +2,7 @@
 // replaced the route, so the open drawer unmounted and a closed one took its place — a cut, not a transition.
 
 import { Slot, useGlobalSearchParams, useSegments } from "expo-router";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Keyboard, View } from "react-native";
 import { ChatHistoryPanel } from "@/components/chat/ChatHistoryPanel";
 import { ChatHeader } from "@/components/chat/ChatHeader";
@@ -26,8 +26,13 @@ export default function ChatSectionLayout(): React.ReactElement {
   // Null on `/c`, the route that creates a chat and redirects: the orbs stay up through that moment rather than
   // blinking out of existence mid-animation.
   const { chatId: rawChatId } = useGlobalSearchParams<{ chatId?: string }>();
-  const chatId: ChatId | null =
+  const routeChatId: ChatId | null =
     rawChatId === undefined || rawChatId === "" ? null : asChatId(rawChatId);
+  // Settings on top keeps its own page: the key commands below leave it alone.
+  const isOverSettings = useSegments()[0] === "settings";
+  // The route names no chat under Settings, which on regular width leaves the open one in sight behind its card.
+  const [chatId, setChatId] = useState<ChatId | null>(routeChatId);
+  if (!isOverSettings && chatId !== routeChatId) setChatId(routeChatId);
   const isDrawerOpen = useShellStore((s) => s.isSidebarOpen);
   const openChatHistory = useShellStore((s) => s.openSidebar);
   const closeChatHistory = useShellStore((s) => s.closeSidebar);
@@ -39,8 +44,6 @@ export default function ChatSectionLayout(): React.ReactElement {
   const closeOverlay = useOverlayStore((s) => s.close);
   const closeModelPicker = useCallback((): void => closeOverlay("modelPicker"), [closeOverlay]);
   const closeChatMenu = useCallback((): void => closeOverlay("chatMenu"), [closeOverlay]);
-  // Settings on top keeps its own page: the key commands below leave it alone.
-  const isOverSettings = useSegments()[0] === "settings";
   usePreloadSettings();
   useSweepLeftoverFiles();
   // Sliding the drawer out ends editing, as the keyboard would cover the panel's foot; one beside the page does not.

@@ -12,7 +12,6 @@ import Paperclip from "lucide-react-native/icons/paperclip";
 import ServerOff from "lucide-react-native/icons/server-off";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import ShieldOff from "lucide-react-native/icons/shield-off";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import type { SettingsSample } from "@/components/settings/settingsSample";
 import { SettingsPage } from "@/components/settings/SettingsPage";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +21,7 @@ import { Text } from "@/components/ui/Text";
 import { ConfirmDialog } from "@/components/patterns/ConfirmDialog";
 import { Row } from "@/components/patterns/Row";
 import { Section } from "@/components/patterns/Section";
+import { deviceIcon } from "@/components/ui/deviceIcon";
 import { OLLAMA_LINKS } from "@/lib/api/config";
 import { componentLayout } from "@/lib/design/tokens";
 import { linkFailedToast } from "@/lib/hooks/systemToasts";
@@ -115,7 +115,7 @@ export function AiDataView({ sample }: AiDataViewProps): React.ReactElement {
             : "Chat history is also in your Google backup, if it’s on."
         }
       >
-        <Row icon={Smartphone} iconTint={colors.green} label="Chat history" value={`This ${deviceNoun()}`} />
+        <Row icon={deviceIcon()} iconTint={colors.green} label="Chat history" value={`This ${deviceNoun()}`} />
         <Row icon={ServerOff} iconTint={colors.green} label="Quock servers" value="None" />
         <Row icon={EyeOff} iconTint={colors.green} label="Analytics" value="None" />
       </Section>

@@ -10,6 +10,7 @@ import Trash2 from "lucide-react-native/icons/trash-2";
 import { MenuLayer } from "@/components/layout/MenuLayer";
 import { Text } from "@/components/ui/Text";
 import { boxShadow, componentLayout } from "@/lib/design/tokens";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import type { AnchorRect } from "@/lib/types/geometry";
 
 const LIFT_RADIUS = componentLayout.drawer.profileRadius;
@@ -17,7 +18,7 @@ const LIFT_RADIUS = componentLayout.drawer.profileRadius;
 export interface FactMenuProps {
   isOpen: boolean;
   content: string;
-  // The pressed row's window rect.
+  // The pressed row in the space the menu is laid out in: the page, or the window around the card.
   anchor: AnchorRect;
   onClose: () => void;
   onCopy: () => void;
@@ -35,18 +36,19 @@ export function FactMenu({
   onForget,
 }: FactMenuProps): React.ReactElement | null {
   const inset = componentLayout.listSection.insetX;
+  const windowWidth = useDevice().window.width;
   return (
     <MenuLayer
       isOpen={isOpen}
       anchor={anchor}
-      edge={{ left: inset }}
+      edge={{ left: anchor.left }}
       backdrop="dim"
       preview={
         <View
           className="absolute bg-surface-raised-card justify-center"
           style={{
-            left: inset,
-            right: inset,
+            left: anchor.left,
+            right: windowWidth - anchor.left - anchor.width,
             top: anchor.top,
             minHeight: anchor.bottom - anchor.top,
             paddingLeft: inset,

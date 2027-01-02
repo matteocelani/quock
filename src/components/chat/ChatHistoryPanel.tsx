@@ -7,7 +7,9 @@ import { useChats } from "@/modules/chat/hooks/useChats";
 import { useDeleteChatWithUndo } from "@/modules/chat/hooks/useDeleteChatWithUndo";
 import { useListMessageHits } from "@/modules/chat/hooks/useListMessageHits";
 import { toAsyncStatus } from "@/lib/hooks/asyncStatus";
-import { useIsSidebarShown } from "@/lib/stores/shell.store";
+import { useDevice } from "@/lib/device/DeviceProvider";
+import { isSidebarBeside } from "@/lib/device/resolveLayout";
+import { useIsSidebarShown, useShellStore } from "@/lib/stores/shell.store";
 import { useChatActions } from "@/modules/chat/hooks/useChatActions";
 import { useChatCommands } from "@/modules/chat/hooks/useChatCommands";
 import { useDeleteEmptyChats } from "@/modules/chat/hooks/useDeleteEmptyChats";
@@ -60,6 +62,15 @@ export const ChatHistoryPanel = React.memo(function ChatHistoryPanel({
     onNewChat();
     onClose();
   }, [onNewChat, onClose]);
+  // Around a fold the chats own their half of the window, so only a tiled or overlaid sidebar can be put away.
+  const { sidebar } = useDevice();
+  const setSidebarHidden = useShellStore((s) => s.setSidebarHidden);
+  const canHide = sidebar.mode === "tiled" || sidebar.mode === "overlay";
+  const isBeside = isSidebarBeside(sidebar.mode);
+  const handleHide = useCallback((): void => {
+    if (isBeside) setSidebarHidden(true);
+    else onClose();
+  }, [isBeside, onClose, setSidebarHidden]);
   const status = toAsyncStatus(chatsQuery, chatsQuery.data !== undefined);
   return (
     <>
@@ -75,6 +86,7 @@ export const ChatHistoryPanel = React.memo(function ChatHistoryPanel({
         onQueryChange={setQuery}
         onSelectChat={handleSelect}
         onNewChat={handleNew}
+        {...(canHide ? { onHideSidebar: handleHide } : {})}
         onPin={actions.setPinned}
         onDelete={deleteWithUndo}
         onRename={actions.rename}

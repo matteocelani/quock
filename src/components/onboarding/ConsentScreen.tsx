@@ -5,7 +5,6 @@ import React from "react";
 import { View } from "react-native";
 import BookUser from "lucide-react-native/icons/book-user";
 import Cloud from "lucide-react-native/icons/cloud";
-import Smartphone from "lucide-react-native/icons/smartphone";
 import { type LucideIcon } from "lucide-react-native";
 import { OnboardingPage } from "@/components/layout/OnboardingPage";
 import type { ScrollPageHandle } from "@/components/layout/ScrollPage";
@@ -31,11 +30,12 @@ import { BearTile } from "@/components/ui/Tile";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { SERIF_ITALIC } from "@/components/onboarding/serif";
+import { deviceIcon } from "@/components/ui/deviceIcon";
 
 const L = componentLayout.consent;
 const AX = L.ax;
 const ICONS: Record<PromiseKey, LucideIcon> = {
-  device: Smartphone,
+  device: deviceIcon(),
   cloud: Cloud,
   memory: BookUser,
 };
@@ -94,6 +94,7 @@ export function ConsentScreen({
       {/* Fade-only edges, as the frames draw them: a blur would smear the headline as it leaves. */}
       <OnboardingPage
         inset={L.sidePad}
+        isCentred
         scrollRef={scrollRef}
         onContentSizeChange={handleContentSize}
         hasScrollIndicator={isStacked}
@@ -151,7 +152,8 @@ export function ConsentScreen({
                 </Heading>
                 <Text tone="muted" className="text-center">
                   {CONSENT_SUBTITLE_LEAD}
-                  {"\n"}
+                  {/* VoiceOver reads the line break as nothing, so the space keeps the words apart. */}
+                  {" \n"}
                   <Link isInline accessibilityRole="link" onPress={onOpenCloudDocs}>
                     {CONSENT_SUBTITLE_LINK}
                   </Link>

@@ -40,6 +40,8 @@ export interface LayoutInput {
   // The system trait when native code reports it; null falls back to the window width.
   sizeClass: SizeClass | null;
   pose: Pose;
+  // Where the page may start below an iPad window's own controls, which sit in its leading corner; 0 without any.
+  controlsTop: number;
   // Width of the Duo's trailing system rail (camera, status bar, controls); 0 elsewhere.
   rail: number;
   hasPointer: boolean;
@@ -56,13 +58,16 @@ export interface LayoutSpec {
   pose: PoseKind;
   hasPointer: boolean;
   hasHardwareKeyboard: boolean;
-  sidebar: { mode: SidebarMode; width: number; isHidden: boolean };
+  // hasNewChat: the page's own New chat is out of reach under a drawer. isToggleInline: the window is short beside the
+  // Duo's rail, so the toggle shares the title's row.
+  sidebar: { mode: SidebarMode; width: number; isHidden: boolean; hasNewChat: boolean; isToggleInline: boolean };
   // Where the conversation lives: the window less the rail, a tiled sidebar or the leading half of a fold.
   pane: Rect;
   // The reading column in window coordinates: thread, composer, banner and empty state share its edges.
   column: { x: number; width: number };
   margin: number;
-  bar: { placement: BarPlacement; leading: BarLeading };
+  // railWidth: the Duo's trailing system rail, which holds the controls; 0 elsewhere.
+  bar: { placement: BarPlacement; leading: BarLeading; railWidth: number };
   regions: {
     // The window less the rail: menus and popovers clamp to it.
     display: Rect;

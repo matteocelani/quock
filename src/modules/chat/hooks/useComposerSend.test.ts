@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import type { KeyCommand } from "@/modules/chat/lib/composerIntake";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { asChatId, asMessageId, type MessageId } from "@/lib/types/ids";
 import { useComposerSend, type UseComposerSendArgs } from "@/modules/chat/hooks/useComposerSend";
 import type { SendMessageInput } from "@/modules/chat/hooks/useSendMessage";
@@ -17,6 +18,8 @@ let mockIsStreaming = false;
 let mockKeyListener: ((command: KeyCommand) => void) | null = null;
 
 const mockKeep = jest.fn<(work: Promise<unknown>) => void>();
+let mockIsOnScreen = true;
+jest.mock("expo-router", () => ({ useIsFocused: (): boolean => mockIsOnScreen }));
 jest.mock("@/modules/chat/lib/attachmentFiles", () => ({
   keepFilesWhile: (work: Promise<unknown>): Promise<unknown> => {
     mockKeep(work);
@@ -82,6 +85,14 @@ describe("useComposerSend", () => {
   });
 
   describe("send", () => {
+    it("sends what the field holds on Return, the letter React has not drawn yet included", () => {
+      const { result } = render(args({ text: "hell" }));
+      act(() => result.current.submit("  "));
+      expect(mockSend).not.toHaveBeenCalled();
+      act(() => result.current.submit("hello"));
+      expect(lastInput().text).toBe("hello");
+    });
+
     it("holds the files until the turn is stored, the chat left meanwhile or not, and no longer", async () => {
       mockSend.mockReturnValue(new Promise(() => undefined));
       const { result, unmount } = render(args({ attachments: [attachment("a", "ready")] }));
@@ -226,6 +237,28 @@ describe("useComposerSend", () => {
       rerender(args());
       act(() => mockKeyListener?.("stopReply"));
       expect(mockAbort).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets Esc close a sheet over the chat before it stops the reply", () => {
+      mockIsStreaming = true;
+      const onDismiss = jest.fn<() => void>();
+      const sheet = renderHook(() => useDismissable(true, onDismiss));
+      render();
+      act(() => mockKeyListener?.("stopReply"));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(mockAbort).not.toHaveBeenCalled();
+      sheet.unmount();
+      act(() => mockKeyListener?.("stopReply"));
+      expect(mockAbort).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves Esc to Settings while it is open over the chat", () => {
+      mockIsStreaming = true;
+      mockIsOnScreen = false;
+      render();
+      act(() => mockKeyListener?.("stopReply"));
+      mockIsOnScreen = true;
+      expect(mockAbort).not.toHaveBeenCalled();
     });
 
     it("lets an edit replace the running reply instead of stopping it", () => {

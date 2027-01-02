@@ -11,6 +11,8 @@ const postcss = require(
 );
 const tailwind = require("tailwindcss");
 const { loadTokensModule } = require("./load-tokens.cjs");
+const { expandFrames } = require("./device-frames.cjs");
+const { joinFigs, loadOpenPencil } = require("./join-figs.cjs");
 
 const ROOT = path.resolve(module.path, "../..");
 const V2_DIR = path.join(ROOT, "design/v2");
@@ -58,28 +60,69 @@ const DEVICES = {
   ],
   Mac: [["Mac window", 1280, 800]],
 };
-// App Store screenshot slots in pixels (6.9-inch iPhone and 13-inch iPad, the sizes App Store Connect asks for).
+// App Store screenshot rows in App Store Connect's pixels: label, width, height, how many.
 const APP_STORE = [
   ["iPhone 6.9", 1320, 2868, 6],
-  ["iPad 13", 2064, 2752, 6],
+  ["iPhone Duo", 2853, 2007, 6],
+  ["iPhone Duo closed", 1398, 2034, 3],
+  ["iPad 13", 2752, 2064, 6],
 ];
 const STORE_PAGE = "App Store";
 const POSTERS_PAGE = "Posters";
-// The phone in a store screenshot, in px of the 1320×2868 slide: its bezel's width and the space left under it.
-const STORE_DEVICE = { width: 1040, bottom: 92 };
 // Inter widens its letters below 32px, down to 14px: em taken back so a line in a shrunken phone wraps as in the slide.
 const INTER_OPTICAL = { max: 32, min: 14, em: 0.022 };
-// Apple's bezels stay on this machine (.gitignore); without `--bezels` the device is a plain drawn frame, safe to commit.
-const BEZEL_DIR = path.join(ROOT, "design/bezels/iphone-18-pro-max");
-const BEZEL_FILES = {
-  light: "iPhone 18 Pro Max - Black - Portrait.png",
-  dark: "iPhone 18 Pro Max - Silver - Portrait.png",
+// Apple's bezels stay on this machine (.gitignore); without `--bezels` a device is a plain drawn frame, safe to commit.
+const BEZELS_DIR = path.join(ROOT, "design/bezels");
+// The devices of the store slides, by layer name. `width` and `bottom` place one on its slide, in the slide's px; `body` is
+// the drawn frame: left, top, right and bottom inset in pt, then its corners.
+const STORE_DEVICES = {
+  Device: {
+    width: 1040,
+    bottom: 92,
+    body: [[10, 7, 10, 7], [76, 76, 76, 76]],
+    island: [182.5, 36, 125, 37],
+    bezels: {
+      light: "iphone-18-pro-max/iPhone 18 Pro Max - Black - Portrait.png",
+      dark: "iphone-18-pro-max/iPhone 18 Pro Max - Silver - Portrait.png",
+    },
+  },
+  "Device · Duo open": {
+    width: 2100,
+    bottom: 50,
+    body: [[19, 17, 17, 19], [76, 76, 76, 76]],
+    bezels: {
+      light: "iphone-duo/iPhone Duo - Night Sky - Inner Open Landscape.png",
+      dark: "iphone-duo/iPhone Duo - Star White - Inner Open Landscape.png",
+    },
+  },
+  "Device · Duo closed": {
+    width: 1056,
+    bottom: 60,
+    body: [[10, 11, 11, 11], [14, 72, 72, 14]],
+    bezels: {
+      light: "iphone-duo/iPhone Duo - Night Sky - Outer Closed Portrait.png",
+      dark: "iphone-duo/iPhone Duo - Star White - Outer Closed Portrait.png",
+    },
+  },
+  "Device · iPad": {
+    width: 2070,
+    bottom: 64,
+    body: [[15, 12, 15, 14], [58, 58, 58, 58]],
+    bezels: {
+      light: 'ipad-pro-13/iPad Pro (M5) 13" - Space Black - Landscape.png',
+      dark: 'ipad-pro-13/iPad Pro (M5) 13" - Silver - Landscape.png',
+    },
+  },
 };
 // expo-blur intensity (0–100) to a background blur radius in pt; close to what the native blur draws.
 const BLUR_PER_INTENSITY = 0.3;
 const GLASS_BLUR = { clear: 40, regular: 70, thick: 95, toolbar: 70 };
 // The OpenPencil CLI prints whole documents on stdout; Node's 1 MB default cuts them off.
 const EXEC_MAX_BUFFER = 64 * 1024 * 1024;
+// The whole file outgrows Node's default heap (4 GB) while its Dark canvases are built.
+const HEAP_MB = 16384;
+// How much HTML one import takes: the engine's capture must stay under the longest string Node can hold.
+const PART_MAX_CHARS = 3_000_000;
 // A PNG preview halves its scale until it fits the rasteriser, and gives up below this.
 const MIN_PREVIEW_SCALE = 0.125;
 const CHANNEL_MAX = 255;
@@ -107,6 +150,7 @@ function run(cmd, cmdArgs, options = {}) {
   return execFileSync(cmd, cmdArgs, {
     encoding: "utf8",
     maxBuffer: EXEC_MAX_BUFFER,
+    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=${HEAP_MB}` },
     ...options,
   });
 }
@@ -191,8 +235,8 @@ const STATUS_BAR = `<div id="Status bar" style="position:absolute;top:0;left:0;r
     <div style="color:var(--color-foreground)"><svg id="Battery" width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
   </div>
 </div>`;
-// iPad status bar: time and date on the leading side, 24pt tall (Apple design resources).
-const STATUS_BAR_IPAD = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:24px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 20px;z-index:60;color:var(--color-foreground)">
+// iPad status bar: time and date on the leading side, 32pt tall (measured, iPadOS 27.2 simulator).
+const STATUS_BAR_IPAD = `<div id="Status bar" style="position:absolute;top:0;left:0;right:0;height:32px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 20px;z-index:60;color:var(--color-foreground)">
   <span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">9:41  Tue 1 Dec</span>
   <div style="flex-direction:row;align-items:center;gap:6px;color:var(--color-foreground)"><svg id="Wi-Fi" width="15" height="11" viewBox="0 0 17 12"><path d="M8.5 2.6c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8.5.9 10.2 10.2 0 0 0 1.3 3.8L2.5 5a8.5 8.5 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2a6.7 6.7 0 0 0-9.6 0l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c.5 0 1 .2 1.3.5L8.5 11.2 7.2 9.9c.3-.3.8-.5 1.3-.5Z" fill="currentColor"/></svg><span style="font-size:12px;line-height:16px;font-weight:600;color:var(--color-foreground)">100%</span><svg id="Battery" width="25" height="12" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" stroke-opacity="0.35"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity="0.4"/></svg></div>
 </div>`;
@@ -218,6 +262,79 @@ function aura(attrs) {
   }).join("");
   return `<div id="Signature aura" style="position:absolute;left:${get("left", 51)}px;top:${get("top", 192)}px;width:${AURA_SIZE}px;height:${AURA_SIZE}px">${rings}</div>`;
 }
+
+// The Duo's system area, measured on the iOS 27.2 simulator: 84 × 174 closed, 84 × 124 open landscape, 144 × 82 portrait.
+// Its glyphs centre 48 from the trailing edge closed and 48.5 open landscape, not in the middle of the 84.
+const [CELLULAR, WIFI, BATTERY] = [...STATUS_BAR.matchAll(/<svg id="(?:Cellular|Wi-Fi|Battery)"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+const DUO_TIME = `<span style="font-size:17px;line-height:22px;font-weight:600;letter-spacing:-0.43px;color:var(--color-foreground)">9:41</span>`;
+const DUO_RING =
+  `<div class="items-center justify-center" id="Battery ring · Wi-Fi" style="width:34px;height:34px;border-radius:999px;border:3px solid var(--color-foreground);color:var(--color-foreground)">` +
+  `${WIFI}</div>`;
+const duoSystem = (style, content) =>
+  `<div class="items-center" id="Status bar · system area" style="position:absolute;top:0;right:0;z-index:60;color:var(--color-foreground);${style}">${content}</div>`;
+const SYSTEM_CHROME = {
+  "duo-closed":
+    duoSystem(
+      "width:84px;height:174px;padding-top:82px;padding-right:12px;gap:7px",
+      `${DUO_TIME}<div class="flex-row items-center" style="gap:4px;color:var(--color-foreground)">${CELLULAR}${WIFI}</div><div style="color:var(--color-foreground)">${BATTERY}</div>`,
+    ) +
+    `<div id="Camera · system" style="position:absolute;left:399.5px;top:29px;width:37px;height:37px;border-radius:999px;background:var(--color-shadow);z-index:60"></div>`,
+  "duo-open": duoSystem("width:84px;height:124px;padding-top:36px;padding-right:13px;gap:12px", `${DUO_TIME}${DUO_RING}`),
+  "duo-portrait": duoSystem(
+    "width:144px;height:82px;flex-direction:row;justify-content:center;gap:12px",
+    `${DUO_TIME}${DUO_RING}`,
+  ),
+};
+
+// The fold while the Duo is half open: a soft shade over the 40pt band that holds nothing to tap.
+const FOLD_SHADES = [0, 0.02, 0.04, 0.07, 0.1, 0.07, 0.04, 0.02, 0];
+const fold = (pose) =>
+  `<div class="kit-fold kit-fold-${pose}" id="Fold · reserved region">` +
+  FOLD_SHADES.map((opacity) => `<div class="flex-1" style="background:var(--color-foreground);opacity:${opacity}"></div>`).join("") +
+  `</div>`;
+
+// The iPad's on-screen keyboard: five rows under the predictions bar. A number is a key's width in letter keys.
+const IPAD_KEYS = [
+  ["\`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", ["delete", 1.6]],
+  [["tab", 1.6], "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"],
+  [["caps lock", 1.9], "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", ["return", 1.9]],
+  [["shift", 2.5], "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", ["shift", 2.5]],
+  [["globe", 1.4], [".?123", 1.4], ["mic", 1.4], ["", 8.6], [".?123", 1.4], ["keyboard", 1.4]],
+];
+const IPAD_KEY_GLYPHS = new Set(["globe", "mic", "keyboard"]);
+function ipadKeyboard(z, returnKey) {
+  const glyphs = (names) => `<div class="flex-row" style="gap:22px">${names.map((name) => lucide(name, 20, 1.8)).join("")}</div>`;
+  const key = (entry) => {
+    const [label, grow] = Array.isArray(entry) ? entry : [entry, 1];
+    const isFn = Array.isArray(entry) && label !== "";
+    const isReturn = label === "return";
+    const accent = isReturn && returnKey !== "return" ? ";background:var(--q-accent);color:var(--q-on-accent)" : "";
+    const face = IPAD_KEY_GLYPHS.has(label) ? lucide(label, 22, 1.8) : `<span>${isReturn ? returnKey : label}</span>`;
+    return `<div class="q-key${isFn ? " q-key-fn" : ""}" style="flex:${grow} 1 0;height:auto;min-width:0${accent}">${face}</div>`;
+  };
+  return (
+    `<div class="q-keyboard kit-keyboard-pad" id="Keyboard · iPad" style="z-index:${z}">` +
+    `<div class="flex-row items-center justify-between text-foreground" id="Shortcuts and predictions" style="height:44px;padding:0 18px">` +
+    `${glyphs(["undo-2", "redo-2", "clipboard"])}${glyphs(["camera", "paperclip", "pen-line"])}</div>` +
+    IPAD_KEYS.map((row) => `<div class="q-keyrow flex-1" style="gap:7px">${row.map(key).join("")}</div>`).join("") +
+    `</div>`
+  );
+}
+
+// What a device draws around an iPhone screen's layers (see device-frames.cjs).
+const DEVICE_CHROME = {
+  system: (device) => (device.isPad ? STATUS_BAR_IPAD : SYSTEM_CHROME[device.system]),
+  homeIndicator: (isBlack) =>
+    `<div id="Home indicator" class="kit-home-indicator" style="background:var(--color-${isBlack ? "primary-foreground" : "foreground"})"></div>`,
+  fold,
+  // The iPad has its own keys; the Duo keeps the iPhone's, widened in devices.css.
+  keyboard: (layer, device) => {
+    const z = Math.max(Number(layer.style.match(/z-index:\s*(\d+)/)?.[1] ?? 0), 56);
+    if (!device.isPad) return { ...layer, open: layer.open.replace(/ style="[^"]*"/, "").replace(/>$/, ` style="z-index: ${z}">`) };
+    const returnKey = layer.inner.match(/>(search|done|return)</)?.[1] ?? "return";
+    return { ...layer, open: ipadKeyboard(z, returnKey), inner: "", close: "" };
+  },
+};
 
 // Shared chrome, written once here so every screen stays identical (and Duo/iPad layouts can change it in one place).
 const attr = (attrs, key) => attrs.match(new RegExp(`${key}="([^"]*)"`))?.[1];
@@ -345,7 +462,7 @@ function readSources() {
     // Screens go to their device's page: `10-home.html` → iPhone, `10-home.ipad.html` → iPad (see SCREEN_PAGES).
     const device = file.match(/\.(\w+)\.html$/)?.[1];
     const page = SCREEN_PAGES[device] ?? IPHONE_PAGE;
-    return { file, title, kind, page, body: expand(body) };
+    return { file, title, kind, page, body: expand(expandFrames(body, { expand, chrome: DEVICE_CHROME })) };
   });
 }
 
@@ -363,7 +480,7 @@ async function compileCss(bundle, colors) {
         `  ${cssVar(name)}: rgba(${r}, ${g}, ${b}, ${a});`,
     )
     .join("\n");
-  const kit = ["kit.css", "v2.css"]
+  const kit = ["kit.css", "v2.css", "devices.css"]
     .map((file) => fs.readFileSync(path.join(V2_DIR, file), "utf8"))
     .join("\n");
   // NativeWind inlines rem at 14px, so the root font size makes every stock class render at the app's size.
@@ -377,6 +494,21 @@ function bundleHtml(sources) {
     `<div style="flex-direction:row;gap:80px;align-items:flex-start">${body}</div></div>`;
   const rows = sources.map(group).join("\n");
   return `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="Board" style="flex-direction:column;gap:240px;padding:0">${rows}</div></body></html>`;
+}
+
+// A bundle too large for one import, split between files.
+function importParts(sources) {
+  const parts = [];
+  let size = Infinity;
+  for (const source of sources) {
+    if (size + source.body.length > PART_MAX_CHARS) {
+      parts.push([]);
+      size = 0;
+    }
+    parts.at(-1).push(source);
+    size += source.body.length;
+  }
+  return parts;
 }
 
 // Runs inside OpenPencil (Figma Plugin API): sorts the import into pages, binds the stand-in colors to the token
@@ -614,60 +746,74 @@ for (const image of [...framesOf(storeSlides), ...framesOf(postersPage)]) {
   }
 }
 
-// App Store slides (90-app-store.html): the device is scaled to the slide and gets its frame.
+// Scales a device and keeps every line's wrap, which Inter's optical sizes would change.
+const rescaleText = (node, factor) => {
+  const { max, min, em } = DATA.store.optical;
+  const widening = (size) => (em * (max - Math.min(max, Math.max(min, size)))) / (max - min);
+  const texts = node.findAll((n) => n.type === "TEXT");
+  const before = texts.map((n) => widening(n.fontSize));
+  node.rescale(factor);
+  texts.forEach((n, i) => {
+    n.letterSpacing = { unit: "PIXELS", value: n.letterSpacing.value - (widening(n.fontSize) - before[i]) * n.fontSize };
+  });
+};
+
+// App Store slides (90-app-store.html): each device is scaled to its slide and gets its frame.
+const isDevice = (n) => n.name in DATA.store.devices;
 for (const slide of framesOf(storeSlides)) {
-  const device = slide.findOne((n) => n.name === "Device");
+  const device = slide.findOne(isDevice);
   if (!device) continue;
+  const spec = DATA.store.devices[device.name];
   // The import makes it a column: free placement, or the layers added below would stack under the screen.
   device.layoutMode = "NONE";
   device.clipsContent = false;
   device.fills = [];
   const isDark = device.children.some((n) => / · Dark$/.test(n.name));
-  const layer = (name, x, y, w, h, radius) => {
+  const layer = (name, [x, y, w, h], corners) => {
     const r = figma.createRectangle();
     r.name = name;
     r.resize(w, h);
-    r.cornerRadius = radius;
+    [r.topLeftRadius, r.topRightRadius, r.bottomRightRadius, r.bottomLeftRadius] = corners;
     r.fills = [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }];
     device.appendChild(r);
     r.x = x;
     r.y = y;
     return r;
   };
-  if (DATA.store.bezels) {
-    const image = figma.createImage(figma.base64Decode(DATA.store.bezels[isDark ? "dark" : "light"]));
-    const bezel = layer("Bezel", 0, 0, device.width, device.height, 0);
+  if (DATA.store.hasBezels) {
+    const image = figma.createImage(figma.base64Decode(spec.bezels[isDark ? "dark" : "light"]));
+    const bezel = layer("Bezel", [0, 0, device.width, device.height], [0, 0, 0, 0]);
     bezel.fills = [{ type: "IMAGE", scaleMode: "FILL", imageHash: image.hash }];
+    // Black behind the screen: the glow would show through the seam between it and the PNG.
+    const [[left, top, right, bottom], corners] = spec.body;
+    const inset = 5;
+    device.insertChild(0, layer("Backing", [left + inset, top + inset, device.width - left - right - 2 * inset, device.height - top - bottom - 2 * inset], corners));
   } else {
-    const body = layer("Body", 10, 7, device.width - 20, device.height - 14, 76);
+    const [[left, top, right, bottom], corners] = spec.body;
+    const body = layer("Body", [left, top, device.width - left - right, device.height - top - bottom], corners);
     body.strokes = [{ type: "SOLID", color: DATA.board.deviceEdge }];
     body.strokeWeight = 2;
     device.insertChild(0, body);
-    layer("Dynamic Island", device.width / 2 - 62.5, 36, 125, 37, 18.5);
+    if (spec.island) layer("Dynamic Island", spec.island, Array(4).fill(spec.island[3] / 2));
   }
-  device.rescale(DATA.store.width / device.width);
+  // The iPhone slides wrap well as they are.
+  if (spec.island) device.rescale(spec.width / device.width);
+  else rescaleText(device, spec.width / device.width);
   device.x = (slide.width - device.width) / 2;
-  device.y = slide.height - DATA.store.bottom - device.height;
+  device.y = slide.height - spec.bottom - device.height;
 }
 
-// Store art and posters (91-posters.html): each phone is a copy of a store slide's, so no set shows a different screen.
+// Store art and posters (91-posters.html): each device is a copy of a store slide's, so no set shows a different screen.
 for (const box of [...framesOf(storeSlides), ...framesOf(postersPage)].flatMap((image) => image.findAll((n) => n.name.startsWith("Copy of ")))) {
   const slide = framesOf(storeSlides).find((n) => n.name === box.name.replace("Copy of ", ""));
   if (!slide) throw new Error("no store slide for " + box.name);
-  const phone = slide.findOne((n) => n.name === "Device").clone();
+  const copy = slide.findOne(isDevice).clone();
   box.layoutMode = "NONE";
   box.clipsContent = false;
-  box.appendChild(phone);
-  const { max, min, em } = DATA.store.optical;
-  const widening = (size) => (em * (max - Math.min(max, Math.max(min, size)))) / (max - min);
-  const texts = phone.findAll((n) => n.type === "TEXT");
-  const before = texts.map((n) => widening(n.fontSize));
-  phone.rescale(box.width / phone.width);
-  texts.forEach((n, i) => {
-    n.letterSpacing = { unit: "PIXELS", value: n.letterSpacing.value - (widening(n.fontSize) - before[i]) * n.fontSize };
-  });
-  phone.x = 0;
-  phone.y = 0;
+  box.appendChild(copy);
+  rescaleText(copy, box.width / copy.width);
+  copy.x = 0;
+  copy.y = 0;
 }
 
 if (DATA.isFullBuild) {
@@ -895,22 +1041,24 @@ function shadowSwaps() {
   );
 }
 
-// The bezel PNGs as base64, only when asked for: Apple's licence forbids redistributing them inside quock.fig.
-function storeBezels() {
-  if (!hasBezels) return null;
+// The devices with their bezel PNGs as base64, only when asked for: Apple's licence forbids redistributing them in quock.fig.
+function storeDevices() {
+  const read = (file) => fs.readFileSync(path.join(BEZELS_DIR, file)).toString("base64");
   return Object.fromEntries(
-    Object.entries(BEZEL_FILES).map(([mode, file]) => [
-      mode,
-      fs.readFileSync(path.join(BEZEL_DIR, file)).toString("base64"),
+    Object.entries(STORE_DEVICES).map(([name, { bezels, ...spec }]) => [
+      name,
+      hasBezels && bezels
+        ? { ...spec, bezels: { light: read(bezels.light), dark: read(bezels.dark) } }
+        : spec,
     ]),
   );
 }
 
 async function main() {
   const outFile = path.resolve(argValue("--out") ?? FIG_FILE);
-  if (hasBezels && !pngDir && outFile.toLowerCase() === FIG_FILE.toLowerCase())
-    throw new Error("--bezels never writes design/quock.fig: add --out <file> or --png <dir>.");
-  const bezels = storeBezels();
+  if (hasBezels && !pngDir && !path.relative(ROOT, outFile).startsWith(".."))
+    throw new Error("--bezels writes outside this repository only: add --out <file> or --png <dir>.");
+  const devices = storeDevices();
   const sources = readSources();
   const { light, dark } = colorVariables();
   const rgb = (v) => ({
@@ -928,22 +1076,20 @@ async function main() {
   };
   const colors = sentinels(light);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "quock-design-"));
-  const html = bundleHtml(sources);
-  fs.writeFileSync(path.join(work, "bundle.html"), html);
-  fs.writeFileSync(
-    path.join(work, "bundle.css"),
-    await compileCss(html, colors),
-  );
+  const css = path.join(work, "bundle.css");
+  fs.writeFileSync(css, await compileCss(bundleHtml(sources), colors));
   const fig = pngDir ? path.join(work, "preview.fig") : outFile;
 
-  run("openpencil", [
-    "import",
-    path.join(work, "bundle.html"),
-    "--css",
-    path.join(work, "bundle.css"),
-    "-o",
-    fig,
-  ]);
+  const parts = importParts(sources).map((part, i) => {
+    const html = path.join(work, `bundle-${i}.html`);
+    fs.writeFileSync(html, bundleHtml(part));
+    return { html, fig: path.join(work, `bundle-${i}.fig`) };
+  });
+  // Loaded before the first import, so a missing install fails at once and not minutes later.
+  const openPencil = parts.length > 1 ? await loadOpenPencil() : null;
+  for (const part of parts) run("openpencil", ["import", part.html, "--css", css, "-o", part.fig]);
+  if (openPencil === null) fs.copyFileSync(parts[0].fig, fig);
+  else await joinFigs(openPencil, parts.map((part) => part.fig), fig);
   // Previews reuse the committed tokens so several can run at once without rewriting design/tokens/.
   if (!pngDir)
     run("node", [path.join(ROOT, "design/scripts/export-tokens.cjs")]);
@@ -983,7 +1129,7 @@ async function main() {
     componentsPage: COMPONENTS_PAGE,
     devices: DEVICES,
     appStore: APP_STORE,
-    store: { page: STORE_PAGE, postersPage: POSTERS_PAGE, optical: INTER_OPTICAL, ...STORE_DEVICE, bezels },
+    store: { page: STORE_PAGE, postersPage: POSTERS_PAGE, optical: INTER_OPTICAL, devices, hasBezels },
     isFullBuild: !pngDir,
     background,
     raised,

@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -20,6 +20,8 @@ import { Pressable } from "@/components/ui/Pressable";
 import { Text } from "@/components/ui/Text";
 import type { Tone } from "@/components/ui/vocabulary";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { keyboardOverlap, useKeyboardGap } from "@/lib/device/keyboardOverlap";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { boxShadow, componentLayout, motion, zLayer } from "@/lib/design/tokens";
 
 export interface ConfirmDialogProps {
@@ -109,6 +111,7 @@ export function ConfirmDialog({
   const { alert } = regions;
   // An alert that types rides above the keyboard: the layer and the alert region end where the keyboard begins.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
+  const keyboardGap = useKeyboardGap();
   const hasInput = onChangeInput !== undefined;
   // Held through the fade-out and unmounted after it: an `exiting` copy kept the last `pointerEvents="auto"` and, on
   // Fabric, stayed over the header taking its taps until the next commit swept it away.
@@ -136,13 +139,19 @@ export function ConfirmDialog({
     alertBottom.value = alert.y + alert.height;
     windowHeight.value = window.height;
   }, [hasInput, alert.y, alert.height, window.height, isRidingKeyboard, alertTop, alertBottom, windowHeight]);
+  // On a table the system counts the keyboard from the fold, above its real top: the scrim runs on under it instead.
+  const isAboveFold = alert.y + alert.height < window.height;
+  const isLayerFull = useSharedValue(isAboveFold);
+  useEffect(() => {
+    isLayerFull.value = isAboveFold;
+  }, [isLayerFull, isAboveFold]);
   const layerStyle = useAnimatedStyle(() => ({
-    bottom: isRidingKeyboard.value ? -keyboardOffset.value : 0,
+    bottom: isRidingKeyboard.value && !isLayerFull.value ? keyboardOverlap(-keyboardOffset.value, keyboardGap.value) : 0,
     opacity: layerOpacity.value,
   }));
   const regionStyle = useAnimatedStyle(() => ({
     height:
-      Math.min(alertBottom.value, windowHeight.value + (isRidingKeyboard.value ? keyboardOffset.value : 0)) -
+      Math.min(alertBottom.value, windowHeight.value - (isRidingKeyboard.value ? keyboardOverlap(-keyboardOffset.value, keyboardGap.value) : 0)) -
       alertTop.value,
   }));
   // Card scales from motion.scaleDialogFrom to 1 on a spring, giving the modal a confident pop on entrance.
@@ -158,16 +167,7 @@ export function ConfirmDialog({
     });
   }, [isOpen, scale, cardOpacity]);
   // Drawn inline over a page, the dialog takes Android's back itself, or back would pop the page under it.
-  useEffect(() => {
-    if (!isOpen) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", (): boolean => {
-      onCancel();
-      return true;
-    });
-    return () => {
-      subscription.remove();
-    };
-  }, [isOpen, onCancel]);
+  useDismissable(isOpen, onCancel);
   const handleDone = (): void => {
     if (!isConfirmDisabled) onConfirm();
   };
@@ -191,6 +191,7 @@ export function ConfirmDialog({
       pointerEvents={isOpen ? "auto" : "none"}
       // On the card this only hid the scrim; the sheet behind stayed in the VoiceOver tree.
       accessibilityViewIsModal
+      onAccessibilityEscape={onCancel}
       accessibilityLiveRegion="polite"
       testID={testID}
     >

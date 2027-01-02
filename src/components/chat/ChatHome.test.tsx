@@ -26,7 +26,7 @@ let mockSheet: ActionSheetPresenterProps;
 
 jest.mock("expo-router", () => {
   const router = { replace: jest.fn(), push: jest.fn() };
-  return { useRouter: () => router, useFocusEffect: jest.fn() };
+  return { useRouter: () => router, useFocusEffect: jest.fn(), useIsFocused: () => true };
 });
 jest.mock("@/components/chat/ComposerView", () => ({
   ComposerView: (props: ComposerViewProps): null => {
@@ -105,6 +105,7 @@ jest.mock("@/lib/device/DeviceProvider", () => {
   const rect = { x: 0, y: 0, width: 400, height: 800 };
   const device = {
     window: rect,
+    pane: rect,
     regions: { reading: rect, composer: rect, display: rect },
   };
   return { useDevice: () => device };

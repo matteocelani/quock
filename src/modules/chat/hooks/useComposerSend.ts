@@ -1,9 +1,11 @@
 // The composer's send button and Return key: send the draft, send an edit, or stop the running reply. Owns the
 // double-send gate, the send queued behind a photo still being prepared, and the hardware keyboard's stop.
 
+import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onKeyCommand } from "@/modules/chat/lib/composerIntake";
 import { sendFailedToast } from "@/lib/hooks/toastCatalog";
+import { dismissNewest } from "@/lib/hooks/useDismissable";
 import { useHaptics } from "@/lib/hooks/useHaptics";
 import { useToast } from "@/lib/hooks/useToast";
 import type { ChatId, MessageId } from "@/lib/types/ids";
@@ -38,8 +40,8 @@ export interface ComposerSend {
   isOverTotal: boolean;
   // The send button: stops a running reply, otherwise sends.
   send: () => void;
-  // Return: sends, but never stops a reply.
-  submit: () => void;
+  // Return: sends what the field holds, but never stops a reply.
+  submit: (fieldText?: string) => void;
 }
 
 export function useComposerSend({
@@ -66,24 +68,26 @@ export function useComposerSend({
   // The conversation's busy rule: a new turn would race the row a starting Continue resumes or a branch copies.
   const isRewritePending = useHasPendingRewrite(chatId);
   // A photo still being prepared doesn't hold send back: the send waits for it (see the queued send below).
-  const isSendEnabled = hasText && hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const canSend = hasModel && (isEditing || (!hasInvalidAttachment && !isOverTotal));
+  const isSendEnabled = hasText && canSend;
   const [isSendQueued, setIsSendQueued] = useState<boolean>(false);
   // `isStreaming` flips only deep inside the async send, after the DB writes; a second tap in that window would append
   // a duplicate turn.
   const isSendingRef = useRef<boolean>(false);
-  const send = useCallback((): void => {
+  const sendDraft = useCallback((draft: string): void => {
+    const content = draft.trim();
     if (isStopMode) {
       abort();
       return;
     }
     if (editingId !== null) {
-      if (!hasModel || !hasText) return;
+      if (!hasModel || content === "") return;
       haptics.light();
       // Editing ends once the edit is really sent: an older turn asks first, and Cancel keeps the edit in the field.
-      onEditSend(editingId, text.trim());
+      onEditSend(editingId, content);
       return;
     }
-    if (isSendingRef.current || !isSendEnabled || hasPendingRewrite(chatId)) return;
+    if (isSendingRef.current || !canSend || content === "" || hasPendingRewrite(chatId)) return;
     if (hasPreparingAttachment) {
       haptics.light();
       setIsSendQueued(true);
@@ -99,7 +103,7 @@ export function useComposerSend({
       endHold = resolve;
     });
     const sending = sendMessage({
-      text: text.trim(),
+      text: content,
       attachments: attachments.filter((a) => a.status === "ready"),
       webSearch: isWebSearchOn,
       onPersisted: () => {
@@ -122,22 +126,21 @@ export function useComposerSend({
   }, [
     abort,
     attachments,
+    canSend,
     chatId,
     editingId,
     hasModel,
     hasPreparingAttachment,
-    hasText,
     haptics,
-    isSendEnabled,
     isStopMode,
     isWebSearchOn,
     onClearAttachments,
     onEditSend,
     sendMessage,
     setText,
-    text,
     toast,
   ]);
+  const send = useCallback((): void => sendDraft(text), [sendDraft, text]);
   // A queued send belongs to the chat it was made in.
   useEffect(() => setIsSendQueued(false), [chatId]);
   // It also waits out a reply or a rewrite that started meanwhile: sending into a running reply would stop it.
@@ -146,17 +149,19 @@ export function useComposerSend({
     setIsSendQueued(false);
     send();
   }, [send, hasPreparingAttachment, isSendQueued, isStopMode, isRewritePending]);
-  // Esc or ⌘. on a hardware keyboard stops the running reply, as the stop button does.
+  // Esc or ⌘. on a hardware keyboard closes what is open over the chat first, then stops the running reply, as the stop
+  // button does. Under Settings, Esc closes Settings.
+  const isOnScreen = useIsFocused();
   useEffect(
     () =>
       onKeyCommand((command) => {
-        if (command === "stopReply" && isStopMode) abort();
+        if (command === "stopReply" && isOnScreen && !dismissNewest() && isStopMode) abort();
       }),
-    [abort, isStopMode],
+    [abort, isOnScreen, isStopMode],
   );
-  const submit = useCallback((): void => {
-    if (!isStopMode) send();
-  }, [send, isStopMode]);
+  const submit = useCallback((fieldText: string = text): void => {
+    if (!isStopMode) sendDraft(fieldText);
+  }, [sendDraft, isStopMode, text]);
   // The failed-send toast's Try Again sends what the field holds now, through the same path as Return.
   const submitRef = useRef<() => void>(submit);
   submitRef.current = submit;

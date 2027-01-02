@@ -1,12 +1,12 @@
 // The inside of a sheet: a pinned header, then a body that scrolls under it and fades into the card at its edges.
 // Where the sheet sits (a bottom sheet, a centred modal) is its presenter's business; this is only the page.
 
-import React, { useRef, type ReactNode } from "react";
+import React, { useContext, useRef, type ReactNode } from "react";
 import { ScrollView, type StyleProp, type ViewStyle } from "react-native";
+import { SheetBottomInsetContext } from "@/components/layout/presentation";
 import { SheetPageFrame } from "@/components/layout/SheetPageFrame";
 import { componentLayout } from "@/lib/design/tokens";
 import type { SpaceStep } from "@/lib/design/tokens/foundation";
-import { useDevice } from "@/lib/device/DeviceProvider";
 
 export interface SheetPageProps {
   // Pinned above the body: the sheet head, then any controls (tabs, search); each child sits `gap` from the next.
@@ -37,7 +37,7 @@ export function SheetPage({
   startsScrolled,
   testID,
 }: SheetPageProps): React.ReactElement {
-  const { insets } = useDevice();
+  const bottomInset = useContext(SheetBottomInsetContext);
   const scrollRef = useRef<ScrollView>(null);
   return (
     <SheetPageFrame
@@ -57,7 +57,7 @@ export function SheetPage({
           contentContainerStyle={[
             { paddingHorizontal: componentLayout.listSection.insetX },
             contentStyle,
-            isBottomInsetPadded ? { paddingBottom: insets.bottom } : null,
+            isBottomInsetPadded ? { paddingBottom: bottomInset } : null,
           ]}
           {...(contentClassName !== undefined ? { contentContainerClassName: contentClassName } : {})}
           showsVerticalScrollIndicator={false}

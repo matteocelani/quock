@@ -31,6 +31,7 @@ jest.mock("@/lib/stores/shell.store", () => ({
     mockSetShown = setIsShown;
     return isShown;
   },
+  useShellStoreApi: (): object => ({ getState: (): object => ({ isSidebarOpen: false }) }),
 }));
 jest.mock("@/components/patterns/Row", () => ({
   Row: ({ children }: { children: React.ReactNode }): React.ReactNode => {

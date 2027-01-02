@@ -6,6 +6,7 @@ import Reanimated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Search from "lucide-react-native/icons/search";
 import { useDevice } from "@/lib/device/DeviceProvider";
+import { keyboardOverlap, useKeyboardGap } from "@/lib/device/keyboardOverlap";
 import { chatsEmptyState, chatsFailedState } from "@/components/chat/chatStates";
 import { ChatDrawerHeader } from "@/components/chat/ChatDrawerHeader";
 import { ChatDrawerProfile } from "@/components/chat/ChatDrawerProfile";
@@ -20,6 +21,7 @@ import type { AsyncStatus } from "@/lib/hooks/asyncStatus";
 import { groupChats, searchChats, type Bucket, type SearchHit } from "@/modules/chat/lib/chatTimestamp";
 import type { ChatSummary, MessageSearchHit } from "@/lib/db/types";
 import type { ChatId } from "@/lib/types/ids";
+import { useIsSidebarShown, useShellStoreApi } from "@/lib/stores/shell.store";
 import type { SearchHitTarget } from "@/modules/chat/types";
 import { useChatRowActions } from "@/modules/chat/hooks/useChatRowActions";
 
@@ -47,6 +49,8 @@ export interface ChatHistoryViewProps {
   onQueryChange: (query: string) => void;
   onSelectChat: (chatId: ChatId, hit?: SearchHitTarget) => void;
   onNewChat: () => void;
+  // Regular width only: puts the sidebar away.
+  onHideSidebar?: () => void;
   onPin: (id: ChatId, isPinned: boolean) => void;
   onDelete: (id: ChatId) => void;
   onRename: (id: ChatId, title: string) => void;
@@ -56,6 +60,18 @@ export interface ChatHistoryViewProps {
 }
 
 const hasNoChats = (chats: readonly ChatSummary[]): boolean => chats.length === 0;
+
+// A sidebar put away while its search has the keyboard would leave that keyboard up over the page. A part of its own, so
+// opening the drawer does not render the list again.
+function SearchKeyboardRelease(): null {
+  const isShown = useIsSidebarShown();
+  const shell = useShellStoreApi();
+  useEffect(() => {
+    // Still asked for: the overlay is only turning into the sidebar beside the page, and its search goes on.
+    if (!isShown && !shell.getState().isSidebarOpen) Keyboard.dismiss();
+  }, [isShown, shell]);
+  return null;
+}
 
 // design: 00-components.html#Components · Drawer
 // design: 40-chats.html#Chats · open
@@ -71,6 +87,7 @@ export function ChatHistoryView({
   onQueryChange,
   onSelectChat,
   onNewChat,
+  onHideSidebar,
   onPin,
   onDelete,
   onRename,
@@ -107,7 +124,8 @@ export function ChatHistoryView({
   );
   // The space the keyboard takes, followed frame by frame: no-results centres in what it leaves.
   const { height: keyboardOffset } = useReanimatedKeyboardAnimation();
-  const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: -keyboardOffset.value }));
+  const keyboardGap = useKeyboardGap();
+  const keyboardPadStyle = useAnimatedStyle(() => ({ paddingBottom: keyboardOverlap(-keyboardOffset.value, keyboardGap.value) }));
   // The list fades in over the placeholder once, when the first read lands; later remounts (leaving search) just appear.
   const isFirstReadPendingRef = useRef<boolean>(status === "loading");
   const shouldFadeIn = isFirstReadPendingRef.current && status === "ready";
@@ -178,7 +196,9 @@ export function ChatHistoryView({
         onSearchFocusChange={setIsSearchFocused}
         onCancelSearch={handleCancelSearch}
         onNewChat={onNewChat}
+        {...(onHideSidebar !== undefined ? { onHideSidebar } : {})}
       />
+      {isSearchFocused ? <SearchKeyboardRelease /> : null}
       {/* design: 40-chats.html#Chats · loading */}
       <AsyncContent
         status={status}

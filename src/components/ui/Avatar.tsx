@@ -3,8 +3,9 @@
 
 import { Image, type ImageSource } from "expo-image";
 import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import User from "lucide-react-native/icons/user";
+import { ScaledText } from "@/components/ui/ScaledText";
 import type { Size } from "@/components/ui/vocabulary";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { boxShadow, size as sizeTokens, strokeWidth } from "@/lib/design/tokens";
@@ -82,18 +83,18 @@ export function Avatar({
       ) : initials === "" ? (
         <User size={Math.round(size * AVATAR_GLYPH_RATIO)} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
       ) : isRaised ? (
-        <Text className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={textScaleCap.badge}>
+        <ScaledText className="font-sans font-semibold text-title-1 text-foreground" maxFontSizeMultiplier={textScaleCap.badge}>
           {initials}
-        </Text>
+        </ScaledText>
       ) : (
         // The initials stay inside the disc at every text size, as the disc itself does not grow.
-        <Text
+        <ScaledText
           allowFontScaling={false}
           className="font-sans font-semibold text-foreground"
           style={{ fontSize, lineHeight: Math.round(fontSize * AVATAR_INITIALS_LINE_RATIO) }}
         >
           {initials}
-        </Text>
+        </ScaledText>
       )}
     </View>
   );

@@ -5,6 +5,7 @@ import { useKeyboardHandler } from "react-native-keyboard-controller";
 import { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { timingsNamed } from "@/lib/design/tokens";
 import { decelerateEasing } from "@/lib/design/motion";
+import { keyboardOverlap, useKeyboardGap } from "@/lib/device/keyboardOverlap";
 import { isSettleCurrent, useKeyboardSettled } from "@/lib/device/settledKeyboard";
 
 interface LiftStyle {
@@ -50,11 +51,10 @@ export function useComposerLift(isOwner: boolean, padGivenBack: number): ReturnT
     [announcedHeight, height, openHeight],
   );
   useKeyboardSettled(correct);
-  return useAnimatedStyle(
-    () => ({
-      paddingBottom:
-        isOwner && openHeight.value > 0 ? Math.max(openHeight.value - padGivenBack, 0) * (height.value / openHeight.value) : 0,
-    }),
-    [isOwner, padGivenBack],
-  );
+  const gap = useKeyboardGap();
+  return useAnimatedStyle(() => {
+    const openOverlap = keyboardOverlap(openHeight.value, gap.value);
+    if (!isOwner || openOverlap === 0) return { paddingBottom: 0 };
+    return { paddingBottom: Math.max(openOverlap - padGivenBack, 0) * (keyboardOverlap(height.value, gap.value) / openOverlap) };
+  }, [isOwner, padGivenBack]);
 }

@@ -4,11 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { runEveryStep } from "@/lib/eraseSteps";
+import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { forgetAnswers } from "@/lib/notifications/answerNotification";
 import type { ChatId } from "@/lib/types/ids";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 export interface UseClearAllChatsResult {
@@ -36,8 +37,7 @@ export function useClearAllChats(): UseClearAllChatsResult {
     },
     // Also after a failure: the chats deleted before it are gone, and their files go with them.
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.chats() });
-      queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
+      dropChatQueries(queryClient);
       // Clearing this account's chats shrinks the device-wide total shown on the "clear all data" row.
       queryClient.invalidateQueries({ queryKey: queryKeys.deviceStorage() });
       void sweepAttachmentFiles(db.attachments);

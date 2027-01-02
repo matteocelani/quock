@@ -4,7 +4,8 @@ import {
   inlineToRuns,
   segmentBlocks,
 } from "@/lib/markdown/selectableDoc";
-import { nativeText } from "@/lib/design/tokens";
+import { componentLayout, nativeText } from "@/lib/design/tokens";
+import tailwind from "@/../tailwind.config";
 
 describe("segmentBlocks", () => {
   it("merges consecutive text blocks into one segment", () => {
@@ -119,5 +120,32 @@ describe("buildPayload", () => {
     };
     expect(parsed.styles.body.lineHeight).toBe(24);
     expect(parsed.actions).toHaveLength(1);
+  });
+
+  it("sets inline code in the face that the streamed code has", () => {
+    const json = buildPayload({
+      blocks: [{ style: "body", runs: [{ text: "x", isCode: true }] }],
+      colors: { label: "#000000", secondary: "#000000", link: "#000000" },
+      actions: [],
+    });
+    const { codeFontFamily } = JSON.parse(json) as { codeFontFamily?: string };
+    expect(tailwind).toHaveProperty("theme.extend.fontFamily.mono.0", codeFontFamily);
+  });
+});
+
+// A landed reply swaps the React tree for the text view, and must not move.
+describe("the native styles", () => {
+  it("add no tracking to the system font's own, which the streamed text has alone", () => {
+    expect(Object.values(nativeText.styles).filter((style) => style.kern !== 0)).toEqual([]);
+  });
+
+  it("draw the bullet where the streamed dot was", () => {
+    // Left edge and width of SF Pro's heavy bullet at 17pt, measured with CoreText.
+    const glyph = { left: 1.72, width: 4.91 };
+    const { bullet } = nativeText.styles;
+    const { dotSize, dotGap } = componentLayout.markdownList;
+    expect(bullet).toMatchObject({ fontSize: 17, markerWeight: "heavy" });
+    expect(Math.abs((bullet.markerInset ?? 0) + glyph.left - (bullet.markerWidth - dotSize - dotGap))).toBeLessThan(0.25);
+    expect(Math.abs(glyph.width - dotSize)).toBeLessThan(0.25);
   });
 });

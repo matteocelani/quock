@@ -10,7 +10,7 @@ file holds the decisions and the maps. Code rules stay in [AGENTS.md](./AGENTS.m
 | Implement screens | `/design-implement <area>` → [.agent/commands/design-implement.md](./.agent/commands/design-implement.md) |
 | Edit or build the design file | [design/README.md](./design/README.md) |
 
-**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. The model recommendations file and iPad, Mac and Duo are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
+**Status**: the iPhone redesign is in progress on `feat/redesign`: tokens, atoms, header, Home, composer, drawer, model picker, settings and first run follow the frames. iPad and Duo follow on `feat/ipad-duo`. The model recommendations file and Mac are still ahead of the code. AGENTS.md §Design system describes what ships. When a frame contradicts an AGENTS.md rule, surface it and update AGENTS.md before the code
 (AGENTS.md §When the docs and the code disagree).
 
 **North star**: open → pick a model → type → streamed answer, in three taps. Native iOS 27 first: a system behaviour
@@ -40,7 +40,7 @@ beats a custom one. Restraint over decoration.
   send's notices in `src/modules/chat/lib/sendNotices.ts`.
 - On an empty new chat More holds Rename… alone (nothing to share, pin or delete); on a page with no chat (an unknown
   link) More is dimmed while New chat stays live.
-- Sheets: × on the leading edge. Model picker = sheet on compact width, centred modal on regular width.
+- Sheets: × on the leading edge. A sheet on compact width is a centred modal on regular width, the model picker included.
 - First run: Welcome → Consent (Memory switch, "Use On-Device Only") → Home.
 
 **Content**
@@ -59,17 +59,32 @@ beats a custom one. Restraint over decoration.
 | --- | --- | --- |
 | iPhone 17 / 18 Pro | 402 × 874 | Compact. Drawer slides over. The reference for every other device. |
 | iPhone Pro Max | 440 × 956 | Same layout as iPhone, wider column. |
-| Duo, closed (outer) | 466 × 678 | iPhone layout on 402 + a 64 rail on the trailing side (camera 36 on top, vertical status bar, controls). |
-| Duo, open landscape | 951 × 669 | Sidebar tiled. Folded like a book: content in two halves around the fold, alerts on the trailing half. |
-| Duo, open portrait | 669 × 951 | Horizontal bars. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top. Nothing interactive in the fold. |
-| iPad mini | 744 × 1133 | Portrait: sidebar over the content. Landscape: sidebar tiled. |
+| Duo, closed (outer) | 466 × 678 | iPhone layout on 382 + an 84 side bar on the trailing side. No top inset. The system takes the side bar down to 174; controls from 186. Upright only. |
+| Duo, open landscape | 951 × 669 | Sidebar tiled, 84 side bar (system down to 124, controls from 136), no top inset. Folded like a book: content in two halves around the fold, everything presented on the trailing half. |
+| Duo, open portrait | 669 × 951 | Horizontal bars, top inset 82, no side bar. **Tabletop** (half folded on a table): reading content on top; composer, keyboard and sheets on the base; alerts and toasts on top, except a toast over a card. Nothing interactive in the fold. |
+| iPad mini | 744 × 1133 (new mini 756 × 1158) | Portrait: sidebar over the content. Landscape: sidebar tiled. |
 | iPad Pro 11" | 834 × 1210 (1210 × 834) | As iPad mini. Model modal 600 × 760. |
 | iPad Pro 13" | 1032 × 1376 (1376 × 1032) | As iPad mini. Settings form sheet 540 × 620. Model modal 620 × 780. |
 | Mac | 1280 × 800 window | Sidebar tiled, menu bar, toolbar holds only New chat. Model sheet 480 × 560. |
 
-A state that isn't drawn for a device inherits the iPhone one. No pose may hold a control that the others lack. Values
-marked **MEASURE** in the frames (Duo rail 64, fold 41, keyboards, Duo inner status bar 30, Mac title bar 52) are
-placeholders: confirm them in the Xcode 27.1 simulator.
+Safe areas, measured in the iOS 27.2 simulator: Duo bottom 34, fold 455.5 to 495.5 (its 20 margins included, only while
+half open); iPad top 32, bottom 20. Still placeholders: keyboard heights, Mac title bar 52.
+
+- iPad 13" landscape, Duo closed and Duo open landscape draw every iPhone screen, taken from the iPhone frame itself; a
+  state not drawn elsewhere inherits it. No pose may hold a control that the others lack.
+- Side bar: round controls only, never text. Back or Chats first, then New chat · More (or the profile orb), 12 apart,
+  centred with the camera and clock: 48 from the trailing edge closed, 48.5 in open landscape.
+- Regular width: model picker = modal; Settings and Sources = form sheet; action sheets = iPhone's cards at 370, centred;
+  the attach panel stays 370, on the composer's leading edge.
+- iPad window: everything starts below the system's window controls (UIKit's vertical corner margin, 53), cards
+  included; that strip shows only the page. Full screen adds nothing.
+- The sidebar tiles only in a window wider than tall that leaves the page at least 390; otherwise it lies over the page.
+- Duo folded like a book: the composer reaches 4 past its column each side, as on iPhone, so + and send fit beside both
+  toggles; where they still do not fit, the row wraps.
+- A page's bottom fade is 150; inside a card it is 60, about one row.
+- A toast raised over a card sits in it: centred, 8 under its title row, 420 wide at most, 16 kept each side.
+- Photo viewer: in a book the photo crosses the fold and its bar keeps to the trailing half; on a table photo and bar
+  stand in the top half, and the base stays black.
 
 ## Done means
 
@@ -135,5 +150,5 @@ A family that is missing here stops `/design-implement` until the maintainer app
 | `q-hero`, `q-greeting` | `ChatHome` / `EmptyState` (the greeting) |
 | `q-tile` | `Tile` (`BearTile` for the bear: Welcome, Consent, Home, About; a state's icon square in the drawer and the model sheet) |
 | `q-edge` | `ScrollEdgeBlur` (the scroll edge under header and composer; `variant="hard"` is a pushed page's frosted nav band, `variant="fade"` the page-colour wash alone) |
-| `q-nav`, `q-page` | `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes) |
+| `q-nav`, `q-page` | `SettingsPage`, a pushed Settings page (back orb and a static centred title, capped at accessibility sizes); in the card of regular width (`FormSheet`) the first page has Done on the trailing edge instead |
 | `q-status`, `q-key`, `q-keyboard`, `q-keyrow` | no code: the system status bar and keyboard, drawn for reference |

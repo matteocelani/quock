@@ -4,9 +4,12 @@
 import { useRouter } from "expo-router";
 import React, { type ReactNode, type RefObject } from "react";
 import type { View } from "react-native";
+import Check from "lucide-react-native/icons/check";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import { useFormSheet } from "@/components/layout/FormSheet";
 import { ScrollPage } from "@/components/layout/ScrollPage";
 import { OrbButton } from "@/components/patterns/OrbButton";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
 
@@ -16,6 +19,8 @@ export interface SettingsPageProps {
   // Trailing end of the nav row: a 44pt balance when absent, or an action such as Save.
   trailing?: ReactNode;
   onBack?: () => void;
+  // The first page of Settings: in a card it has nothing to go back to and carries Done instead.
+  isRoot?: boolean;
   // Absolute layers over the whole display: alerts, action sheets, menus.
   overlays?: ReactNode;
   // Lets the scroller lift its content above the keyboard, for a page that edits text.
@@ -24,7 +29,8 @@ export interface SettingsPageProps {
   isAtEnd?: boolean;
   // Opens scrolled this far, as a frame drawn mid-page is.
   initialScrollY?: number;
-  // The page's root, the space `overlays` are laid out in: anchors are measured against it (`anchorRelativeTo`).
+  // The space `overlays` are laid out in, the page's root or the window around its card: anchors are measured against it
+  // (`anchorRelativeTo`).
   overlayOriginRef?: RefObject<View | null>;
   testID?: string;
 }
@@ -34,6 +40,7 @@ export function SettingsPage({
   children,
   trailing,
   onBack,
+  isRoot = false,
   overlays,
   hasKeyboardInsets = false,
   isAtEnd = false,
@@ -43,6 +50,8 @@ export function SettingsPage({
 }: SettingsPageProps): React.ReactElement {
   const router = useRouter();
   const { isLarge: isLargeText } = useTextScale();
+  const { margin } = useDevice();
+  const sheet = useFormSheet();
   const list = componentLayout.listSection;
   const handleBack = (): void => {
     if (onBack) onBack();
@@ -53,14 +62,16 @@ export function SettingsPage({
     <ScrollPage
       title={title}
       navLeading={
-        <OrbButton icon={ChevronLeft} iconSize="2xl" onPress={handleBack} accessibilityLabel="Back" testID="settings-back" />
+        isRoot && sheet !== null ? undefined : (
+          <OrbButton icon={ChevronLeft} iconSize="2xl" onPress={handleBack} accessibilityLabel="Back" testID="settings-back" />
+        )
       }
-      navTrailing={trailing}
+      navTrailing={isRoot && sheet !== null ? <OrbButton icon={Check} tone="accent" onPress={sheet.onClose} accessibilityLabel="Done" testID="settings-done" /> : trailing}
       topGap={list.navGap}
       bottomGap={list.pageBottomPad}
-      contentStyle={{ paddingHorizontal: list.insetX, gap: isLargeText ? list.ax.pageGap : list.pageGap }}
+      contentStyle={{ paddingHorizontal: margin, gap: isLargeText ? list.ax.pageGap : list.pageGap }}
       topEdge="bar"
-      bottomFade={list.bottomEdge}
+      bottomFade={sheet === null ? list.bottomEdge : list.cardBottomEdge}
       hasKeyboardInsets={hasKeyboardInsets}
       overlays={overlays}
       isAtEnd={isAtEnd}

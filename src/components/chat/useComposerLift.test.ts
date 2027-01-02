@@ -14,6 +14,12 @@ jest.mock("react-native-keyboard-controller", () => ({
     mockHandler = handler;
   },
 }));
+let mockGap = 0;
+jest.mock("@/lib/device/windowFold", () => ({
+  gapBelowWindow: (): number => mockGap,
+  subscribeToWindow: (): (() => void) => () => undefined,
+  useGapBelowWindow: (): number => mockGap,
+}));
 jest.mock("@/lib/device/settledKeyboard", () => ({
   ...jest.requireActual<object>("@/lib/device/settledKeyboard"),
   useKeyboardSettled: (onSettle: (height: number) => void): void => {
@@ -50,6 +56,17 @@ describe("useComposerLift", () => {
     expect(lift()).toEqual({ paddingBottom: (HEIGHT - PAD_GIVEN_BACK) / 2 });
     mockHandler.onEnd?.(event(HEIGHT));
     expect(lift()).toEqual({ paddingBottom: HEIGHT - PAD_GIVEN_BACK });
+  });
+
+  it("lifts by what the keyboard covers of a window that ends above the display's bottom", () => {
+    mockGap = HEIGHT / 2;
+    const lift = setup(true);
+    mockHandler.onStart?.(event(HEIGHT));
+    mockHandler.onMove?.(event(HEIGHT / 2));
+    expect(lift()).toEqual({ paddingBottom: 0 });
+    mockHandler.onEnd?.(event(HEIGHT));
+    expect(lift()).toEqual({ paddingBottom: HEIGHT / 2 - PAD_GIVEN_BACK });
+    mockGap = 0;
   });
 
   it("clears the keyboard when it announced itself but no frame or end followed", () => {

@@ -5,9 +5,9 @@ interface GuideItem {
   body: string;
 }
 
-export const GUIDE_TITLE = "How to use Ollama Cloud on iPhone";
-export const GUIDE_HEADLINE = "Ollama Cloud on iPhone";
-export const GUIDE_UPDATED = "2026-12-30";
+export const GUIDE_TITLE = "How to use Ollama Cloud on iPhone and iPad";
+export const GUIDE_HEADLINE = "Ollama Cloud on iPhone and iPad";
+export const GUIDE_UPDATED = "2027-01-01";
 // How long setup takes; the intro says it and the HowTo JSON-LD declares it.
 export const GUIDE_MINUTES = 3;
 
@@ -16,13 +16,13 @@ export function stepAnchor(index: number): string {
   return `step-${index + 1}`;
 }
 
-export const GUIDE_INTRO = `Quock brings the open models on Ollama Cloud, from Gemma and GPT-OSS to DeepSeek, Kimi and GLM, to your iPhone in about ${GUIDE_MINUTES} minutes, and runs small ones on the phone itself.`;
+export const GUIDE_INTRO = `Quock brings the open models on Ollama Cloud, from Gemma and GPT-OSS to DeepSeek, Kimi and GLM, to your device in about ${GUIDE_MINUTES} minutes, and runs small ones right on it.`;
 
 // One source for the home page's "How it works", this guide, its HowTo JSON-LD and llms.txt.
 export const GUIDE_STEPS: readonly GuideItem[] = [
   {
     title: "Download Quock.",
-    body: `Quock is ${SITE.priceLabel.toLowerCase()} on the App Store for any iPhone on iOS ${SITE.minimumIos} or later.`,
+    body: `Quock is ${SITE.priceLabel.toLowerCase()} on the App Store for ${SITE.devices}, on iOS or iPadOS ${SITE.minimumIos} or later.`,
   },
   {
     title: "Sign in once.",
@@ -30,11 +30,11 @@ export const GUIDE_STEPS: readonly GuideItem[] = [
   },
   {
     title: "Pick a model.",
-    body: "Tap the model at the top. Choose any one in Cloud, or download a small one in Local and keep the chat on your iPhone.",
+    body: "Tap the model at the top. Choose any one in Cloud, or download a small one in Local and keep the chat on your device.",
   },
   {
     title: "Type.",
-    body: "The reply streams in word by word, and every chat is stored on your phone.",
+    body: "The reply streams in word by word, and every chat is stored on your device.",
   },
 ];
 
@@ -51,7 +51,7 @@ export const GUIDE_TIPS: readonly GuideItem[] = [
   },
   {
     title: "Ask about a PDF or a photo.",
-    body: "Attach a document and Quock reads its text, or runs OCR on your phone when there is none. Photos need a vision model.",
+    body: "Attach a document and Quock reads its text, or runs OCR on your device when there is none. Photos need a vision model.",
   },
   {
     title: "Dig into one part.",
@@ -63,13 +63,13 @@ export const GUIDE_TIPS: readonly GuideItem[] = [
   },
   {
     title: "Let it remember you.",
-    body: "Memory keeps a few facts you share on your phone and sends them to cloud models with your messages while it is on, so new chats start warm. Edit or forget each one in Settings.",
+    body: "Memory keeps a few facts you share on your device and sends them to cloud models with your messages while it is on, so new chats start warm. Edit or forget each one in Settings.",
   },
 ];
 
 export const GUIDE_CHATS: GuideItem = {
   title: "Where your chats live.",
-  body: "On your iPhone, in a local database, with no Quock server and no analytics. With a local model, nothing you write is sent. When you send a message to a cloud model, it goes straight to Ollama Cloud with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you.",
+  body: "On your device, in a local database, with no Quock server and no analytics. With a local model, nothing you write is sent. When you send a message to a cloud model, it goes straight to Ollama Cloud with the earlier turns of that chat and, while memory is on, the facts Quock remembers about you.",
 };
 
 const STEP_SUMMARY = GUIDE_STEPS.map((step) => {
@@ -78,4 +78,4 @@ const STEP_SUMMARY = GUIDE_STEPS.map((step) => {
 }).join(", ");
 
 // Built from the steps, so adding or renaming one keeps the search snippet true.
-export const GUIDE_DESCRIPTION = `Use Ollama Cloud models on your iPhone in ${GUIDE_STEPS.length} steps: ${STEP_SUMMARY}.`;
+export const GUIDE_DESCRIPTION = `Use Ollama Cloud models on your iPhone or iPad in ${GUIDE_STEPS.length} steps: ${STEP_SUMMARY}.`;

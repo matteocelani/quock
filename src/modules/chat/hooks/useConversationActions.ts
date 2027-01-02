@@ -7,13 +7,12 @@ import {
   DEFAULT_DEEP_DIVE_INSTRUCTION,
   DEFAULT_WEB_SEARCH_INSTRUCTION,
 } from "@/lib/constants/excerptInstructions";
-import { onDeviceRefusal } from "@/lib/api/errors";
+import { isSaidOnReply, onDeviceRefusal } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import {
   branchFailedToast,
   branchReadyElsewhereToast,
   branchReadyToast,
-  editFailedToast,
   excerptSendFailedToast,
   retryFailedToast,
 } from "@/lib/hooks/toastCatalog";
@@ -24,6 +23,7 @@ import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes"
 import { useCreateFork } from "@/modules/chat/hooks/useCreateFork";
 import { useIsStreaming } from "@/modules/chat/hooks/useIsStreaming";
 import { useResumePausedReply } from "@/modules/chat/hooks/useResumePausedReply";
+import { useRunEdit } from "@/modules/chat/hooks/useRunEdit";
 import {
   useRewriteChoice,
   type UseRewriteChoiceResult,
@@ -117,7 +117,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       if (isBusy()) return;
       void retry(assistantMessageId, options).catch((err: unknown) => {
         console.warn("useConversationActions: retry failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return;
         toast(retryFailedToast((): void => void retry(assistantMessageId, options).catch(warnRetry)));
       });
     },
@@ -168,6 +168,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("useConversationActions: continue failed", err);
+          if (isSaidOnReply(err)) return;
           const tryAgain = (): void =>
             void continueTurn(assistantMessageId).catch(warnRetry);
           toast(continueFailedToast(tryAgain, onDeviceRefusal(err)));
@@ -184,23 +185,8 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
   useResumePausedReply(chatId, messages.at(-1), canResume, ({ id, hasText }) =>
     hasText ? runContinue(id) : runRetry(id),
   );
-  const runEdit = useCallback(
-    (userMessageId: MessageId, newContent: string): void => {
-      // A starting Continue is not abortable yet (no stream registered), and the edit would delete the row it resumes.
-      if (isBusy({ isStreamAllowed: true })) return;
-      // The edit leaves the composer only now: an older turn asked first, and a refused send keeps it in the field.
-      stopEdit();
-      // Editing mid-stream means "abandon this answer and re-ask". The pipeline's teardown is ownership-gated, so the
-      // aborted stream can't tear down the fresh one that replaces it.
-      if (isStreaming) abort();
-      void editAndResend(userMessageId, newContent).catch((err: unknown) => {
-        console.warn("useConversationActions: editAndResend failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
-        toast(editFailedToast((): void => void editAndResend(userMessageId, newContent).catch(warnRetry)));
-      });
-    },
-    [abort, editAndResend, isBusy, isStreaming, stopEdit, toast],
-  );
+  const isBusyForEdit = useCallback((): boolean => isBusy({ isStreamAllowed: true }), [isBusy]);
+  const runEdit = useRunEdit({ chatId, activeChatIdRef, abort, editAndResend, isStreaming, isBusy: isBusyForEdit });
   // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
   const excerptAgainRef = useRef<ExcerptAgain>({
     deepDive: () => undefined,
@@ -216,7 +202,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: webSearchEnabled,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: deep dive failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return;
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.deepDive(excerpt)));
       });
       return true;
@@ -231,7 +217,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
         webSearch: true,
       }).catch((err: unknown) => {
         console.warn("useConversationActions: web search failed", err);
-        if (onDeviceRefusal(err) !== null) return; // The reply's own card says so.
+        if (isSaidOnReply(err)) return;
         toast(excerptSendFailedToast((): void => excerptAgainRef.current.webSearch(excerpt)));
       });
       return true;

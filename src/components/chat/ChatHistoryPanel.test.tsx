@@ -18,6 +18,10 @@ jest.mock("@/lib/stores/shell.store", () => ({
     mockSetShown = setIsShown;
     return isShown;
   },
+  useShellStore: (): (() => void) => jest.fn(),
+}));
+jest.mock("@/lib/device/DeviceProvider", () => ({
+  useDevice: (): object => ({ sidebar: { mode: "drawer" } }),
 }));
 jest.mock("@/modules/chat/hooks/useDeleteEmptyChats", () => ({
   useDeleteEmptyChats: (isShown: boolean, keepId: string | undefined): void =>

@@ -58,6 +58,7 @@ export const attachPanel = {
   tilePadX: 6,
   tileGap: 8,
   labelMinScale: 0.6,
+  labelSlack: 1,
   rowGlyph: 17,
   // Past this share of the screen, the accessibility panel scrolls.
   ax: { maxHeightRatio: 0.32 },

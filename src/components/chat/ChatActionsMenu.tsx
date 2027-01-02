@@ -34,7 +34,7 @@ export function ChatActionsMenu({
   onDeleted,
   pickedItemId = null,
 }: ChatActionsMenuProps): React.ReactElement | null {
-  const { insets } = useDevice();
+  const { insets, margin } = useDevice();
   const { data: chats } = useChats();
   const actions = useChatActions();
   const deleteChat = useDeleteChatWithUndo();
@@ -101,7 +101,7 @@ export function ChatActionsMenu({
         isOpen={isOpen}
         anchor={{ top: capsule.top, bottom: capsule.bottom, left: 0, width: 0 }}
         gap={componentLayout.menu.nearGap}
-        edge={{ right: capsule.sidePad }}
+        edge={{ right: margin }}
         sections={chatItemMenuSections(isPinned, {
           onPin: handlePin,
           onRename: handleRename,

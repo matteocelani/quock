@@ -16,6 +16,7 @@ import { usePrepareOnDeviceModel } from "@/modules/models/hooks/usePrepareOnDevi
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import { useOverlayStore } from "@/lib/stores/overlay.store";
+import { useDevice } from "@/lib/device/DeviceProvider";
 import { useSettledKeyboard } from "@/lib/device/settledKeyboard";
 import { useChatComposerModes } from "@/modules/chat/hooks/useChatComposerModes";
 import { useReadChatAhead } from "@/modules/chat/hooks/useReadChatAhead";
@@ -155,11 +156,13 @@ export const Composer = React.memo(function Composer({
   );
   const cardRef = useRef<View>(null);
   const isKeyboardVisible = useSettledKeyboard((st) => st.isVisible);
-  // The card moves with the keyboard without a layout event of its own, so the drop region is measured once it has settled.
+  const { pane, window } = useDevice();
+  // The card moves with the keyboard, the window and the sidebar without a layout event of its own, so the drop region is
+  // measured once they have settled.
   useEffect(() => {
     const timer = setTimeout(() => measureCard(cardRef.current), COMPOSER_KEYBOARD_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [isKeyboardVisible, cardHeight, measureCard]);
+  }, [isKeyboardVisible, cardHeight, measureCard, pane.x, pane.width, window.height]);
   return (
     <ComposerView
       text={text}
@@ -172,7 +175,7 @@ export const Composer = React.memo(function Composer({
       onRemoveAttachment={onRemoveAttachment}
       isAttachOpen={isAttachOpen}
       onToggleAttach={isAttachOpen ? closeAttach : openAttach}
-      panel={<AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />}
+      panel={(room): React.ReactElement => <AttachPanel room={room} isOpen={isAttachOpen} onClose={closeAttach} onAttach={onAttach} currentCount={attachments.length} chatId={chatId} isDisabled={isDisabled} />}
       hasWebSearch={hasWebSearch}
       isSearchOn={webSearchEnabled}
       onToggleSearch={(): void => {

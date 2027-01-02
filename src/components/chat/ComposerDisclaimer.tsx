@@ -34,9 +34,9 @@ export function ComposerDisclaimer({
   isCovered,
   onHeightChange,
 }: ComposerDisclaimerProps): React.ReactElement {
-  const { progress } = useKeyboardRise();
-  // The keyboard is see-through at its corners, so the line fades as it goes under.
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - progress.value) }));
+  const { progress, openHeight } = useKeyboardRise();
+  // The keyboard is see-through at its corners, so the line fades as it goes under; one below an iPad window covers nothing.
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: openHeight.value > 0 ? Math.max(0, 1 - progress.value) : 1 }));
   const handleLayout = useCallback(
     (e: LayoutChangeEvent): void =>
       onHeightChange(Math.round(e.nativeEvent.layout.height)),

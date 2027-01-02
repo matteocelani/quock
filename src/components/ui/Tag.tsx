@@ -2,7 +2,8 @@
 // It grows with the text at accessibility sizes instead of clipping it.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { useTextScale } from "@/lib/device/textScale";
 import { componentLayout } from "@/lib/design/tokens";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
@@ -28,7 +29,7 @@ export function Tag({ label, variant = "fill" }: TagProps): React.ReactElement {
         ...(isOutline ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separatorOpaque } : null),
       }}
     >
-      <Text className="font-sans font-semibold text-caption-1 text-label-secondary">{label}</Text>
+      <ScaledText className="font-sans font-semibold text-caption-1 text-label-secondary">{label}</ScaledText>
     </View>
   );
 }

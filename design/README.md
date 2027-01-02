@@ -20,6 +20,8 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | `scripts/export-tokens.cjs` | Regenerates `tokens/` from the code; `--check` is the CI gate and `--import` loads them into `quock.fig`.                                                                                                                                                                                                                                        |
 | `scripts/check-tokens.cjs`  | Fails on a token in `src/lib/design/tokens/` that nothing reads; a CI gate. |
 | `scripts/load-tokens.cjs`   | Loads the app's TypeScript token modules for the other scripts, so the design reads the values the app renders. |
+| `scripts/device-frames.cjs` | Expands `<kit-frame>`: an iPhone frame redrawn on a Duo or an iPad. |
+| `scripts/join-figs.cjs`    | Joins the parts of a full build, which is too large for one import. |
 
 ## Pages in `quock.fig`
 
@@ -31,8 +33,8 @@ Everything here is public and free to open. The design file is a standard `.fig`
 | Components            | Every component in all its states, Light on top and a Dark copy below.                                 |
 | iPhone                | Every screen and state, on two canvases: **Light**, and below it **Dark**, built from the same layers. |
 | iPhone Duo, iPad, Mac | The screens that change on each device (from `*.duo.html`, `*.ipad.html`, `*.mac.html`), Light and Dark.                          |
-| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`): six for iPhone 6.9″, empty slots for iPad 13″, then the header and search results art. |
-| Posters               | One image per announcement, landscape, portrait and banner (`91-posters.html`).                       |
+| App Store             | The store screenshots at App Store Connect's pixel sizes (`90-app-store.html`), one row per device: iPhone 6.9″, iPhone Duo open and closed, iPad 13″. Then the header and search results art. |
+| Posters               | One image per announcement, landscape, portrait and banner (`91-posters.html`). |
 
 ## Reading the file
 
@@ -54,7 +56,7 @@ Write each screen in Light only, with colors from classes or `var(--color-<name>
 node design/scripts/build.cjs --only 20-conversation.html --png /tmp/preview
 ```
 
-The build rewrites the whole `quock.fig`, so edits made in the app are lost on the next build: change the HTML instead.
+The build rewrites the whole `quock.fig`, so edits made in the app are lost on the next build: change the HTML instead. A full build takes about seven minutes.
 
 ## Writing a screen
 
@@ -95,10 +97,26 @@ node design/scripts/catalogue.cjs
 
 ## Devices
 
-The iPhone files are the reference. A device file reuses the same classes and tags with a frame class from `kit.css`
-(`screen-duo-outer`, `screen-duo-inner`, `screen-duo-inner-landscape`, `screen-ipad-mini`, `screen-ipad-11`,
-`screen-ipad-13`, the `-landscape` variants, `screen-mac`) and its suffix puts it on the device's page. Only the screens
-that change are drawn; the rules are on the Layout page, and the sizes and layouts in [DESIGN.md › Devices](../DESIGN.md#devices).
+The iPhone files are the reference and the only place where a screen's content is written. A device frame is one tag
+inside a device's `<section>`, and its suffix puts the file on the device's page:
+
+```html
+<section class="screen q screen-duo-outer" id="Outer · Conversation · complete">
+  <kit-frame from="20-conversation.html#Conversation · complete"></kit-frame>
+</section>
+```
+
+`scripts/device-frames.cjs` takes that iPhone frame's layers, swaps the device chrome, and puts each layer in a box (page,
+modal, form sheet, drawer, …); `v2/devices.css` holds every position. Change the iPhone frame and every device follows.
+
+- Options: `pose="book|tabletop"`, `sidebar="hidden"` (a tiled sidebar the person closed), `typing="true"` (keyboard up over
+  a frame drawn without one). Any other option, or a tag that would draw nothing, stops the build.
+- Every iPhone frame needs its twin on iPad 13" landscape, Duo closed and Duo open landscape: `catalogue.cjs --check` fails
+  without them.
+- `<kit-set layer="Composer" style="bottom: 62px">` inside the tag overrides one layer; `drop` removes it. Keep these rare.
+- Markup after the tag is drawn on top (the iPad menu bar). The spec comment says only what differs from iPhone.
+
+Sizes, safe areas and rules: [DESIGN.md › Devices](../DESIGN.md#devices) and the Layout page.
 
 ## Tokens
 
@@ -151,26 +169,39 @@ The CLI also works on the file without the app: `openpencil tree design/quock.fi
 
 ## App Store screenshots
 
-`v2/90-app-store.html` holds one `<div class="store">` per screenshot, 1320 × 2868 px: caption, glow, and a phone whose
-screen is an app frame at 440 × 956 pt. The first three show in search results. Captions state only what the app does,
-never a price. Apple's marketing guidelines want the device whole, upright, uncovered and without added shadows.
+`v2/90-app-store.html` holds one `<div class="store">` per screenshot: caption, glow, and a device whose screen is an app
+frame. The first three show in search results. Captions state only what the app does, never a price. Apple's marketing
+guidelines want the device whole, upright, uncovered and without added shadows.
+
+Only the iPhone slides have their content written. The others take it from them: `<kit-frame from="90-app-store.html#iPhone
+6.9 / 1">` on iPhone Duo and iPad. `.store-wide` marks what only iPad shows.
 
 ```bash
-node design/scripts/build.cjs --bezels --out /tmp/store.fig
+node design/scripts/build.cjs --only 90-app-store.html,91-posters.html --bezels --out /tmp/store.fig
 ```
 
-`--bezels` puts Apple's iPhone 18 Pro Max around the screens. It refuses to write `quock.fig`, which is public and draws
-a plain frame instead. The exported PNGs may carry the bezel.
+`--bezels` puts Apple's frames around the screens (see Bezels). It only writes
+outside the repository: `quock.fig` is public and draws plain frames instead. The exported PNGs may carry the bezel. Export each slide of that file at 1× to
+`docs/store/<folder>/<n>.png`, numbered in publishing order:
 
-Export each slide of that file at 1× to `docs/store/iphone-6.9/<n>.png`, numbered in publishing order, and the same six at
-1284 × 2778 px as `docs/store/iphone-6.5/<n>.png`. App Store Connect refuses transparency, so save them without an alpha channel.
+| Folder              | Pixels      | Frames                    | Release |
+| ------------------- | ----------- | ------------------------- | ------- |
+| `iphone-6.9`        | 1320 × 2868 | `iPhone 6.9 / <n>`        | 0.3.0   |
+| `iphone-6.5`        | 1284 × 2778 | the same six, scaled      | 0.3.0   |
+| `iphone-duo`        | 2853 × 2007 | `iPhone Duo / <n>`        | 0.3.1   |
+| `iphone-duo-closed` | 1398 × 2034 | `iPhone Duo closed / <n>` | 0.3.1   |
+| `ipad-13`           | 2752 × 2064 | `iPad 13 / <n>`           | 0.3.1   |
+
+App Store Connect refuses transparency, so save them without an alpha channel.
 
 ## Header and search results
 
 The `Store art / …` frames at the end of `90-app-store.html` are App Store Connect's creative assets (iOS 27). The App
 Store crops them, so `.store-art-copy` is Apple's [art safe area](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
-and holds everything that must be read; phones and glow are background. The copy never names a price, a web address or another
-platform. Export each at 1× from a `--bezels` file to `docs/store/header-and-search/`, without an alpha channel:
+and holds everything that must be read. One file serves every device, each with its own crop: from 0.3.1 only the glow is
+outside that area, and only the search results show a phone. The copy never names a price, a web address or another
+platform. Export each at 1× from a `--bezels` file, without an alpha channel, to `docs/store/header-and-search/` (the 0.3.0
+set, as submitted) or its `0.3.1/` folder (the `… · 0.3.1` frames):
 
 | File                 | Pixels      | Use                                                          |
 | -------------------- | ----------- | ------------------------------------------------------------ |
@@ -181,16 +212,17 @@ platform. Export each at 1× from a `--bezels` file to `docs/store/header-and-se
 ## Posters
 
 `v2/91-posters.html` holds the images to share, named `Poster <release> · <name> · <shape>`: landscape 1920 × 1080 px (X,
-LinkedIn, the README), portrait 1080 × 1350 px (feeds) and banner 1500 × 500 px (profile headers). Each release has its
-folder, published only when that release is live:
+LinkedIn, the README), portrait 1080 × 1350 px (feeds) and banner 1500 × 500 px (profile headers). Publish a folder only
+when its release is live:
 
 | Folder  | Posters                                       |
 | ------- | --------------------------------------------- |
 | `0.3.0` | `private-ai`, `your-chats`, `local-or-cloud`  |
+| `0.3.1` | `iphone-duo`, `ipad`, `iphone-duo-and-ipad`   |
 
-Their phones are copies of the store slides', named by the box they fill (`Copy of iPhone 6.9 / 1`), so a changed slide
-changes them too; a preview needs both files: `--only 90-app-store.html,91-posters.html`. Export each frame at 2× to
-`docs/posters/<release>/<name>-<shape>.png`, from a file built with `--bezels`.
+Their devices are copies of the store slides', named by the box they fill (`Copy of iPhone 6.9 / 1`), so a changed slide
+changes them too. Never promise that chats move between devices: they don't. Export each frame at 2× to
+`docs/posters/<release>/<name>-<shape>.png`, from the same `--bezels` file as the store screenshots.
 
 ## Bezels (local only)
 
@@ -198,4 +230,5 @@ changes them too; a preview needs both files: `--only 90-app-store.html,91-poste
 (iPhone 18 Pro / Pro Max, iPhone Duo, iPad Pro M5, iPad mini, MacBook Air / Pro M5); `screens.json` gives each PNG's
 screen rectangle in pixels. Export a frame at 3× (2× for iPad and Mac) and place it under the bezel. Apple's licence
 allows mock-ups of apps for Apple platforms only and forbids redistribution: never commit them. To restore the folder,
-download the DMGs again from that page.
+download the DMGs again from that page. Apple's transparent pixels can be white underneath, which shows
+as a hairline on dark screens: blacken the color of every fully transparent pixel.

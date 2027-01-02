@@ -26,6 +26,12 @@ jest.mock("react-native-reanimated", () => {
   return {
     ...jest.requireActual<object>("react-native-reanimated/mock"),
     useSharedValue: <Value,>(initial: Value): { value: Value } => ReactRuntime.useRef({ value: initial }).current,
+    // Read when asked, as a derived value follows what it reads.
+    useDerivedValue: <Value,>(derive: () => Value): { readonly value: Value } => ({
+      get value(): Value {
+        return derive();
+      },
+    }),
   };
 });
 

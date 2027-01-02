@@ -17,8 +17,8 @@ export interface ComposerViewProps {
   onRemoveAttachment: (id: string) => void;
   isAttachOpen: boolean;
   onToggleAttach: () => void;
-  // The attach panel, rendered above the strip while it is open.
-  panel: React.ReactNode;
+  // Draws the attach panel, which opens above the strip, within the height left for it.
+  panel: (room: number) => React.ReactNode;
   hasWebSearch: boolean;
   isSearchOn: boolean;
   onToggleSearch: () => void;
@@ -30,7 +30,7 @@ export interface ComposerViewProps {
   isSendEnabled: boolean;
   onSend: () => void;
   // Return in the field sends, but never stops a running reply.
-  onSubmit: () => void;
+  onSubmit: (text?: string) => void;
   // Nothing to send to: a quiet hint says why send is off and opens the picker.
   isModelMissing: boolean;
   onPickModel: () => void;

@@ -18,7 +18,7 @@ Quock's promise is in its headline: *Open. Type. That's it.* The app removes eve
 
 4. **Native, not decorated.** The site borrows its feel from iOS itself: the system font, glass only where something floats over imagery, springy presses, rounded-rectangle buttons, and a light/dark split that sets the reading pages apart. We add nothing iOS wouldn't: no gradient text on body copy, no drop shadows on flat UI, no ornaments.
 
-5. **Positive and plain.** We say what Quock *is* ("independent, open source, your chats stay on your phone"), never what it isn't. Privacy is the one place where an absence is the feature, so "no analytics" is fine there, but lead with what stays yours. Sentences are short and end with a period. The one legal line lives quietly in the footer and the FAQ.
+5. **Positive and plain.** We say what Quock *is* ("independent, open source, your chats stay on your device"), never what it isn't. Privacy is the one place where an absence is the feature, so "no analytics" is fine there, but lead with what stays yours. Sentences are short and end with a period. The one legal line lives quietly in the footer and the FAQ.
 
 6. **Light enough to keep.** Every element has to justify its maintenance cost. The rules that follow from that:
    - no webfonts, no image CDN, no analytics;
@@ -76,10 +76,10 @@ The inner pages (FAQ, changelog, guide, privacy) are for reading. They are dark 
 | Eyebrow | A bold topic label above a home headline, so the headline itself can play. One per section. | "Open models" |
 | Section headline | On the home page: short, ends with a period, can turn a phrase, at most one highlighted phrase. | "Every corner, covered." |
 | Page title | Inner pages use a plain label, with no period. | "FAQs", "Changelog" |
-| Lead | One bold sentence, dark rather than muted. Used under home headlines and at the top of reading pages. | "Run a small model on your iPhone, or pick any model on Ollama Cloud." |
+| Lead | One bold sentence, dark rather than muted. Used under home headlines and at the top of reading pages. | "Run a small model on your device, or pick any model on Ollama Cloud." |
 | Tile copy | A bold lead-in, then a muted line. | "**Never lose an answer.** A reply cut short continues…" |
 | Feature title | Two lines, no body text. | "Thinking / on demand" |
-| Caption | Small, faint, factual. | "iOS 17+ · Free · No account needed" |
+| Caption | Small, faint, factual. | "iOS/iPadOS 17+ · Free · No account needed" |
 | Aside | At most one playful line per page. | "Psst… it's interactive!" |
 
 "Ollama Cloud" is always what Quock connects to, never Quock itself. Model names are spelled exactly as the app shows them.

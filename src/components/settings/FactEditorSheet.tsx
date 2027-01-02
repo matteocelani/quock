@@ -1,7 +1,7 @@
 // Edit Fact and Add a Fact: a small fixed sheet over the Memory page, riding just above the keyboard. No grabber; × on
 // the leading edge, Save on the trailing edge, off while the field is empty.
 
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import X from "lucide-react-native/icons/x";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -17,10 +17,9 @@ const F = componentLayout.factSheet;
 export interface FactEditorSheetProps {
   isOpen: boolean;
   title: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  canSave: boolean;
-  onSave: () => void;
+  // What the field holds as the sheet opens.
+  initialText: string;
+  onSave: (text: string) => void;
   onClose: () => void;
 }
 
@@ -28,15 +27,21 @@ export interface FactEditorSheetProps {
 export function FactEditorSheet({
   isOpen,
   title,
-  value,
-  onChangeText,
-  canSave,
+  initialText,
   onSave,
   onClose,
 }: FactEditorSheetProps): React.ReactElement {
+  // The draft lives beside its field: the Settings card draws this sheet a commit late, and a late value undoes a key.
+  const [draft, setDraft] = useState<string>(initialText);
+  const [isOpenSeen, setIsOpenSeen] = useState<boolean>(isOpen);
+  if (isOpen !== isOpenSeen) {
+    setIsOpenSeen(isOpen);
+    if (isOpen) setDraft(initialText);
+  }
+  const canSave = draft.trim().length > 0;
   const submit = useCallback((): void => {
-    if (canSave) onSave();
-  }, [canSave, onSave]);
+    if (canSave) onSave(draft);
+  }, [canSave, draft, onSave]);
   return (
     <Sheet
       isOpen={isOpen}
@@ -69,7 +74,7 @@ export function FactEditorSheet({
             <Button
               size="md"
               isDisabled={!canSave}
-              onPress={onSave}
+              onPress={submit}
               cap="navTitle"
               testID="fact-save"
             >
@@ -79,8 +84,8 @@ export function FactEditorSheet({
         />
         <AlertField
           variant="card"
-          value={value}
-          onChangeText={onChangeText}
+          value={draft}
+          onChangeText={setDraft}
           placeholder="Something Quock should remember"
           maxLength={MEMORY_FACT_MAX_CHARS}
           onDone={submit}

@@ -6,7 +6,9 @@ import { User } from "@/gotypes";
 import { fetchCurrentUser, prepareSignOut } from "@/modules/auth/api/auth";
 import { isSameAccount, readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
 import { eraseKeypairSeed } from "@/lib/crypto/keypair";
+import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
@@ -129,6 +131,12 @@ export function AuthProvider({
     } catch (err) {
       console.warn("AuthContext signOut: the preferences file could not be scrubbed:", err);
     }
+    try {
+      // Builds that let the system store answers left the account in its cache.
+      forgetRequests();
+    } catch (err) {
+      console.warn("AuthContext signOut: the system's cache could not be emptied:", err);
+    }
     resetKeypairCache();
     try {
       await tellServer?.();
@@ -164,8 +172,7 @@ export function AuthProvider({
     const currentId = user?.id;
     if (prevUserIdRef.current === currentId) return;
     if (prevUserIdRef.current !== undefined) {
-      queryClient.removeQueries({ queryKey: queryKeys.chats() });
-      queryClient.removeQueries({ queryKey: queryKeys.chatRoot() });
+      dropChatQueries(queryClient);
     }
     prevUserIdRef.current = currentId;
   }, [user?.id, queryClient]);
