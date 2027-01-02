@@ -35,6 +35,7 @@ jest.mock("lucide-react-native/icons/plus", () => (): null => null);
 jest.mock("lucide-react-native/icons/triangle-alert", () => (): null => null);
 jest.mock("@/components/system/StorageErrorScreen", () => ({ StorageErrorScreen: (): null => null }));
 jest.mock("react-native-safe-area-context", () => mockSafeArea);
+jest.mock("expo-image", () => ({ Image: Object.assign((): null => null, { clearDiskCache: async (): Promise<boolean> => true }) }));
 // Jest loads no Tailwind config, without which NativeWind refuses to change the colour scheme.
 jest.mock("nativewind", () => ({
   ...jest.requireActual<typeof import("nativewind")>("nativewind"),
