@@ -20,7 +20,7 @@ describe("a link that leads nowhere on the Mac", () => {
       }, []);
       return <Slot />;
     };
-    renderRouter(
+    const screen = renderRouter(
       {
         _layout: () => <Stack />,
         "c/_layout": Section,
@@ -35,7 +35,18 @@ describe("a link that leads nowhere on the Mac", () => {
     for (const address of ["/nowhere", "/settings", "/nowhere"]) {
       await act(async () => router.push(address as never));
       expect(sections).toBe(1);
+      // The chat that was open is still there.
+      expect(screen.getPathname()).toBe("/c/one");
     }
     expect(macAlert).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes to a new chat when the link started Quock", async () => {
+    const screen = renderRouter(
+      { _layout: () => <Stack />, "c/_layout": () => <Slot />, "c/index": () => null, "+not-found": MacLinkFailed },
+      { initialUrl: "/nowhere" },
+    );
+    await act(async () => undefined);
+    expect(screen.getPathname()).toBe("/c");
   });
 });

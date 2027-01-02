@@ -1,4 +1,4 @@
-// An unknown quock:// link on the Mac: a new chat, and an alert that says why it is not what was asked for.
+// An unknown quock:// link on the Mac: the chats as they were, and an alert that says why it is not what was asked for.
 
 import React, { useEffect } from "react";
 import { MacBackToChats } from "@/components/mac/MacBackToChats";
