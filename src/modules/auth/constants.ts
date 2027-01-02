@@ -15,3 +15,6 @@ export const BIND_POLL_INTERVAL_MS = 500;
 
 // The Mac signs in to Ollama in the browser, which cannot be closed from here, so nothing is gained by asking faster.
 export const OLLAMA_SIGN_IN_POLL_MS = 2000;
+
+// The device is signed out by then, so the server gets this long to hear it and no more.
+export const SIGN_OUT_TIMEOUT_MS = 3000;
