@@ -2,11 +2,14 @@ export interface NativeTextStyle {
   fontSize: number;
   lineHeight: number;
   weight: "regular" | "medium" | "semibold" | "bold";
+  // On top of the system font's own tracking, which the React tree has alone.
   kern: number;
   spacingAfter: number;
   spacingBefore?: number;
   color: "label" | "secondary";
   markerWidth?: number;
+  markerInset?: number;
+  markerWeight?: "regular" | "heavy";
 }
 
 // Numeric mirrors of Tailwind's iOS ramp for native text and input styles.
@@ -26,7 +29,7 @@ const NATIVE_ORDERED = {
   fontSize: typeRamp.body.fontSize,
   lineHeight: 24,
   weight: "regular",
-  kern: -0.43,
+  kern: 0,
   spacingAfter: NATIVE_BLOCK_GAP,
   color: "label",
   markerWidth: 25,
@@ -43,7 +46,7 @@ export const nativeText = {
       fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
-      kern: -0.43,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       color: "label",
     },
@@ -52,7 +55,7 @@ export const nativeText = {
       fontSize: typeRamp.body.fontSize,
       lineHeight: 26,
       weight: "regular",
-      kern: -0.43,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       color: "label",
     },
@@ -60,7 +63,7 @@ export const nativeText = {
       fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
-      kern: -0.43,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       color: "secondary",
     },
@@ -68,10 +71,13 @@ export const nativeText = {
       fontSize: typeRamp.body.fontSize,
       lineHeight: 24,
       weight: "regular",
-      kern: -0.43,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       color: "label",
       markerWidth: 22,
+      // Puts the bullet on the dot that the React tree draws while the reply is written.
+      markerInset: 5.25,
+      markerWeight: "heavy",
     },
     ordered: NATIVE_ORDERED,
     orderedWide: { ...NATIVE_ORDERED, markerWidth: 36 },
@@ -79,7 +85,7 @@ export const nativeText = {
       fontSize: typeRamp.title2.fontSize,
       lineHeight: typeRamp.title2.lineHeight,
       weight: "bold",
-      kern: -0.26,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       spacingBefore: NATIVE_HEADING_TOP,
       color: "label",
@@ -88,7 +94,7 @@ export const nativeText = {
       fontSize: typeRamp.title3.fontSize,
       lineHeight: typeRamp.title3.lineHeight,
       weight: "semibold",
-      kern: -0.45,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       spacingBefore: NATIVE_HEADING_TOP,
       color: "label",
@@ -97,7 +103,7 @@ export const nativeText = {
       fontSize: typeRamp.headline.fontSize,
       lineHeight: typeRamp.headline.lineHeight,
       weight: "semibold",
-      kern: -0.43,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       spacingBefore: NATIVE_HEADING_TOP,
       color: "label",
@@ -106,7 +112,7 @@ export const nativeText = {
       fontSize: typeRamp.callout.fontSize,
       lineHeight: typeRamp.callout.lineHeight,
       weight: "semibold",
-      kern: -0.31,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       spacingBefore: NATIVE_HEADING_TOP,
       color: "label",
@@ -115,7 +121,7 @@ export const nativeText = {
       fontSize: typeRamp.subhead.fontSize,
       lineHeight: typeRamp.subhead.lineHeight,
       weight: "semibold",
-      kern: -0.23,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       spacingBefore: NATIVE_HEADING_TOP,
       color: "label",
@@ -124,7 +130,7 @@ export const nativeText = {
       fontSize: typeRamp.subhead.fontSize,
       lineHeight: typeRamp.subhead.lineHeight,
       weight: "semibold",
-      kern: -0.23,
+      kern: 0,
       spacingAfter: NATIVE_BLOCK_GAP,
       spacingBefore: NATIVE_HEADING_TOP,
       color: "secondary",

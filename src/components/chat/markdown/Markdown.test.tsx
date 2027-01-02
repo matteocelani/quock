@@ -7,6 +7,7 @@ import { nativeText } from "@/lib/design/tokens";
 
 interface MockTextProps {
   payload: string;
+  style: { marginTop?: number };
   onContentSize: (event: { nativeEvent: { height: number } }) => void;
 }
 
@@ -91,6 +92,11 @@ describe("Markdown as a reply lands", () => {
     expect(screen.queryByText("First words")).toBeNull();
     expect(nativeClasses()).not.toMatch(/absolute|opacity-0/);
     expect(mockViews).toHaveLength(3);
+  });
+
+  it("keeps the space over a heading that opens a text view, as the streamed heading had it", () => {
+    render(markdown(true, "# Title\n\nWords\n\n```js\nx\n```\n\nMore words"));
+    expect(mockViews.map(({ style }) => style.marginTop ?? 0)).toEqual([nativeText.headingTop, 0]);
   });
 
   it("draws a reply that was already there natively at once", () => {

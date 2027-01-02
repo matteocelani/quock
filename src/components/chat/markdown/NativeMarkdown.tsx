@@ -85,6 +85,8 @@ function SelectableSegment({ blocks, onMeasured }: SelectableSegmentProps): Reac
         height: Math.max(height, 1),
         opacity: height > 0 ? 1 : 0,
         marginBottom: nativeText.blockGap,
+        // TextKit gives no space over its own first line.
+        marginTop: blocks[0]?.style.startsWith("heading") === true ? nativeText.headingTop : 0,
       }}
       onMenuAction={handleMenuAction}
       onLinkPress={(event): void => openHref(event.nativeEvent.href, toast)}
