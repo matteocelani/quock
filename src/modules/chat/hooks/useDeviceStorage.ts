@@ -39,7 +39,7 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
   const mutation = useMutation({
     mutationFn: (): Promise<void> => {
       useStreamingStore.getState().abortAll();
-      return runEveryStep([() => chats.clearAllDevice(), forgetRequests, forgetAnswers]);
+      return runEveryStep([() => chats.clearAllDevice(), forgetRequests, () => forgetAnswers()]);
     },
     // Also after a failure: the rows may be gone all the same, and what stays is read again.
     onSettled: () => {

@@ -6,6 +6,7 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { runEveryStep } from "@/lib/eraseSteps";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { forgetAnswers } from "@/lib/notifications/answerNotification";
+import type { ChatId } from "@/lib/types/ids";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
 import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
@@ -21,12 +22,17 @@ export function useClearAllChats(): UseClearAllChatsResult {
   const mutation = useMutation({
     mutationFn: async (): Promise<void> => {
       useStreamingStore.getState().abortAll();
+      let deleted: readonly ChatId[] = [];
       const deleteChats = async (): Promise<void> => {
-        for (const chat of await db.chats.list()) await db.chats.delete(chat.id);
+        for (const { id } of await db.chats.list()) {
+          await db.chats.delete(id);
+          deleted = [...deleted, id];
+        }
       };
       // Once, after the loop — never per chat: VACUUM rebuilds the whole file, so N of them would be N rewrites.
       const reclaimSpace = (): Promise<void> => db.chats.reclaimSpace();
-      await runEveryStep([deleteChats, reclaimSpace, forgetRequests, forgetAnswers]);
+      // Another account's chats stay on the phone, and so do their banners.
+      await runEveryStep([deleteChats, reclaimSpace, forgetRequests, () => forgetAnswers(deleted)]);
     },
     // Also after a failure: the chats deleted before it are gone, and their files go with them.
     onSettled: () => {
