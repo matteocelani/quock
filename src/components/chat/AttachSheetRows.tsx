@@ -11,6 +11,8 @@ import { Text } from "@/components/ui/Text";
 import { useTextScale } from "@/lib/device/textScale";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
 import { componentLayout, motion } from "@/lib/design/tokens";
+import { textScaleCap } from "@/lib/design/tokens/foundation";
+import { typeRamp } from "@/lib/design/tokens/type";
 
 interface AttachTileProps {
   icon: LucideIcon;
@@ -21,7 +23,10 @@ interface AttachTileProps {
 
 function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPress }: AttachTileProps): React.ReactElement {
   const colors = useThemeColors();
+  const { fontScale } = useTextScale();
   const panel = componentLayout.attachPanel;
+  // Pixel snapping can leave a box a hair short of its line, and a word that shrinks to fit then drops to React Native's 4pt.
+  const labelHeight = typeRamp.subhead.lineHeight * Math.min(fontScale, textScaleCap.control) + panel.labelSlack;
   return (
     // Not Pressable's `disabled`: that dims the whole tile, where the frames keep its fill and quiet only the glyph and label.
     <Pressable
@@ -47,6 +52,7 @@ function AttachTileImpl({ icon: IconComponent, label, isDisabled = false, onPres
           adjustsFontSizeToFit
           minimumFontScale={panel.labelMinScale}
           cap="control"
+          style={{ minHeight: labelHeight }}
         >
           {label}
         </Text>
