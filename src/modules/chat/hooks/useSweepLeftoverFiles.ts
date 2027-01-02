@@ -6,10 +6,10 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { FILE_SWEEP_DELAY_MS } from "@/modules/chat/constants";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 const BUILD = `${Application.nativeApplicationVersion} (${Application.nativeBuildVersion})`;

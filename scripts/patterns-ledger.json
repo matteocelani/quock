@@ -17,7 +17,6 @@
   "modal": {},
   "file-lines": {
     "src/components/chat/markdown/Markdown.tsx": 349,
-    "src/components/chat/MessageList.tsx": 309,
     "src/lib/db/chatRepository.ts": 373,
     "src/lib/db/messageRepository.ts": 370,
     "src/lib/db/schema.ts": 376,

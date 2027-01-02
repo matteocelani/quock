@@ -48,6 +48,9 @@ final class ScrollToTopGuard: UIGestureRecognizer {
 extension UIView {
   // After the swap this name calls the ORIGINAL implementation.
   @objc fileprivate func quock_shouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
-    !ScrollToTopGuard.isTapOnControl && quock_shouldScrollToTop(scrollView)
+    guard !ScrollToTopGuard.isTapOnControl else { return false }
+    // Told as the list sets off, not once it is there: a reply still being written would pull it back down first.
+    (self as? UIScrollViewDelegate)?.scrollViewDidScrollToTop?(scrollView)
+    return quock_shouldScrollToTop(scrollView)
   }
 }

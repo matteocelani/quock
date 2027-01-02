@@ -137,6 +137,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   private var lastHeight: CGFloat = -1
   private var measuredWidth: CGFloat = 0
   private var lastJson: String = ""
+  private var payload: SelectablePayload?
   // Sub-point layout jitter would otherwise re-fire onContentSize on every pass.
   private static let heightReportThreshold: CGFloat = 0.5
   // The Mac names the thing a context menu acts on, and draws no glyphs in it.
@@ -190,6 +191,19 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       .foregroundColor: UIColor.quock(payload.colors.link),
       .underlineStyle: 0,
     ]
+    self.payload = payload
+    showText(of: payload)
+  }
+
+  // The fonts are scaled once, when the text is built, so a new system text size builds it again.
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    let size = traitCollection.preferredContentSizeCategory
+    guard size != previous?.preferredContentSizeCategory, let payload else { return }
+    showText(of: payload)
+  }
+
+  private func showText(of payload: SelectablePayload) {
     textView.attributedText = build(payload)
     setNeedsLayout()
     lastHeight = -1
@@ -229,19 +243,19 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   }
 
   // The Mac has no Dynamic Type, yet UIKit's metrics shrink there: its sizes arrive as they are to be drawn.
-  private static func scaled(_ value: CGFloat) -> CGFloat {
+  private func scaled(_ value: CGFloat) -> CGFloat {
     #if targetEnvironment(macCatalyst)
       return value
     #else
-      return UIFontMetrics.default.scaledValue(for: value)
+      return UIFontMetrics.default.scaledValue(for: value, compatibleWith: traitCollection)
     #endif
   }
 
-  private static func scaled(_ font: UIFont) -> UIFont {
+  private func scaled(_ font: UIFont) -> UIFont {
     #if targetEnvironment(macCatalyst)
       return font
     #else
-      return UIFontMetrics.default.scaledFont(for: font)
+      return UIFontMetrics.default.scaledFont(for: font, compatibleWith: traitCollection)
     #endif
   }
 
@@ -260,7 +274,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
         base = UIFont(descriptor: d, size: style.fontSize)
       }
     }
-    return Self.scaled(base)
+    return scaled(base)
   }
 
   private func build(_ payload: SelectablePayload) -> NSAttributedString {
@@ -271,7 +285,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     for (index, block) in payload.blocks.enumerated() {
       guard let style = payload.styles[block.style] else { continue }
       let isLast = index == payload.blocks.count - 1
-      let lineHeight = Self.scaled(style.lineHeight)
+      let lineHeight = scaled(style.lineHeight)
       let paragraph = NSMutableParagraphStyle()
       paragraph.minimumLineHeight = lineHeight
       paragraph.maximumLineHeight = lineHeight
@@ -279,21 +293,21 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       paragraph.paragraphSpacingBefore = index == 0 ? 0 : (style.spacingBefore ?? 0)
       if block.isCentered == true { paragraph.alignment = .center }
       if let markerWidth = style.markerWidth, block.marker != nil {
-        let indent = Self.scaled(markerWidth)
+        let indent = scaled(markerWidth)
         paragraph.headIndent = indent
-        paragraph.firstLineHeadIndent = Self.scaled(style.markerInset ?? 0)
+        paragraph.firstLineHeadIndent = scaled(style.markerInset ?? 0)
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: indent)]
         paragraph.defaultTabInterval = indent
       }
       let color = style.color == "secondary" ? secondary : label
       let start = out.length
       if let marker = block.marker {
-        let scaled = Self.scaled(
+        let markerFont = scaled(
           UIFont.systemFont(ofSize: style.fontSize, weight: weight(style.markerWeight ?? "regular")))
         out.append(
           NSAttributedString(
             string: marker + "\t",
-            attributes: [.font: scaled, .foregroundColor: secondary, markerAttribute: true]))
+            attributes: [.font: markerFont, .foregroundColor: secondary, markerAttribute: true]))
       }
       for run in block.runs {
         var attrs: [NSAttributedString.Key: Any] = [

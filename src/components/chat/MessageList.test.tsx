@@ -76,7 +76,9 @@ function mount() {
     mockScrollToEnd.mockClear();
     act(() => mockListProps.onContentSizeChange?.(0, CONTENT));
   };
-  return { ref, touch, drag, landAndGrow };
+  const tapStatusBar = (): void =>
+    act(() => mockListProps.onScrollToTop?.(scrollAt(0)));
+  return { ref, touch, drag, tapStatusBar, landAndGrow };
 }
 
 describe("MessageList landing", () => {
@@ -113,6 +115,29 @@ describe("MessageList landing", () => {
     drag(END, 0);
     landAndGrow();
     expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe("MessageList after a tap on the status bar", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("stays at the top when the landed thread changes height", () => {
+    const { tapStatusBar, landAndGrow } = mount();
+    tapStatusBar();
+    landAndGrow();
+    expect(mockScrollToEnd).not.toHaveBeenCalled();
+  });
+
+  it("climbs again, since the step of a reply in flight cancels the system's own climb", () => {
+    const { tapStatusBar } = mount();
+    mockScrollToOffset.mockClear();
+    tapStatusBar();
+    expect(mockScrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: true });
   });
 });
 

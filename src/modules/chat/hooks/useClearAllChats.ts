@@ -6,12 +6,12 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { runEveryStep } from "@/lib/eraseSteps";
 import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { forgetAnswers } from "@/lib/notifications/answerNotification";
 import { scrubRemovedPreferences } from "@/lib/stores/mmkv-storage";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import type { ChatId } from "@/lib/types/ids";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { newChatDraftKey, useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 

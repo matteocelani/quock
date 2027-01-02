@@ -35,10 +35,7 @@ jest.mock("@/modules/chat/lib/imageUpload", () => ({
     }),
 }));
 const mockForgetRequests = jest.fn();
-jest.mock("@/modules/chat/lib/backgroundAssertion", () => ({
-  ...jest.requireActual<object>("@/modules/chat/lib/backgroundAssertion"),
-  forgetRequests: (): void => mockForgetRequests(),
-}));
+jest.mock("@/lib/native/systemCache", () => ({ forgetRequests: (): void => mockForgetRequests() }));
 let mockDb: { chats: ChatRepository; attachments: AttachmentRepository };
 jest.mock("@/lib/contexts/DbContext", () => ({ useDb: (): object => mockDb }));
 
