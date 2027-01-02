@@ -79,6 +79,8 @@ describe("describeNoMatches", () => {
       "No cloud model matches Sees images and Lower usage.",
     );
     expect(describeNoMatches("kimi", ["Sees images"], false)).toBe("No model named “kimi”\nmatches Sees images.");
+    // The name may well exist: with a filter on, no list was searched whole.
+    expect(describeNoMatches("qwen", ["Lower usage"], true)).toBe("No model named “qwen”\nmatches Lower usage.");
     expect(describeNoMatches("zzz", [], false)).toBe("No model is named “zzz”.");
   });
 });

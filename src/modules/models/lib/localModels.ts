@@ -85,9 +85,9 @@ export function formatProgressBytes(completed: number, total: number): string {
 // What the picker says when a search or the filters leave nothing: names the cause, so the user knows what to undo.
 export function describeNoMatches(query: string, filterLabels: readonly string[], isEverywhere: boolean): string {
   const needle = query.trim();
-  if (isEverywhere) return `Nothing on this ${deviceNoun()} or on Ollama Cloud\nis named “${needle}”.`;
   const filters = filterLabels.join(" and ");
   if (needle && filters) return `No model named “${needle}”\nmatches ${filters}.`;
+  if (isEverywhere) return `Nothing on this ${deviceNoun()} or on Ollama Cloud\nis named “${needle}”.`;
   if (needle) return `No model is named “${needle}”.`;
   if (filters) return `No cloud model matches ${filters}.`;
   return "Nothing to show.";
