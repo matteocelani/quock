@@ -118,6 +118,8 @@ extension UIColor {
       return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in self?.linkMenu(url) }
     }
   }
+#else
+  private typealias ReplyTextView = UITextView
 #endif
 
 class SelectableTextView: ExpoView, UITextViewDelegate {
@@ -126,12 +128,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   let onLinkShare = EventDispatcher()
   let onContentSize = EventDispatcher()
 
-  // TextKit 2 takes the baseline offset off the line on the Mac, which would set a reply tighter than it streamed.
-  #if targetEnvironment(macCatalyst)
-    fileprivate let textView = ReplyTextView(usingTextLayoutManager: false)
-  #else
-    private let textView = UITextView()
-  #endif
+  // TextKit 2 takes the baseline offset off the line, which would set a reply tighter than it streamed.
+  fileprivate let textView = ReplyTextView(usingTextLayoutManager: false)
   private var actions: [SelectableAction] = []
   private var emptyActions: [SelectableAction] = []
   private var lastHeight: CGFloat = -1
@@ -326,7 +324,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       // Even a kern of 0 would replace the font's own tracking.
       if style.kern != 0 { out.addAttribute(.kern, value: style.kern, range: range) }
       // Centers the glyphs in the fixed leading, which UIKit would otherwise stack above the text.
-      let baseFont = UIFont.systemFont(ofSize: style.fontSize)
+      let baseFont = scaled(UIFont.systemFont(ofSize: style.fontSize))
       out.addAttribute(
         .baselineOffset, value: (lineHeight - baseFont.lineHeight) / 2, range: range)
     }
