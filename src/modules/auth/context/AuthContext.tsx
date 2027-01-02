@@ -15,6 +15,7 @@ import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { isMac } from "@/lib/device/idiom";
 import { checkOllama } from "@/lib/ollama/connection";
+import { scrubRemovedPreferences } from "@/lib/stores/mmkv-storage";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
 import { useOllamaPrefsStore } from "@/lib/stores/ollamaPrefs.store";
 import { useOllamaSession } from "@/modules/auth/hooks/useOllamaSession";
@@ -175,6 +176,12 @@ export function AuthProvider({
     }
     // Before the network: an app closed while it waits must not open as this account on the stored record alone.
     writeKnownAccount(null);
+    try {
+      // The name and the mail address stay in the preferences file until this.
+      scrubRemovedPreferences();
+    } catch (err) {
+      console.warn("AuthContext signOut: the preferences file could not be scrubbed:", err);
+    }
     resetKeypairCache();
     try {
       await tellServer?.();

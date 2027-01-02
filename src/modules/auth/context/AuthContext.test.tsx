@@ -8,6 +8,7 @@ import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
 import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
 import { bytesToBase64 } from "@/lib/encoding/base64";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
+import * as preferences from "@/lib/stores/mmkv-storage";
 import {
   AuthProvider,
   useAuthContext,
@@ -212,6 +213,7 @@ describe("AuthProvider and the cloud client", () => {
 
     it("has nothing left to sign in with while the server is told, and gives it a few seconds at most", async () => {
       const auth = await signedIn();
+      const scrub = jest.spyOn(preferences, "scrubRemovedPreferences");
       const online = globalThis.fetch;
       let authorization: string | null = null;
       // Takes the request and never answers it.
@@ -230,6 +232,7 @@ describe("AuthProvider and the cloud client", () => {
         expect(authorization).not.toBeNull();
         expect(await answer()).toBeNull();
         expect(readKnownAccount()).toBeNull();
+        expect(scrub).toHaveBeenCalled();
         expect(isOver).toBe(false);
         await act(() => jest.advanceTimersByTimeAsync(5000));
         expect(isOver).toBe(true);
