@@ -102,7 +102,7 @@ describe("Delete All Data", () => {
     await waitFor(() => expect(mockToast).toHaveBeenCalled());
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(mockToast).toHaveBeenCalledTimes(1);
-    expect(mockToast.mock.calls[0]?.[0]).toMatchObject({ title: "Couldn't delete all data.", action: { label: "Try Again" } });
+    expect(mockToast.mock.calls[0]?.[0]).toMatchObject({ title: "Couldn't delete all data.", description: "Some of it may still be on this iPhone.", action: { label: "Try Again" } });
     expect(useSettingsStore.getState().aiConsentAcceptedAt).not.toBeNull();
   }
 
