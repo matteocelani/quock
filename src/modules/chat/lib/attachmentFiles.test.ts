@@ -5,7 +5,7 @@ import { openTestDb } from "@/lib/db/testSqlite";
 import * as idiom from "@/lib/device/idiom";
 import { asChatId, type ChatId } from "@/lib/types/ids";
 import { deleteWithFiles, discardPicked, discardPickerInbox, discardUnsent, eraseAttachmentFiles, holdFiles, keepFilesWhile, releaseFiles, sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { disk, File, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
+import { Directory, disk, File, moveContainer, phone } from "@/modules/chat/lib/testFileSystem";
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
@@ -112,6 +112,30 @@ describe("the files behind attachments", () => {
     });
     await expect(eraseAttachmentFiles()).rejects.toThrow("1 files could not be deleted");
     expect(disk.has(stuck)).toBe(true);
+  });
+
+  // A GarageBand song, an .rtfd or an old Pages file is a folder that the Files app shows as one document.
+  it("takes a document that is a folder too, from both of the picker's places, and counts one that stays", async () => {
+    const song = (): void => {
+      for (const part of ["projectData", "Media/take.wav"]) {
+        disk.set(`${APP}/tmp/com.quock-Inbox/Song.band/${part}`, BYTES);
+        file(`DocumentPicker/0F8FAD5B.band/${part}`);
+      }
+    };
+    song();
+    discardPickerInbox();
+    expect(paths()).toEqual(["/Library/Caches/DocumentPicker/0F8FAD5B.band/Media/take.wav", "/Library/Caches/DocumentPicker/0F8FAD5B.band/projectData"]);
+    song();
+    await sweepAttachmentFiles(attachments);
+    expect(paths()).toEqual([]);
+    song();
+    await eraseAttachmentFiles();
+    expect(paths()).toEqual([]);
+    song();
+    jest.spyOn(Directory.prototype, "delete").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    await expect(eraseAttachmentFiles()).rejects.toThrow("2 files could not be deleted");
   });
 
   describe("deleting a chat", () => {
