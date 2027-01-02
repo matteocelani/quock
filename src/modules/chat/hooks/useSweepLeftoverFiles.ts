@@ -4,10 +4,10 @@ import * as Application from "expo-application";
 import { Image } from "expo-image";
 import { useEffect } from "react";
 import { useDb } from "@/lib/contexts/DbContext";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { useSettingsStore } from "@/lib/stores/settings.store";
 import { FILE_SWEEP_DELAY_MS } from "@/modules/chat/constants";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 const BUILD = `${Application.nativeApplicationVersion} (${Application.nativeBuildVersion})`;

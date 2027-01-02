@@ -87,6 +87,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   private var lastHeight: CGFloat = -1
   private var measuredWidth: CGFloat = 0
   private var lastJson: String = ""
+  private var payload: SelectablePayload?
   // Sub-point layout jitter would otherwise re-fire onContentSize on every pass.
   private static let heightReportThreshold: CGFloat = 0.5
 
@@ -126,6 +127,19 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       .foregroundColor: UIColor.quock(payload.colors.link),
       .underlineStyle: 0,
     ]
+    self.payload = payload
+    showText(of: payload)
+  }
+
+  // The fonts are scaled once, when the text is built, so a new system text size builds it again.
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    let size = traitCollection.preferredContentSizeCategory
+    guard size != previous?.preferredContentSizeCategory, let payload else { return }
+    showText(of: payload)
+  }
+
+  private func showText(of payload: SelectablePayload) {
     textView.attributedText = build(payload)
     setNeedsLayout()
     lastHeight = -1
@@ -176,7 +190,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
         base = UIFont(descriptor: d, size: style.fontSize)
       }
     }
-    return UIFontMetrics.default.scaledFont(for: base)
+    return UIFontMetrics.default.scaledFont(for: base, compatibleWith: traitCollection)
   }
 
   private func build(_ payload: SelectablePayload) -> NSAttributedString {
@@ -187,7 +201,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
     for (index, block) in payload.blocks.enumerated() {
       guard let style = payload.styles[block.style] else { continue }
       let isLast = index == payload.blocks.count - 1
-      let lineHeight = UIFontMetrics.default.scaledValue(for: style.lineHeight)
+      let lineHeight = UIFontMetrics.default.scaledValue(
+        for: style.lineHeight, compatibleWith: traitCollection)
       let paragraph = NSMutableParagraphStyle()
       paragraph.minimumLineHeight = lineHeight
       paragraph.maximumLineHeight = lineHeight
@@ -195,7 +210,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       paragraph.paragraphSpacingBefore = index == 0 ? 0 : (style.spacingBefore ?? 0)
       if block.isCentered == true { paragraph.alignment = .center }
       if let markerWidth = style.markerWidth, block.marker != nil {
-        let indent = UIFontMetrics.default.scaledValue(for: markerWidth)
+        let indent = UIFontMetrics.default.scaledValue(
+          for: markerWidth, compatibleWith: traitCollection)
         paragraph.headIndent = indent
         paragraph.firstLineHeadIndent = 0
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: indent)]
@@ -205,7 +221,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       let start = out.length
       if let marker = block.marker {
         let scaled = UIFontMetrics.default.scaledFont(
-          for: UIFont.systemFont(ofSize: style.fontSize, weight: .regular))
+          for: UIFont.systemFont(ofSize: style.fontSize, weight: .regular),
+          compatibleWith: traitCollection)
         out.append(
           NSAttributedString(
             string: marker + "\t",

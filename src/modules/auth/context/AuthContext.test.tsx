@@ -30,6 +30,8 @@ const mockApi = {
 jest.mock("@/lib/contexts/ApiContext", () => ({
   useApi: (): object => mockApi,
 }));
+const mockForgetRequests = jest.fn();
+jest.mock("@/lib/native/systemCache", () => ({ forgetRequests: (): void => mockForgetRequests() }));
 const mockToast = jest.fn();
 jest.mock("@/lib/hooks/useToast", () => ({
   useToast: (): jest.Mock => mockToast,
@@ -214,6 +216,7 @@ describe("AuthProvider and the cloud client", () => {
     it("has nothing left to sign in with while the server is told, and gives it a few seconds at most", async () => {
       const auth = await signedIn();
       const scrub = jest.spyOn(preferences, "scrubRemovedPreferences");
+      mockForgetRequests.mockClear();
       const online = globalThis.fetch;
       let authorization: string | null = null;
       // Takes the request and never answers it.
@@ -233,6 +236,7 @@ describe("AuthProvider and the cloud client", () => {
         expect(await answer()).toBeNull();
         expect(readKnownAccount()).toBeNull();
         expect(scrub).toHaveBeenCalled();
+        expect(mockForgetRequests).toHaveBeenCalled();
         expect(isOver).toBe(false);
         await act(() => jest.advanceTimersByTimeAsync(5000));
         expect(isOver).toBe(true);
@@ -260,6 +264,17 @@ describe("AuthProvider and the cloud client", () => {
       expect(auth.current.status).toBe("unauthenticated");
       expect(await answer()).toBeNull();
     });
+  });
+
+  it("signs out also when the system's cache cannot be emptied", async () => {
+    const auth = await signedIn();
+    mockForgetRequests.mockClear();
+    mockForgetRequests.mockImplementationOnce(() => {
+      throw new Error("no cache");
+    });
+    await act(() => auth.current.signOut());
+    expect(mockForgetRequests).toHaveBeenCalledTimes(1);
+    expect(auth.current.status).toBe("unauthenticated");
   });
 
   it("remembers the account for the next launch and forgets it at sign-out", async () => {

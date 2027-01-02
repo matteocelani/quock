@@ -12,10 +12,10 @@ import { useDb } from "@/lib/contexts/DbContext";
 import { runEveryStep } from "@/lib/eraseSteps";
 import { dropChatQueries } from "@/lib/hooks/dropChatQueries";
 import { queryKeys } from "@/lib/hooks/queryKeys";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { forgetAnswers } from "@/lib/notifications/answerNotification";
 import { clearAttachmentBase64Cache } from "@/modules/chat/lib/attachmentBase64";
 import { sweepAttachmentFiles } from "@/modules/chat/lib/attachmentFiles";
-import { forgetRequests } from "@/modules/chat/lib/backgroundAssertion";
 import { useStreamingStore } from "@/modules/chat/stores/streaming.store";
 
 // Reads every row of every chat, so only while the figure can be seen, but then always anew: a message may have been sent since.
