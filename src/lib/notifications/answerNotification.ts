@@ -24,6 +24,7 @@ interface AnswerNotificationModule {
   takeOpenedAnswer?: () => Promise<OpenedAnswer | null>;
   takeOpenedChatId: () => Promise<string | null>;
   takeReplies?: () => Promise<TypedReply[]>;
+  forgetAnswers?: (chatIds: readonly ChatId[] | null) => Promise<void>;
   addListener: (
     eventName: "onOpenChat" | "onReply",
     listener: () => void,
@@ -147,4 +148,9 @@ export async function takeNotificationReplies(): Promise<NotificationReply[]> {
 export function addReplyListener(listener: () => void): () => void {
   const subscription = native?.addListener("onReply", listener);
   return () => subscription?.remove();
+}
+
+/** Takes the banners still listed away, and the replies typed on them that nothing has sent yet: these chats', or all. */
+export async function forgetAnswers(chatIds?: readonly ChatId[]): Promise<void> {
+  await native?.forgetAnswers?.(chatIds ?? null);
 }

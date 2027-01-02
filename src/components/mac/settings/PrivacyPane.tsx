@@ -53,7 +53,7 @@ export function PrivacyPane(): React.ReactElement {
   const askToDeleteEverything = (): void => {
     macAlert(
       "Delete all data?",
-      "This erases every chat and remembered fact on this Mac and removes your consent. Ollama, its models and its account are not touched. It can't be undone.",
+      "This erases every chat, remembered fact and custom instruction on this Mac and removes your consent. Ollama, its models and its account are not touched. It can't be undone.",
       [
         { text: "Delete All Data", style: "destructive", onPress: confirmRevoke },
         { text: "Cancel", style: "cancel" },

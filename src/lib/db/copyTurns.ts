@@ -34,6 +34,7 @@ export async function copyTurns(
       throw new Error("ChatRepository.fork: a source message vanished");
     }
     const copiedMessageId = asMessageId(copiedMessage.lastInsertRowId);
+    // Its memory lines stay behind on purpose: the branch would offer a second Undo for one fact.
     await db.runAsync(
       "INSERT INTO message_sources (message_id, position, title, url) SELECT ?, position, title, url FROM message_sources WHERE message_id = ? ORDER BY position",
       [copiedMessageId, sourceMessageId],

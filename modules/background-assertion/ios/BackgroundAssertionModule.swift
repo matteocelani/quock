@@ -28,6 +28,11 @@ public class BackgroundAssertionModule: Module {
       DispatchQueue.main.async { self?.releaseOne() }
     }
 
+    // The system keeps the last requests whole in the app's cache file, a chat with its files included, and JS cannot reach it.
+    Function("forgetRequests") {
+      URLCache.shared.removeAllCachedResponses()
+    }
+
     // A JS runtime teardown deallocates this module; an assertion outliving it is charged to a process with nobody
     // left to end it, and iOS kills an app that lets one expire.
     OnDestroy {
