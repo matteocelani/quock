@@ -24,7 +24,7 @@ export interface EditTray {
   keptBytes: number;
   // The tray and the edited message's own files together.
   count: number;
-  attach: (file: UiAttachment) => boolean;
+  attach: AttachmentDraft["add"];
   remove: (id: string) => void;
   // Hands over the files of an edit on its way, or of one that failed and waits in the draft. What is gone stays gone.
   take: (ids: ReadonlySet<string>) => UiAttachment[];
@@ -61,7 +61,10 @@ export function useEditTray({ chatId, editingId, attachments, onAttach, onRemove
   const attachToEdit = useCallback<AttachmentDraft["add"]>(
     (file, ...rest) => {
       const { chatId: openChatId, editingId: openId, added: edit } = latestRef.current;
-      return openId === editingId && openChatId === chatId ? edit.add(file, ...rest) : onAttach(file, ...rest);
+      if (openId !== editingId || openChatId !== chatId) return onAttach(file, ...rest);
+      // Back from a send that failed: it is the edit's again, and the draft's once the edit ends.
+      takenRef.current.delete(file.id);
+      return edit.add(file, ...rest);
     },
     [chatId, editingId, onAttach],
   );

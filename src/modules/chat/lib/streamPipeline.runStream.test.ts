@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { AppState, type AppStateStatus } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
-import { CloudAPIError, ContextTooLongError } from "@/lib/api/errors";
+import { CloudAPIError, ContextTooLongError, isSaidOnReply } from "@/lib/api/errors";
 import type { MessageRepository } from "@/lib/db/messageRepository";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import * as onDeviceChat from "@/modules/chat/api/onDeviceChat";
@@ -960,7 +960,10 @@ describe("runStream when the app leaves the foreground", () => {
     scriptBackgroundDeath(false);
     const { ctx, update } = makeCtx();
 
-    await expect(run(ctx)).rejects.toThrow("Network request failed");
+    const failure: unknown = await run(ctx).catch((err: unknown) => err);
+    expect(failure).toBeInstanceOf(TypeError);
+    // The row carries the error now, so nobody up the chain has to say it again.
+    expect(isSaidOnReply(failure)).toBe(true);
     expect(update).toHaveBeenLastCalledWith(
       ASSISTANT_ID,
       expect.objectContaining({ status: "error", errorCode: "network" }),

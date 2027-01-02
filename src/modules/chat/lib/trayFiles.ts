@@ -1,7 +1,7 @@
 // The composer's files as an edit on its way sees them: taken out of the tray when it is sent, and put back when it fails,
 // whichever composer shows that draft by then.
 
-import type { ChatId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import { useChatDraftsStore } from "@/modules/chat/stores/chatDrafts.store";
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import type { AddedFiles, UiAttachment } from "@/modules/chat/types";
@@ -16,10 +16,10 @@ function shownComposer(chatId: ChatId, draftKey: string | undefined): Sender | n
 
 // A send that failed after its chat was left: its draft returns, to the field if a composer shows it by now, and ahead of
 // what was written since. False when nothing keeps it.
-export function putBack(chatId: ChatId, draftKey: string | undefined, text: string, files: readonly UiAttachment[]): boolean {
+export function putBack(chatId: ChatId, draftKey: string | undefined, text: string, files: readonly UiAttachment[], editedId?: MessageId): boolean {
   const shown = shownComposer(chatId, draftKey);
   if (shown !== null) {
-    useComposerRestoreStore.getState().set({ chatId: shown.chatId, text, attachments: files });
+    useComposerRestoreStore.getState().set({ chatId: shown.chatId, text, attachments: files, ...(editedId !== undefined ? { editedId } : {}) });
     return true;
   }
   if (draftKey === undefined) return false;
@@ -51,8 +51,8 @@ export function addedFiles(chatId: ChatId, draftKey: string | undefined, files: 
       waiting = null;
       return taken;
     },
-    giveBack: (left): void => {
-      if (left.length > 0 && !putBack(chatId, draftKey, "", left)) waiting = left;
+    giveBack: (left, editedId): void => {
+      if (left.length > 0 && !putBack(chatId, draftKey, "", left, editedId)) waiting = left;
     },
   };
 }

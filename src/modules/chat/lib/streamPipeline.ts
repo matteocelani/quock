@@ -3,12 +3,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { AppState } from "react-native";
 import type { ApiClient } from "@/lib/api/client";
-import {
-  deriveMessageErrorCode,
-  isRefusal,
-  resetAtFromError,
-  StreamInterruptedError,
-} from "@/lib/api/errors";
+import { deriveMessageErrorCode, isRefusal, markSaidOnReply, resetAtFromError, StreamInterruptedError } from "@/lib/api/errors";
 import type { ThinkLevel } from "@/lib/db/chatModesRepository";
 import type { RunDetail } from "@/lib/db/messageExtrasRepository";
 import type { MessageRepository } from "@/lib/db/messageRepository";
@@ -640,7 +635,7 @@ export async function runStream(
     const isCut = client.backend === "ollama" && isConnectionLost(err) && hasVisibleText(buffers.content);
     await writeStatus(isCut ? "interrupted" : "error", replyErrorCode(client, err));
     release();
-    if (!isCut) throw err;
+    if (!isCut) throw markSaidOnReply(err);
   } finally {
     ctx.leaveEngine(controller);
     foregroundWatch.remove();

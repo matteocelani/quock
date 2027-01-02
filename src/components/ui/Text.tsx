@@ -3,7 +3,8 @@
 
 import clsx from "clsx";
 import React, { createContext, useContext } from "react";
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import type { TextProps as RNTextProps } from "react-native";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { scaledTextStyle } from "@/components/ui/readingType";
 import { textScaleCap, type TextScaleCap } from "@/lib/design/tokens/foundation";
 import { useReadingScale } from "@/lib/device/readingScale";
@@ -103,7 +104,7 @@ export function Text({
   const resolvedWeight = weight ?? (resolvedVariant !== undefined ? VARIANT_WEIGHTS[resolvedVariant] : undefined);
   const hasElements = typeof children === "object" && children !== null;
   return (
-    <RNText
+    <ScaledText
       {...rest}
       {...(readingScale === 1 ? {} : { style: scaledTextStyle(resolvedVariant, rest.style, readingScale) })}
       {...capProps(cap)}
@@ -119,6 +120,6 @@ export function Text({
       )}
     >
       {hasElements && !isNested ? <NestedTextContext.Provider value>{children}</NestedTextContext.Provider> : children}
-    </RNText>
+    </ScaledText>
   );
 }

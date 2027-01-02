@@ -177,6 +177,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
       continueTurn(assistantMessageId)
         .catch((err: unknown) => {
           console.warn("useConversationActions: continue failed", err);
+          if (isSaidOnReply(err)) return;
           const tryAgain = (): void =>
             void continueTurn(assistantMessageId).catch(warnRetry);
           toast(continueFailedToast(tryAgain, onDeviceRefusal(err)));
@@ -194,7 +195,7 @@ export function useConversationActions({ chatId, messages }: UseConversationActi
     hasText ? runContinue(id) : runRetry(id),
   );
   const isBusyForEdit = useCallback((): boolean => isBusy({ isStreamAllowed: true }), [isBusy]);
-  const runEdit = useRunEdit({ abort, editAndResend, isStreaming, isBusy: isBusyForEdit });
+  const runEdit = useRunEdit({ chatId, activeChatIdRef, abort, editAndResend, isStreaming, isBusy: isBusyForEdit });
   // Try Again on a failed excerpt turn sends the same one; set once the callbacks exist.
   const excerptAgainRef = useRef<ExcerptAgain>({
     deepDive: () => undefined,

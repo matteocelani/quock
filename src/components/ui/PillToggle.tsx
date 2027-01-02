@@ -2,8 +2,9 @@
 
 import { type LucideIcon } from "lucide-react-native";
 import React from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { Pressable } from "@/components/ui/Pressable";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { useTextScale } from "@/lib/device/textScale";
 import { withAlpha } from "@/lib/design/color";
 import { componentLayout, iconSize, opacity, strokeWidth } from "@/lib/design/tokens";
@@ -62,12 +63,12 @@ export function PillToggle({ icon: Icon, label, isOn, onPress, testID, accessibi
       ) : (
         <Icon size={isLarge ? iconSize["2xl"] : iconSize.md} color={colors.labelSecondary} strokeWidth={strokeWidth.bold} />
       )}
-      <Text
+      <ScaledText
         className={isOn ? "font-sans font-semibold text-subhead text-primary" : "font-sans font-semibold text-subhead text-label-secondary"}
         {...(isLarge ? { maxFontSizeMultiplier: textScaleCap.control } : {})}
       >
         {label}
-      </Text>
+      </ScaledText>
       </View>
     </Pressable>
   );

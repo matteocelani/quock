@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import type { ApiClient } from "@/lib/api/client";
-import { deriveMessageErrorCode } from "@/lib/api/errors";
+import { deriveMessageErrorCode, markSaidOnReply } from "@/lib/api/errors";
 import { useApi } from "@/lib/contexts/ApiContext";
 import { useDb } from "@/lib/contexts/DbContext";
 import type { ThinkLevel } from "@/lib/db/chatModesRepository";
@@ -77,7 +77,8 @@ export function useRunReply({
             ? prev
             : { ...prev, messages: prev.messages.map((m) => (m.id === assistantId ? { ...m, ...outcome } : m)) },
         );
-        throw err;
+        // A half answer stays one to go on from, and its row says nothing of this: the caller does.
+        throw isContinuation ? err : markSaidOnReply(err);
       }
     },
     [chatId, messages, queryClient, resolveClient],

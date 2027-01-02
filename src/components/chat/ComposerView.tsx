@@ -7,7 +7,6 @@ import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Brain from "lucide-react-native/icons/brain";
-import CircleDashed from "lucide-react-native/icons/circle-dashed";
 import Globe from "lucide-react-native/icons/globe";
 import ImagePlus from "lucide-react-native/icons/image-plus";
 import Pencil from "lucide-react-native/icons/pencil";
@@ -18,7 +17,6 @@ import { ComposerFloatingStack } from "@/components/chat/ComposerFloatingStack";
 import { useComposerPullDown } from "@/components/chat/keyboardDismissal";
 import { useComposerLift } from "@/components/chat/useComposerLift";
 import { useKeyboardOwner } from "@/components/chat/useKeyboardOwner";
-import { OrbButton } from "@/components/patterns/OrbButton";
 import { HStack } from "@/components/ui/HStack";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton, useIconCircleSize } from "@/components/ui/IconButton";
@@ -140,19 +138,15 @@ export function ComposerView({
         />
       ) : null}
       <View style={{ position: "relative", paddingBottom: restingBottomPad }} onLayout={handleComposerLayout}>
-        {/* design: 10-home.html#Home · no model */}
-        {isModelMissing ? (
-          <View className="items-center" style={{ marginBottom: CARD.hintGap, paddingHorizontal: CARD.sidePad }}>
-            <OrbButton icon={CircleDashed} label="Choose a model to start" onPress={onPickModel} accessibilityLabel="Choose a model to start" isDisabled={isDisabled} />
-          </View>
-        ) : null}
         <ComposerFloatingStack
           panel={panel}
           isPanelOpen={isAttachOpen}
+          onClosePanel={onToggleAttach}
+          {...(isModelMissing ? { onPickModel } : {})}
           attachments={attachments}
           isTotalTooLarge={isTotalTooLarge}
           onRemoveAttachment={onRemoveAttachment}
-          card={{ height: cardHeight, barTop, bottomPad: restingBottomPad }}
+          card={{ height: cardHeight, barTop, bottomPad: restingBottomPad, disclaimer: disclaimerHeight }}
           onJumpToLatest={isJumpToLatestVisible ? onJumpToLatest : undefined}
           isDisabled={isDisabled}
         />

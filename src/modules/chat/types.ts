@@ -55,6 +55,6 @@ export interface EditFiles {
 export interface AddedFiles {
   // Out of the tray, for a send. Empty for those removed or sent since.
   take: () => readonly UiAttachment[];
-  // Into the draft, when that send failed before the message had them.
-  giveBack: (files: readonly UiAttachment[]) => void;
+  // Into the draft, when that send failed before the message had them; or into the edit of `editedId`, if it is open again.
+  giveBack: (files: readonly UiAttachment[], editedId?: MessageId) => void;
 }

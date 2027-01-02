@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState } from "react-native";
-import { ContextTooLongError, OnDeviceModelError } from "@/lib/api/errors";
+import { CloudAPIError, ContextTooLongError, markSaidOnReply, OnDeviceModelError } from "@/lib/api/errors";
 import type { DbMessage } from "@/lib/db/types";
 import type { ToastOptions } from "@/lib/stores/toast.store";
 import { asChatId, asMessageId, type ChatId, type MessageId } from "@/lib/types/ids";
@@ -10,6 +10,7 @@ import type { RewriteOptions, SendMessageInput } from "@/modules/chat/hooks/useS
 import { useBranchResumeStore } from "@/modules/chat/stores/branchResume.store";
 import { useChatBusyStore } from "@/modules/chat/stores/chatBusy.store";
 import { usePausedReplyStore } from "@/modules/chat/stores/pausedReply.store";
+import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 import { useEditMessageStore } from "@/modules/chat/stores/editMessage.store";
 import type { AddedFiles, EditFiles, UiAttachment } from "@/modules/chat/types";
 
@@ -109,6 +110,11 @@ const PAUSED_THREAD: DbMessage[] = [...THREAD.slice(0, -1), { ...message(4, "ass
 
 const NOTES: UiAttachment = { id: "att-1", filename: "notes.txt", uri: "file:///notes.txt", sizeBytes: 5, status: "ready" };
 
+// The mounted composer: Try Again goes through it, so what the field holds is what leaves.
+function registerField(content: string, send: (content: string) => void): void {
+  useComposerRestoreStore.getState().registerSender({ chatId: CHAT, send: () => send(content), take: () => [] });
+}
+
 interface Props {
   chatId: ChatId;
   messages: readonly DbMessage[];
@@ -161,6 +167,7 @@ describe("useConversationActions", () => {
     mockResolveExcerpt.mockReturnValue("the passage");
     useBranchResumeStore.setState({ pending: null });
     useEditMessageStore.setState({ editing: null });
+    useComposerRestoreStore.setState({ sender: null });
     // A Continue or branch a test leaves in flight must not hold the next test's chat.
     usePausedReplyStore.setState(usePausedReplyStore.getInitialState());
     useChatBusyStore.setState(useChatBusyStore.getInitialState());
@@ -362,14 +369,83 @@ describe("useConversationActions", () => {
       expect(mockEditAndResend).toHaveBeenCalledWith(asMessageId(1), "reworded");
     });
 
-    it("toasts a failed edit, whose Try Again resends the same text", async () => {
-      mockEditAndResend.mockRejectedValueOnce(new Error("offline"));
+    it("puts an edit that was not sent back in the composer, whose Try Again sends what the field holds now", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
+      useEditMessageStore.setState({ editing: { chatId: CHAT, messageId: asMessageId(3), content: "second prompt" } });
       const { result } = render();
       act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
       await flush();
+      expect(useEditMessageStore.getState().editing).toEqual({ chatId: CHAT, messageId: asMessageId(3), content: "reworded" });
       expect(lastToast().title).toBe("Couldn't send your edit.");
-      lastToast().action?.onPress();
+      expect(lastToast().description).toContain("back in the composer");
+      registerField("corrected", (content) => result.current.rewrite.requestEdit(asMessageId(3), content));
+      act(() => lastToast().action?.onPress());
+      expect(mockEditAndResend).toHaveBeenCalledTimes(2);
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "corrected");
+      expect(useEditMessageStore.getState().editing).toBeNull();
+    });
+
+    it("Try Again after the edit was stopped sends the edit, not the draft in the field", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      await flush();
+      act(() => useEditMessageStore.getState().stopEdit());
+      const sendDraft = jest.fn<(content: string) => void>();
+      registerField("a new draft", sendDraft);
+      act(() => lastToast().action?.onPress());
+      expect(sendDraft).not.toHaveBeenCalled();
       expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
+    });
+
+    it("leaves another message's open edit alone when one fails and is tried again", async () => {
+      const sending = deferred<void>();
+      mockEditAndResend.mockReturnValueOnce(sending.promise);
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      const other = { chatId: CHAT, messageId: asMessageId(1), content: "first prompt" };
+      act(() => useEditMessageStore.getState().startEdit(other));
+      sending.reject(new Error("no row was written"));
+      await flush();
+      expect(useEditMessageStore.getState().editing).toEqual(other);
+      expect(lastToast().description).not.toContain("composer");
+      act(() => lastToast().action?.onPress());
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
+      expect(useEditMessageStore.getState().editing).toEqual(other);
+    });
+
+    it("does not say an edit is back in a composer that is no longer there", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("no row was written"));
+      const { result, unmount } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded"));
+      unmount();
+      await flush();
+      expect(useEditMessageStore.getState().editing).toBeNull();
+      expect(lastToast().description).not.toContain("composer");
+    });
+  });
+
+  describe("a failure the reply's own card shows", () => {
+    it.each([429, 500])("a %i says nothing twice, whatever was being done", async (status) => {
+      const err = markSaidOnReply(new CloudAPIError(status));
+      for (const mock of [mockRetry, mockEditAndResend, mockContinue]) mock.mockRejectedValueOnce(err);
+      mockSend.mockRejectedValue(err);
+      const { result } = render();
+      for (const act_ of [
+        (): void => result.current.rewrite.requestRetry(asMessageId(4)),
+        (): void => result.current.rewrite.requestEdit(asMessageId(3), "reworded"),
+        (): void => result.current.continueTurn(asMessageId(4)),
+        (): void => void result.current.deepDive("the passage"),
+        (): void => void result.current.webSearch("the passage"),
+      ]) {
+        act(act_);
+        await flush();
+      }
+      expect(mockEditAndResend).toHaveBeenCalledTimes(1);
+      expect(mockContinue).toHaveBeenCalledTimes(1);
+      expect(mockSend).toHaveBeenCalledTimes(2);
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(useEditMessageStore.getState().editing).toBeNull();
     });
   });
 
@@ -433,7 +509,8 @@ describe("useConversationActions", () => {
       expect(tray).toEqual([]);
       await flush();
       expect(tray).toEqual(isStored ? [] : [NOTES]);
-      lastToast().action?.onPress();
+      registerField("reworded", (content) => result.current.rewrite.requestEdit(asMessageId(3), content, added));
+      act(() => lastToast().action?.onPress());
       expect(mockEditAndResend.mock.calls[1]?.[2]?.attachments).toEqual(isStored ? undefined : [NOTES]);
       expect(tray).toEqual([]);
     });
@@ -444,8 +521,25 @@ describe("useConversationActions", () => {
       act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded", added));
       await flush();
       tray = [];
-      lastToast().action?.onPress();
+      act(() => useEditMessageStore.getState().stopEdit());
+      act(() => lastToast().action?.onPress());
       expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded");
+    });
+
+    it("come back once the edit is open again, and go with it though it was stopped meanwhile", async () => {
+      mockEditAndResend.mockRejectedValueOnce(new Error("offline"));
+      const giveBack = jest.spyOn(added, "giveBack").mockImplementation((files, editedId) => {
+        expect(useEditMessageStore.getState().editing?.messageId).toBe(editedId);
+        tray = files;
+      });
+      const { result } = render();
+      act(() => result.current.rewrite.requestEdit(asMessageId(3), "reworded", added));
+      await flush();
+      expect(giveBack).toHaveBeenCalledWith([NOTES], asMessageId(3));
+      act(() => useEditMessageStore.getState().stopEdit());
+      act(() => lastToast().action?.onPress());
+      expect(mockEditAndResend).toHaveBeenLastCalledWith(asMessageId(3), "reworded", expect.objectContaining({ attachments: [NOTES] }));
+      giveBack.mockRestore();
     });
   });
 
@@ -549,8 +643,8 @@ describe("useConversationActions", () => {
     });
 
     it("leaves a retry or an edit too long for the model to the reply's own card", async () => {
-      mockRetry.mockRejectedValueOnce(new ContextTooLongError());
-      mockEditAndResend.mockRejectedValueOnce(new ContextTooLongError());
+      mockRetry.mockRejectedValueOnce(markSaidOnReply(new ContextTooLongError()));
+      mockEditAndResend.mockRejectedValueOnce(markSaidOnReply(new ContextTooLongError()));
       const { result } = render();
       act(() => result.current.rewrite.requestRetry(asMessageId(4)));
       act(() => result.current.rewrite.requestEdit(asMessageId(3), "long"));
@@ -585,7 +679,7 @@ describe("useConversationActions", () => {
     });
 
     it("leaves an on-device failure with a card of its own out of the toasts", async () => {
-      mockRetry.mockRejectedValueOnce(new OnDeviceModelError("lowMemory"));
+      mockRetry.mockRejectedValueOnce(markSaidOnReply(new OnDeviceModelError("lowMemory")));
       const { result } = render();
       act(() => result.current.rewrite.requestRetry(asMessageId(4)));
       await flush();
@@ -631,7 +725,7 @@ describe("useConversationActions", () => {
     });
 
     it("leaves a passage too long for the model to the reply's own card", async () => {
-      mockSend.mockRejectedValue(new ContextTooLongError());
+      mockSend.mockRejectedValue(markSaidOnReply(new ContextTooLongError()));
       const { result } = render();
       act(() => {
         result.current.deepDive("the passage");

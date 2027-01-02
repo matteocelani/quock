@@ -2,13 +2,14 @@ import {
   CloudAPIError,
   ContextTooLongError,
   NetworkError,
+  OllamaError,
   OnDeviceModelError,
   deriveMessageErrorCode,
   isRefusal,
   isSaidOnReply,
+  markSaidOnReply,
   resetAtFromError,
 } from "@/lib/api/errors";
-import { pretendMac } from "@/lib/device/testMac";
 
 describe("deriveMessageErrorCode", () => {
   it("keeps a plain 429 as a short-lived rate limit", () => {
@@ -88,12 +89,10 @@ describe("resetAtFromError", () => {
 });
 
 describe("isSaidOnReply", () => {
-  it("leaves a limit to the reply's card on the Mac, and to the toast on a phone", () => {
-    const limit = new CloudAPIError(429, "rate_limited");
-    expect(isSaidOnReply(limit)).toBe(false);
-    const restore = pretendMac();
-    expect(isSaidOnReply(limit)).toBe(true);
-    expect(isSaidOnReply(new NetworkError("offline"))).toBe(false);
-    restore();
+  it("knows a failure only once it was written on the reply, whatever its kind", () => {
+    for (const err of [new CloudAPIError(429, "rate_limited"), new OllamaError("lowMemory"), new NetworkError("offline")]) {
+      expect(isSaidOnReply(err)).toBe(false);
+      expect(isSaidOnReply(markSaidOnReply(err))).toBe(true);
+    }
   });
 });

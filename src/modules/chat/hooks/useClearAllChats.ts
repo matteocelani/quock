@@ -1,4 +1,4 @@
-// Clears every chat from local SQLite by iterating the list; drops every per-chat cache on success.
+// Clears every chat from local SQLite by iterating the list; drops every per-chat cache, whatever came of it.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import React from "react";

@@ -2,13 +2,15 @@
 // Volatile: it only bridges the send pipeline and the composer of the same chat.
 
 import { create } from "zustand";
-import type { ChatId } from "@/lib/types/ids";
+import type { ChatId, MessageId } from "@/lib/types/ids";
 import type { UiAttachment } from "@/modules/chat/types";
 
 export interface ComposerRestore {
   chatId: ChatId;
   text: string;
   attachments?: readonly UiAttachment[];
+  // The message whose failed edit had the files: they return to that edit while it is open, else to the draft.
+  editedId?: MessageId;
 }
 
 interface ComposerSender {
