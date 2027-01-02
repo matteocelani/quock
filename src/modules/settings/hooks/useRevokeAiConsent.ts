@@ -61,15 +61,16 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
           // Facts first, so the VACUUM at the end of the chat wipe also reclaims the pages they sat on.
           () => memory.clearAllDevice(),
           () => clearDeviceDataRef.current(),
-          () => signOutRef.current(),
-          // Again after sign-out: a reply still streaming may have saved a fact while the wipe ran.
-          () => memory.clearAllDevice(),
-          () => chats.reclaimSpace(),
           eraseAttachmentFiles,
           clearPictureCache,
           () => settings.setDeepDiveInstruction(null),
           () => settings.setWebSearchInstruction(null),
-          // Last: the account and the instructions have just left the preferences, and their words are still in the file.
+          // A removed preference stays in the file until this. Before the sign-out, which can wait long for the network.
+          scrubRemovedPreferences,
+          () => signOutRef.current(),
+          // Again after sign-out: a reply still streaming may have saved a fact while the wipe ran.
+          () => memory.clearAllDevice(),
+          () => chats.reclaimSpace(),
           scrubRemovedPreferences,
         ]);
       } catch (err) {
