@@ -28,6 +28,9 @@ struct SelectableStyle: Decodable {
   let spacingBefore: CGFloat?
   let color: String
   let markerWidth: CGFloat?
+  // Where the marker starts in its column, and its weight: a heavier bullet is a larger dot on the same line.
+  let markerInset: CGFloat?
+  let markerWeight: String?
 }
 
 struct SelectableAction: Decodable {
@@ -82,7 +85,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
   let onLinkShare = EventDispatcher()
   let onContentSize = EventDispatcher()
 
-  private let textView = UITextView()
+  // TextKit 2 takes the baseline offset off the line, which would set a reply tighter than it streamed.
+  private let textView = UITextView(usingTextLayoutManager: false)
   private var actions: [SelectableAction] = []
   private var lastHeight: CGFloat = -1
   private var measuredWidth: CGFloat = 0
@@ -170,6 +174,7 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
 
   private func weight(_ name: String) -> UIFont.Weight {
     switch name {
+    case "heavy": return .heavy
     case "bold": return .bold
     case "semibold": return .semibold
     case "medium": return .medium
@@ -213,7 +218,8 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
         let indent = UIFontMetrics.default.scaledValue(
           for: markerWidth, compatibleWith: traitCollection)
         paragraph.headIndent = indent
-        paragraph.firstLineHeadIndent = 0
+        paragraph.firstLineHeadIndent = UIFontMetrics.default.scaledValue(
+          for: style.markerInset ?? 0, compatibleWith: traitCollection)
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: indent)]
         paragraph.defaultTabInterval = indent
       }
@@ -221,21 +227,17 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       let start = out.length
       if let marker = block.marker {
         let scaled = UIFontMetrics.default.scaledFont(
-          for: UIFont.systemFont(ofSize: style.fontSize, weight: .regular),
+          for: UIFont.systemFont(ofSize: style.fontSize, weight: weight(style.markerWeight ?? "regular")),
           compatibleWith: traitCollection)
         out.append(
           NSAttributedString(
             string: marker + "\t",
-            attributes: [
-              .font: scaled, .foregroundColor: secondary, .kern: style.kern,
-              markerAttribute: true,
-            ]))
+            attributes: [.font: scaled, .foregroundColor: secondary, markerAttribute: true]))
       }
       for run in block.runs {
         var attrs: [NSAttributedString.Key: Any] = [
           .font: font(style, run: run, codeSize: payload.codeFontSize),
           .foregroundColor: color,
-          .kern: style.kern,
         ]
         if let href = run.href, let url = URL(string: href) {
           attrs[.link] = url
@@ -246,8 +248,11 @@ class SelectableTextView: ExpoView, UITextViewDelegate {
       if !isLast { out.append(NSAttributedString(string: "\n")) }
       let range = NSRange(location: start, length: out.length - start)
       out.addAttribute(.paragraphStyle, value: paragraph, range: range)
+      // Even a kern of 0 would replace the font's own tracking.
+      if style.kern != 0 { out.addAttribute(.kern, value: style.kern, range: range) }
       // Centers the glyphs in the fixed leading, which UIKit would otherwise stack above the text.
-      let baseFont = UIFont.systemFont(ofSize: style.fontSize)
+      let baseFont = UIFontMetrics.default.scaledFont(
+        for: UIFont.systemFont(ofSize: style.fontSize), compatibleWith: traitCollection)
       out.addAttribute(
         .baselineOffset, value: (lineHeight - baseFont.lineHeight) / 2, range: range)
     }

@@ -4,7 +4,7 @@ import {
   inlineToRuns,
   segmentBlocks,
 } from "@/lib/markdown/selectableDoc";
-import { nativeText } from "@/lib/design/tokens";
+import { componentLayout, nativeText } from "@/lib/design/tokens";
 
 describe("segmentBlocks", () => {
   it("merges consecutive text blocks into one segment", () => {
@@ -119,5 +119,22 @@ describe("buildPayload", () => {
     };
     expect(parsed.styles.body.lineHeight).toBe(24);
     expect(parsed.actions).toHaveLength(1);
+  });
+});
+
+// A landed reply swaps the React tree for the text view, and must not move.
+describe("the native styles", () => {
+  it("add no tracking to the system font's own, which the streamed text has alone", () => {
+    expect(Object.values(nativeText.styles).filter((style) => style.kern !== 0)).toEqual([]);
+  });
+
+  it("draw the bullet where the streamed dot was", () => {
+    // Left edge and width of SF Pro's heavy bullet at 17pt, measured with CoreText.
+    const glyph = { left: 1.72, width: 4.91 };
+    const { bullet } = nativeText.styles;
+    const { dotSize, dotGap } = componentLayout.markdownList;
+    expect(bullet).toMatchObject({ fontSize: 17, markerWeight: "heavy" });
+    expect(Math.abs((bullet.markerInset ?? 0) + glyph.left - (bullet.markerWidth - dotSize - dotGap))).toBeLessThan(0.25);
+    expect(Math.abs(glyph.width - dotSize)).toBeLessThan(0.25);
   });
 });
