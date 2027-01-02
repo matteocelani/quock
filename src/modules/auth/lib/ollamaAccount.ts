@@ -5,6 +5,7 @@ import { Linking } from "react-native";
 import type { User } from "@/gotypes";
 import { OLLAMA_ROUTES } from "@/lib/api/config";
 import { AuthRequiredError, OllamaError } from "@/lib/api/errors";
+import { forgetRequests } from "@/lib/native/systemCache";
 import { ollamaClient } from "@/lib/ollama/client";
 import { checkOllama } from "@/lib/ollama/connection";
 import { useOllamaStore } from "@/lib/stores/ollama.store";
@@ -93,6 +94,12 @@ export function chooseDirectCloud(): void {
 export async function signOutOfOllama(): Promise<void> {
   cancelOllamaSignIn();
   await ollamaClient().fetch(OLLAMA_ROUTES.signout, { method: "POST" });
+  try {
+    // Builds that let the system store answers left the account in its cache.
+    forgetRequests();
+  } catch (err) {
+    console.warn("signOutOfOllama: the system's cache could not be emptied:", err);
+  }
   applyAnswer({ kind: "signedOut", signinUrl: null });
 }
 

@@ -35,6 +35,8 @@ jest.mock("@/lib/device/appFront", () => ({
     return () => mockReturns.delete(listener);
   },
 }));
+const mockForgetRequests = jest.fn();
+jest.mock("@/lib/native/systemCache", () => ({ forgetRequests: (): void => mockForgetRequests() }));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): jest.Mock => jest.fn() }));
 
 const LOCAL = "http://127.0.0.1:11434";
@@ -195,6 +197,18 @@ describe("the account on the Mac", () => {
     await ask();
     await waitFor(() => expect(useOllamaStore.getState().needsAccountCheck).toBe(false));
     expect(useOllamaStore.getState()).toMatchObject({ accountStatus: "differs", otherUser: { id: "u2" } });
+  });
+
+  it("empties the system's request cache at Ollama's sign-out, and signs out also when it cannot", async () => {
+    const auth = launch();
+    await waitFor(() => expect(auth.current.status).toBe("authenticated"));
+    mockForgetRequests.mockClear();
+    mockForgetRequests.mockImplementationOnce(() => {
+      throw new Error("no cache");
+    });
+    await act(async () => signOutOfOllama());
+    expect(mockForgetRequests).toHaveBeenCalledTimes(1);
+    expect(auth.current.status).toBe("unauthenticated");
   });
 
   it("is not signed back in by an answer the sign-out overtook", async () => {
