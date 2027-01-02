@@ -14,6 +14,7 @@ import {
 } from "@/lib/constants/magic-numbers";
 import { copyTurns } from "@/lib/db/copyTurns";
 import { containsPattern } from "@/lib/db/likePattern";
+import { reclaimSpace } from "@/lib/db/reclaimSpace";
 import {
   LOCAL_ACCOUNT_ID,
   type ChatSummary,
@@ -332,8 +333,7 @@ export class ChatRepository {
   // SQLite hands deleted pages to a freelist inside the file, so only VACUUM returns them to the filesystem. Public so
   // a caller deleting many chats in a loop can reclaim ONCE at the end: this rewrites the whole file.
   async reclaimSpace(): Promise<void> {
-    // The rebuilt file sits in the write-ahead log, beside the old pages, until it is folded in and the log emptied.
-    await this.db.execAsync("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
+    await reclaimSpace(this.db);
   }
   async delete(id: ChatId): Promise<void> {
     await this.db.runAsync("DELETE FROM chats WHERE id = ?", [id]);
