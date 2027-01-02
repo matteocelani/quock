@@ -91,7 +91,8 @@ describe("takeNotificationReplies", () => {
 describe("forgetAnswers", () => {
   it("asks the system to drop the banners, and does nothing on a binary that cannot", async () => {
     await forgetAnswers();
-    expect(mockNative.forgetAnswers).toHaveBeenCalledTimes(1);
+    await forgetAnswers([CHAT]);
+    expect(mockNative.forgetAnswers?.mock.calls).toEqual([[null], [[CHAT]]]);
     mockNative.forgetAnswers = undefined;
     await expect(forgetAnswers()).resolves.toBeUndefined();
   });

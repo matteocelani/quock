@@ -44,7 +44,7 @@ export function useDeleteDeviceData(): UseDeleteDeviceDataResult {
       useStreamingStore.getState().abortAll();
       useChatDraftsStore.getState().forgetAll();
       // The drafts sat in the preferences, whose file keeps what was removed until it is scrubbed.
-      return runEveryStep([() => chats.clearAllDevice(), forgetRequests, forgetAnswers, scrubRemovedPreferences]);
+      return runEveryStep([() => chats.clearAllDevice(), forgetRequests, () => forgetAnswers(), scrubRemovedPreferences]);
     },
     // Also after a failure: the rows may be gone all the same, and what stays is read again.
     onSettled: () => {
