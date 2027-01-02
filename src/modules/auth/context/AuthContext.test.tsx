@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { User } from "@/gotypes";
 import { ApiClient } from "@/lib/api/client";
+import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
+import { loadOrCreateKeypair } from "@/lib/crypto/keypair";
+import { bytesToBase64 } from "@/lib/encoding/base64";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import {
   AuthProvider,
@@ -194,6 +198,65 @@ describe("AuthProvider and the cloud client", () => {
   it("writes only what the app shows of an account", () => {
     writeKnownAccount(new User({ id: "u1", name: "Ada", bio: "private", lastname: "L" }));
     expect(readKnownAccount()).toEqual(new User({ id: "u1", name: "Ada" }));
+  });
+
+  describe("with a key on the device", () => {
+    const SEED = bytesToBase64(new Uint8Array(32).fill(7));
+    const answer = (): Promise<string | null> => SecureStore.getItemAsync(KEYPAIR_SEED_STORE_KEY);
+
+    beforeEach(async () => {
+      await SecureStore.setItemAsync(KEYPAIR_SEED_STORE_KEY, SEED);
+      mockClient = new ApiClient({ baseUrl: "https://example.com", getKeypair: loadOrCreateKeypair });
+    });
+    afterEach(() => SecureStore.deleteItemAsync(KEYPAIR_SEED_STORE_KEY));
+
+    it("has nothing left to sign in with while the server is told, and gives it a few seconds at most", async () => {
+      const auth = await signedIn();
+      const online = globalThis.fetch;
+      let authorization: string | null = null;
+      // Takes the request and never answers it.
+      globalThis.fetch = ((url: string, init: RequestInit): Promise<Response> => {
+        if (new URL(url).pathname !== "/api/signout") return online(url, init);
+        authorization = new Headers(init.headers).get("Authorization");
+        return new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+      }) as typeof fetch;
+      jest.useFakeTimers();
+      try {
+        let isOver = false;
+        act(() => void auth.current.signOut().then(() => { isOver = true; }));
+        await act(() => jest.advanceTimersByTimeAsync(100));
+        expect(authorization).not.toBeNull();
+        expect(await answer()).toBeNull();
+        expect(readKnownAccount()).toBeNull();
+        expect(isOver).toBe(false);
+        await act(() => jest.advanceTimersByTimeAsync(5000));
+        expect(isOver).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(auth.current.status).toBe("unauthenticated");
+      expect(await answer()).toBeNull();
+    });
+
+    it.each([
+      ["throws", (): Promise<void> => Promise.reject(new Error("keychain"))],
+      // What iOS does: expo-secure-store drops the keychain's answer.
+      ["keeps it and says nothing", (): Promise<void> => Promise.resolve()],
+    ])("fails and keeps the account when the keychain %s, so that it can be tried again", async (_name, erase) => {
+      const auth = await signedIn();
+      paths.length = 0;
+      jest.spyOn(SecureStore, "deleteItemAsync").mockImplementationOnce(erase);
+      await act(() => expect(auth.current.signOut()).rejects.toThrow("the device key could not be erased"));
+      expect(auth.current.status).toBe("authenticated");
+      expect(readKnownAccount()?.id).toBe("u1");
+      expect(paths).toEqual([]);
+      await post("/api/chat");
+      await act(() => auth.current.signOut());
+      expect(auth.current.status).toBe("unauthenticated");
+      expect(await answer()).toBeNull();
+    });
   });
 
   it("remembers the account for the next launch and forgets it at sign-out", async () => {
