@@ -82,6 +82,21 @@ describe("Delete All Data", () => {
     expect(mockToast).not.toHaveBeenCalled();
   });
 
+  it("leaves only the account to go while the sign-out waits for the network", async () => {
+    let answer = (): void => undefined;
+    mockSignOut.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    const { result } = renderHook(() => useRevokeAiConsent(), { wrapper: Wrapper });
+    act(() => result.current.confirmRevoke());
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+    expect(await mockDb.chats.list()).toEqual([]);
+    expect(disk.size).toBe(0);
+    expect(mockClearPictures).toHaveBeenCalled();
+    expect(kept).toContain("deepDiveInstruction");
+    expect(kept).not.toContain("pirate");
+    await act(async () => answer());
+    await waitFor(() => expect(useSettingsStore.getState().aiConsentAcceptedAt).toBeNull());
+  });
+
   it.each([
     ["the chats", (): unknown => jest.spyOn(mockDb.chats, "clearAllDevice").mockRejectedValue(new Error("disk full"))],
     ["the system's cache", (): unknown => mockNative.forgetRequests.mockImplementationOnce(() => { throw new Error("no cache"); })],

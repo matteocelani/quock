@@ -83,6 +83,12 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
             await clearDeviceDataRef.current();
             isWiped = true;
           },
+          eraseAttachmentFiles,
+          clearPictureCache,
+          () => settings.setDeepDiveInstruction(null),
+          () => settings.setWebSearchInstruction(null),
+          // A removed preference stays in the file until this. Before the sign-out, which can wait long for the network.
+          scrubRemovedPreferences,
           // Ollama's account is of every app that uses it, so only a sign-in of Quock's own, left from before, goes.
           () => (isOllamaRef.current ? eraseOwnSignInRef.current() : signOutRef.current()),
           () => {
@@ -91,11 +97,6 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
           // Again after sign-out: a reply still streaming may have saved a fact while the wipe ran.
           () => memory.clearAllDevice(),
           () => chats.reclaimSpace(),
-          eraseAttachmentFiles,
-          clearPictureCache,
-          () => settings.setDeepDiveInstruction(null),
-          () => settings.setWebSearchInstruction(null),
-          // Last: the account and the instructions have just left the preferences, and their words are still in the file.
           scrubRemovedPreferences,
         ]);
       } catch (err) {
