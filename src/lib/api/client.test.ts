@@ -96,6 +96,13 @@ describe("ApiClient", () => {
     expect(auth?.split(" ")[1].split(":")).toHaveLength(2);
   });
 
+  // URLCache writes a request's whole body to the app's Caches folder, where deleting the chats does not reach.
+  it("asks the system to keep no copy of a request", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+    await makeClient().json("/api/chat", { method: "POST", body: "{}" });
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("Cache-Control")).toBe("no-store");
+  });
+
   it("omits the Authorization header when the keypair is unavailable", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
     const client = makeClient(null);

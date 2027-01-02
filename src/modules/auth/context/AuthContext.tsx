@@ -1,16 +1,16 @@
 // Auth state slice: the device's Ed25519 keypair is the durable identity (kept in SecureStore by `@/lib/crypto/keypair`), so this provider only tracks the resolved `User` and a checking/authenticated/unauthenticated status machine. The connect-URL handshake lives in `useSignIn` to keep this provider passive.
 
 import { useQueryClient } from "@tanstack/react-query";
-import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { User } from "@/gotypes";
-import { fetchCurrentUser, signOut as apiSignOut } from "@/modules/auth/api/auth";
+import { fetchCurrentUser, prepareSignOut } from "@/modules/auth/api/auth";
 import { isSameAccount, readKnownAccount, writeKnownAccount } from "@/modules/auth/lib/knownAccount";
-import { KEYPAIR_SEED_STORE_KEY } from "@/lib/constants/magic-numbers";
+import { eraseKeypairSeed } from "@/lib/crypto/keypair";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { useToast } from "@/lib/hooks/useToast";
 import { sessionExpiredToast } from "@/lib/hooks/toastCatalog";
 import { useApi } from "@/lib/contexts/ApiContext";
+import { scrubRemovedPreferences } from "@/lib/stores/mmkv-storage";
 
 export type AuthStatus = "checking" | "authenticated" | "unauthenticated";
 export interface ProbeResult {
@@ -110,20 +110,32 @@ export function AuthProvider({
   const signOut = React.useCallback(async (): Promise<void> => {
     signOutsRef.current += 1;
     client.setSignedOut(true);
+    const tellServer = await prepareSignOut(client).catch((err: unknown) => {
+      console.warn("AuthContext signOut: the request could not be signed:", err);
+      return null;
+    });
+    try {
+      await eraseKeypairSeed();
+    } catch (err) {
+      // Still signed in, here and at the next launch, so the person has to hear it and can try again.
+      client.setSignedOut(userRef.current === null);
+      throw new Error("AuthContext signOut: the device key could not be erased", { cause: err });
+    }
     // Before the network: an app closed while it waits must not open as this account on the stored record alone.
     writeKnownAccount(null);
     try {
-      await apiSignOut(client);
+      // The name and the mail address stay in the preferences file until this.
+      scrubRemovedPreferences();
+    } catch (err) {
+      console.warn("AuthContext signOut: the preferences file could not be scrubbed:", err);
+    }
+    resetKeypairCache();
+    try {
+      await tellServer?.();
     } catch (err) {
       // Server call is best-effort so an offline user still lands on the login screen.
       console.warn("AuthContext signOut: server signout failed:", err);
     }
-    try {
-      await SecureStore.deleteItemAsync(KEYPAIR_SEED_STORE_KEY);
-    } catch (err) {
-      console.warn("AuthContext signOut: keypair wipe failed:", err);
-    }
-    resetKeypairCache();
     setUser(null);
     setStatus("unauthenticated");
     queryClient.removeQueries({ queryKey: queryKeys.user() });

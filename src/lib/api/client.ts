@@ -56,9 +56,17 @@ export class ApiClient {
   }
   // Returns the raw Response on 2xx; throws a typed error otherwise.
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+    const send = await this.prepare(path, init);
+    return send();
+  }
+  // Signs now and sends when called: a sign-out erases the key in between.
+  async prepare(path: string, init: RequestInit = {}): Promise<() => Promise<Response>> {
     const method = (init.method ?? "GET").toUpperCase();
     const { url, authorization } = await this.signOrFallback(method, path);
     const headers = this.buildHeaders(init, authorization);
+    return () => this.send(path, url, { ...init, method, headers });
+  }
+  private async send(path: string, url: string, init: RequestInit): Promise<Response> {
     if (
       this.isSignedOut &&
       path.startsWith("/") &&
@@ -73,8 +81,6 @@ export class ApiClient {
       // `expo/fetch` (vs global fetch) exposes `response.body` as a real ReadableStream on iOS so JSONL streaming actually works.
       response = (await expoFetch(url, {
         ...init,
-        method,
-        headers,
         credentials: "omit",
       })) as unknown as Response;
     } catch (cause) {
@@ -128,6 +134,8 @@ export class ApiClient {
     authorization: string | null,
   ): Headers {
     const headers = new Headers(init.headers);
+    // The system would keep the last request whole in its cache file: the chat, its files and the remembered facts.
+    headers.set("Cache-Control", "no-store");
     if (authorization !== null && !headers.has("Authorization")) {
       headers.set("Authorization", authorization);
     }
