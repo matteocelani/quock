@@ -96,19 +96,50 @@ describe("Delete All Data", () => {
     await waitFor(() => expect(useSettingsStore.getState().aiConsentAcceptedAt).toBeNull());
   });
 
+  async function deleteAllWithFailure(): Promise<void> {
+    const { result } = renderHook(() => useRevokeAiConsent(), { wrapper: Wrapper });
+    act(() => result.current.confirmRevoke());
+    await waitFor(() => expect(mockToast).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast.mock.calls[0]?.[0]).toMatchObject({ title: "Couldn't delete all data.", action: { label: "Try Again" } });
+    expect(useSettingsStore.getState().aiConsentAcceptedAt).not.toBeNull();
+  }
+
   it.each([
     ["the chats", (): unknown => jest.spyOn(mockDb.chats, "clearAllDevice").mockRejectedValue(new Error("disk full"))],
     ["the system's cache", (): unknown => mockNative.forgetRequests.mockImplementationOnce(() => { throw new Error("no cache"); })],
     ["the pictures", (): unknown => mockClearPictures.mockResolvedValueOnce(false)],
-  ])("goes on when %s cannot be deleted, says that not all is gone, and keeps the consent for Try Again", async (_name, fail) => {
+  ])("goes on when %s cannot be deleted, then stops before the sign-out and says that not all is gone", async (_name, fail) => {
     fail();
-    await deleteAll();
+    await deleteAllWithFailure();
     expect(disk.size).toBe(0);
     expect(mockNative.forgetAnswers).toHaveBeenCalled();
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(useSettingsStore.getState().deepDiveInstruction).toBeNull();
-    expect(useSettingsStore.getState().aiConsentAcceptedAt).not.toBeNull();
+    expect(kept).not.toContain("pirate");
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it("finishes at the second try, and only then signs out", async () => {
+    mockClearPictures.mockResolvedValueOnce(false);
+    await deleteAllWithFailure();
+    await act(async () => mockToast.mock.calls[0]?.[0].action?.onPress());
+    await waitFor(() => expect(useSettingsStore.getState().aiConsentAcceptedAt).toBeNull());
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledTimes(1);
-    expect(mockToast.mock.calls[0]?.[0]).toMatchObject({ title: "Couldn't delete all data.", action: { label: "Try Again" } });
+  });
+
+  it("keeps the consent when the sign-out fails", async () => {
+    mockSignOut.mockRejectedValueOnce(new Error("keychain"));
+    await deleteAllWithFailure();
+  });
+
+  it("takes what a reply still running saved meanwhile", async () => {
+    mockSignOut.mockImplementation(async () => void (await mockDb.memory.add("Lives in Turin", 50)));
+    const { result } = renderHook(() => useRevokeAiConsent(), { wrapper: Wrapper });
+    act(() => result.current.confirmRevoke());
+    await waitFor(() => expect(useSettingsStore.getState().aiConsentAcceptedAt).toBeNull());
+    expect(await mockDb.memory.list()).toEqual([]);
+    expect(mockClearPictures).toHaveBeenCalledTimes(2);
   });
 });

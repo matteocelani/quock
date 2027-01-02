@@ -50,13 +50,14 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
   const closeConfirm = useCallback((): void => {
     setIsConfirmOpen(false);
   }, []);
-  // Wipe + sign out FIRST, then clear consent — a failed reset surfaces a toast instead of
+  // Wipe, then sign out, then clear consent — a failed reset surfaces a toast instead of
   // silently leaving data behind while the consent gate implies the reset succeeded.
   const confirmRevoke = useCallback((): void => {
     setIsConfirmOpen(false);
     void (async (): Promise<void> => {
       const settings = useSettingsStore.getState();
       try {
+        // A failure here ends it: still signed in, on the page that holds the button, the person can try again.
         await runEveryStep([
           // Facts first, so the VACUUM at the end of the chat wipe also reclaims the pages they sat on.
           () => memory.clearAllDevice(),
@@ -65,11 +66,15 @@ export function useRevokeAiConsent(): UseRevokeAiConsentResult {
           clearPictureCache,
           () => settings.setDeepDiveInstruction(null),
           () => settings.setWebSearchInstruction(null),
-          // A removed preference stays in the file until this. Before the sign-out, which can wait long for the network.
+          // Last, because a removed preference stays in the file until this.
           scrubRemovedPreferences,
-          () => signOutRef.current(),
-          // Again after sign-out: a reply still streaming may have saved a fact while the wipe ran.
+        ]);
+        await signOutRef.current();
+        // Again after sign-out: a reply still streaming may have saved a fact meanwhile, the page has drawn the account's
+        // picture, and the stored account has only just left the preferences.
+        await runEveryStep([
           () => memory.clearAllDevice(),
+          clearPictureCache,
           () => chats.reclaimSpace(),
           scrubRemovedPreferences,
         ]);
