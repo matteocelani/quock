@@ -1,7 +1,7 @@
 // Single- or multi-line input. Multi-line grows to `maxLines`, then RN's internal scroll kicks in.
 
 import clsx from "clsx";
-import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   TextInput,
@@ -131,6 +131,10 @@ export function TextField({
       easing: springEasing,
     });
   }, [isFocused, focusProgress]);
+  // React Native measures words already in the field with the type they had before a change of size. This one follows a
+  // layout later and has the field measured again; without it the old height stays until the next key.
+  const [settledLineHeight, setSettledLineHeight] = useState<number>(lineHeight);
+  useLayoutEffect(() => setSettledLineHeight(lineHeight), [lineHeight]);
   const handleFocus = (): void => {
     setIsFocused(true);
     onFocus?.();
@@ -262,7 +266,7 @@ export function TextField({
           paddingTop: paddingY,
           paddingBottom: paddingY,
           textAlignVertical: "top",
-          minHeight: oneLineHeight,
+          minHeight: settledLineHeight + paddingY * 2,
           maxHeight,
           ...(isEmpty ? { height: oneLineHeight } : null),
         },
