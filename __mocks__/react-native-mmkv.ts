@@ -60,6 +60,12 @@ class MMKVInstance {
     this.store.clear();
   }
 
+  get byteSize(): number {
+    return 0;
+  }
+
+  trim(): void {}
+
   // Listener API — no-op in tests. Real MMKV fires this on value changes;
   // we return a dummy subscription object so consumers can still cleanly
   // unsubscribe without conditional guards.
