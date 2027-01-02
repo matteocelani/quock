@@ -50,7 +50,14 @@ export class Directory extends FakePath {
   }
   list(): (File | Directory)[] {
     const inside = [...disk.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => uri.slice(this.uri.length + 1).split("/"));
-    return inside.map(([name = "", ...rest]) => (rest.length === 0 ? new File(this, name) : new Directory(this, name)));
+    const folders = new Set(inside.filter((path) => path.length > 1).map(([name = ""]) => name));
+    return [
+      ...inside.filter((path) => path.length === 1).map(([name = ""]) => new File(this, name)),
+      ...[...folders].map((name) => new Directory(this, name)),
+    ];
+  }
+  delete(): void {
+    for (const uri of [...disk.keys()]) if (uri.startsWith(`${this.uri}/`)) disk.delete(uri);
   }
 }
 

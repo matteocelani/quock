@@ -9,6 +9,8 @@ import { iosAppUri, restoredFile, storedFile } from "@/modules/chat/lib/photoFil
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
 type Attachments = Pick<AttachmentRepository, "listFiles">;
+// A GarageBand song, an .rtfd or an old Pages file is picked as one document and is a folder on disk.
+type Entry = File | Directory;
 
 // modules/composer-intake names a pasted or dropped photo this way, in the app's tmp folder.
 const PASTED = /^pasted-\d+\./;
@@ -41,7 +43,8 @@ export function keepFilesWhile<T>(work: Promise<T>): Promise<T> {
 }
 
 function nameOf(uri: string): string {
-  return uri.slice(uri.lastIndexOf("/") + 1);
+  // A folder's address ends in a slash.
+  return uri.replace(/\/$/, "").split("/").at(-1) ?? uri;
 }
 
 // Files are told apart by name without extension, a UUID or a row's id: the same whatever the app's folder is called now.
@@ -71,7 +74,7 @@ async function keysInUse(attachments: Attachments): Promise<ReadonlySet<string>>
   ]);
 }
 
-async function deleteUnused(files: readonly File[], inUse: ReadonlySet<string>): Promise<void> {
+async function deleteUnused(files: readonly Entry[], inUse: ReadonlySet<string>): Promise<void> {
   const unused = files.filter(({ uri }) => !inUse.has(keyOf(uri)));
   for (const [index, file] of unused.entries()) {
     // Hundreds at once would hold up a tap. Nothing can start using a file on this list while it waits.
@@ -95,15 +98,20 @@ export function discardPicked(uri: string): void {
   }
 }
 
-function filesIn(folder: Directory): File[] {
-  return folder.exists ? folder.list().filter((entry) => entry instanceof File) : [];
+function entriesIn(folder: Directory): Entry[] {
+  return folder.exists ? folder.list() : [];
 }
 
-function listInboxFiles(): File[] {
+function filesIn(folder: Directory): File[] {
+  return entriesIn(folder).filter((entry) => entry instanceof File);
+}
+
+function listInboxFiles(): Entry[] {
   const app = iosAppUri();
-  const tmp = app === null ? null : new Directory(`${app}/tmp`);
-  if (tmp === null || !tmp.exists) return [];
-  return tmp.list().flatMap((entry) => (entry instanceof Directory && PICKER_INBOX.test(entry.uri) ? filesIn(entry) : []));
+  if (app === null) return [];
+  return entriesIn(new Directory(`${app}/tmp`)).flatMap((entry) =>
+    entry instanceof Directory && PICKER_INBOX.test(entry.uri) ? entriesIn(entry) : [],
+  );
 }
 
 // Once the document picker has answered, its files are copies of their own and these are of no use to anyone.
@@ -115,11 +123,11 @@ export function discardPickerInbox(): void {
   }
 }
 
-function listAttachmentFiles(): File[] {
+function listAttachmentFiles(): Entry[] {
   const app = iosAppUri();
   return [
     ...listInboxFiles(),
-    ...ATTACHMENT_FILE_DIRS.flatMap((name) => filesIn(new Directory(Paths.cache, name))),
+    ...ATTACHMENT_FILE_DIRS.flatMap((name) => entriesIn(new Directory(Paths.cache, name))),
     ...filesIn(Paths.cache).filter(({ uri }) => PDF_PAGE.test(nameOf(uri))),
     ...(app === null ? [] : filesIn(new Directory(`${app}/tmp`)).filter(({ uri }) => PASTED.test(nameOf(uri)))),
   ];
