@@ -12,3 +12,6 @@ export const LOGIN_LOGO_SCALE_FROM = 0.85;
 
 // Poll cadence for /api/me while the connect-URL browser is open. Tuned to beat Ollama's server-bind → JS `ollama://` redirect, which fires within a few hundred ms of the user tapping Connect; a sub-second cadence is what lets `WebBrowser.dismissAuthSession()` land before iOS surfaces "Safari cannot open the page" on phones without the first-party Ollama app.
 export const BIND_POLL_INTERVAL_MS = 500;
+
+// The device is signed out by then, so the server gets this long to hear it and no more.
+export const SIGN_OUT_TIMEOUT_MS = 3000;

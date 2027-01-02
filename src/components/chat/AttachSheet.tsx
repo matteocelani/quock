@@ -12,7 +12,7 @@ import ImageIcon from "lucide-react-native/icons/image";
 import Info from "lucide-react-native/icons/info";
 import type { UiAttachment } from "@/modules/chat/types";
 import { buildAttachment, deriveFilename } from "@/modules/chat/lib/attachmentDraft";
-import { keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
+import { discardPickerInbox, keepFilesWhile } from "@/modules/chat/lib/attachmentFiles";
 import { isImageMime } from "@/modules/chat/lib/documentText";
 import { readUriAsBytes } from "@/modules/chat/lib/imageUpload";
 import { useToast } from "@/lib/hooks/useToast";
@@ -164,7 +164,7 @@ export function AttachPanel({
       const result = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
         multiple: true,
-      });
+      }).finally(discardPickerInbox);
       if (result.canceled) return;
       // The OS picker has no per-trip limit for documents, so the slots left are enforced here.
       const attempted = Math.min(result.assets.length, remaining);

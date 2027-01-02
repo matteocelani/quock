@@ -9,11 +9,16 @@ import { iosAppUri, restoredFile, storedFile } from "@/modules/chat/lib/photoFil
 import { useComposerRestoreStore } from "@/modules/chat/stores/composerRestore.store";
 
 type Attachments = Pick<AttachmentRepository, "listFiles">;
+// A GarageBand song, an .rtfd or an old Pages file is picked as one document and is a folder on disk.
+type Entry = File | Directory;
 
 // modules/composer-intake names a pasted or dropped photo this way, in the app's tmp folder.
 const PASTED = /^pasted-\d+\./;
 // react-native-pdf-page-image leaves a page it drew loose in the cache when the app dies before closing the document.
 const PDF_PAGE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\d*\.png$/i;
+
+// iOS gives each document picked to the app as a copy in this folder of tmp; expo-document-picker copies it again and leaves it.
+const PICKER_INBOX = /-Inbox\/?$/;
 
 const heldUris = new Map<string, readonly string[]>();
 const openWork = new Set<Promise<unknown>>();
@@ -38,7 +43,8 @@ export function keepFilesWhile<T>(work: Promise<T>): Promise<T> {
 }
 
 function nameOf(uri: string): string {
-  return uri.slice(uri.lastIndexOf("/") + 1);
+  // A folder's address ends in a slash.
+  return uri.replace(/\/$/, "").split("/").at(-1) ?? uri;
 }
 
 // Files are told apart by name without extension, a UUID or a row's id: the same whatever the app's folder is called now.
@@ -68,7 +74,7 @@ async function keysInUse(attachments: Attachments): Promise<ReadonlySet<string>>
   ]);
 }
 
-async function deleteUnused(files: readonly File[], inUse: ReadonlySet<string>): Promise<void> {
+async function deleteUnused(files: readonly Entry[], inUse: ReadonlySet<string>): Promise<void> {
   const unused = files.filter(({ uri }) => !inUse.has(keyOf(uri)));
   for (const [index, file] of unused.entries()) {
     // Hundreds at once would hold up a tap. Nothing can start using a file on this list while it waits.
@@ -92,14 +98,36 @@ export function discardPicked(uri: string): void {
   }
 }
 
-function filesIn(folder: Directory): File[] {
-  return folder.exists ? folder.list().filter((entry) => entry instanceof File) : [];
+function entriesIn(folder: Directory): Entry[] {
+  return folder.exists ? folder.list() : [];
 }
 
-function listAttachmentFiles(): File[] {
+function filesIn(folder: Directory): File[] {
+  return entriesIn(folder).filter((entry) => entry instanceof File);
+}
+
+function listInboxFiles(): Entry[] {
+  const app = iosAppUri();
+  if (app === null) return [];
+  return entriesIn(new Directory(`${app}/tmp`)).flatMap((entry) =>
+    entry instanceof Directory && PICKER_INBOX.test(entry.uri) ? entriesIn(entry) : [],
+  );
+}
+
+// Once the document picker has answered, its files are copies of their own and these are of no use to anyone.
+export function discardPickerInbox(): void {
+  try {
+    for (const file of listInboxFiles()) file.delete();
+  } catch (err) {
+    console.warn("attachmentFiles: could not empty the document picker's inbox", err);
+  }
+}
+
+function listAttachmentFiles(): Entry[] {
   const app = iosAppUri();
   return [
-    ...ATTACHMENT_FILE_DIRS.flatMap((name) => filesIn(new Directory(Paths.cache, name))),
+    ...listInboxFiles(),
+    ...ATTACHMENT_FILE_DIRS.flatMap((name) => entriesIn(new Directory(Paths.cache, name))),
     ...filesIn(Paths.cache).filter(({ uri }) => PDF_PAGE.test(nameOf(uri))),
     ...(app === null ? [] : filesIn(new Directory(`${app}/tmp`)).filter(({ uri }) => PASTED.test(nameOf(uri)))),
   ];
@@ -136,4 +164,11 @@ export async function sweepAttachmentFiles(attachments: Attachments): Promise<bo
     console.warn("attachmentFiles: could not sweep the leftover files", err);
     return false;
   }
+}
+
+// Delete All Data: every file goes, an unsent draft's too, since no chat is left and the composer goes with the account.
+export async function eraseAttachmentFiles(): Promise<void> {
+  await deleteUnused(listAttachmentFiles(), new Set());
+  const left = listAttachmentFiles().length;
+  if (left > 0) throw new Error(`attachmentFiles: ${left} files could not be deleted`);
 }

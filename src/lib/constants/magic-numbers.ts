@@ -14,6 +14,9 @@ export const QUERY_STALE_TIME_MS = 30_000;
 // DB layer.
 export const EXCERPT_LENGTH = 80;
 export const INITIAL_USER_VERSION = 0;
+// SQLite cannot rebuild its file while a read is under way; a screen's reads are over well within this second.
+export const DB_RECLAIM_TRIES = 20;
+export const DB_RECLAIM_RETRY_MS = 50;
 
 // Web search is on for every new chat row: the globe reads active from the first frame, and it is capability-gated
 // downstream so a model without tools ignores it. Existing chats keep whatever they already had.

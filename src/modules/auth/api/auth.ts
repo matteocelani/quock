@@ -2,6 +2,7 @@ import { User } from "@/gotypes";
 import type { ApiClient } from "@/lib/api/client";
 import { API_ROUTES, CLOUD_BASE_URL } from "@/lib/api/config";
 import { AuthRequiredError } from "@/lib/api/errors";
+import { SIGN_OUT_TIMEOUT_MS } from "@/modules/auth/constants";
 
 // `ollama.com`'s `/api/me` emits PascalCase (`Name`, `Email`, `ID`, `AvatarURL`) — the Go struct lacks json tags — while the app-server build used by the desktop UI emits camelCase. We accept both shapes here so the mobile client works against either backend without a server change.
 interface MeResponse {
@@ -76,6 +77,16 @@ export async function fetchCurrentUser(
   }
 }
 
-export async function signOut(client: ApiClient): Promise<void> {
-  await client.fetch(API_ROUTES.signout, { method: "POST" });
+// Signs the request while the key is still there and hands back its sending, which a server that never answers cannot hold.
+export async function prepareSignOut(client: ApiClient): Promise<() => Promise<void>> {
+  const limit = new AbortController();
+  const send = await client.prepare(API_ROUTES.signout, { method: "POST", signal: limit.signal });
+  return async () => {
+    const timer = setTimeout(() => limit.abort(), SIGN_OUT_TIMEOUT_MS);
+    try {
+      await send();
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 }
