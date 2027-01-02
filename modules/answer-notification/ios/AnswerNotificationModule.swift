@@ -43,6 +43,17 @@ enum AnswerNotificationTaps {
     return queue
   }
 
+  // Nil forgets every chat's.
+  static func forget(_ chatIds: [String]?) {
+    let defaults = UserDefaults.standard
+    let queue = defaults.array(forKey: pendingRepliesKey) as? [[String: String]] ?? []
+    let kept = queue.filter { reply in chatIds.map { !$0.contains(reply[chatIdKey] ?? "") } ?? false }
+    if kept.isEmpty { _ = takeReplies() } else { defaults.set(kept, forKey: pendingRepliesKey) }
+    guard let pending = pendingChatId, chatIds?.contains(pending) ?? true else { return }
+    pendingChatId = nil
+    pendingMessageId = nil
+  }
+
   private static func openReplyWindow() {
     guard replyWindow == .invalid else { return }
     replyWindow = UIApplication.shared.beginBackgroundTask(withName: "quock.reply") { closeReplyWindow() }
@@ -174,6 +185,20 @@ public class AnswerNotificationModule: Module {
     AsyncFunction("takeReplies") { () -> [[String: String]] in
       AnswerNotificationTaps.takeReplies()
     }.runOnQueue(.main)
+
+    // With the chats gone: the banners still listed carry a chat's title and words, and a typed reply waits on disk.
+    AsyncFunction("forgetAnswers") { (chatIds: [String]?) async in
+      let center = UNUserNotificationCenter.current()
+      if let chatIds {
+        let gone = await center.deliveredNotifications().map(\.request).filter { request in
+          (request.content.userInfo[chatIdKey] as? String).map(chatIds.contains) ?? false
+        }
+        center.removeDeliveredNotifications(withIdentifiers: gone.map(\.identifier))
+      } else {
+        center.removeAllDeliveredNotifications()
+      }
+      await MainActor.run { AnswerNotificationTaps.forget(chatIds) }
+    }
   }
 
   private static func post(title: String, body: String, chatId: String, messageId: String?) async throws {

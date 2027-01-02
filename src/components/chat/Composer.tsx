@@ -103,6 +103,7 @@ export const Composer = React.memo(function Composer({
       setText(draftRef.current);
     }
   }, [editingId, editingContent]);
+  const { tray, keptBytes, count, attach, remove, take } = useEditTray({ chatId, editingId, attachments, onAttach, onRemoveAttachment });
   // A send that failed before streaming hands its text back here; a draft typed since stays ahead of it.
   const restoreText = useComposerRestoreStore((st) => (st.pending?.chatId === chatId ? st.pending.text : null));
   const takeRestore = useComposerRestoreStore((st) => st.take);
@@ -112,8 +113,9 @@ export const Composer = React.memo(function Composer({
     if (restored === null) return;
     // Files alone come back from a failed edit.
     if (restored.text !== "") setText((current) => (current.trim().length > 0 ? `${restored.text}\n${current}` : restored.text));
-    restored.attachments?.forEach((file) => onAttach(file, true));
-  }, [chatId, onAttach, restoreText, takeRestore]);
+    const isOfThisEdit = restored.editedId !== undefined && restored.editedId === editingId;
+    restored.attachments?.forEach((file) => (isOfThisEdit ? attach : onAttach)(file, true));
+  }, [attach, chatId, editingId, onAttach, restoreText, takeRestore]);
   useKeptDraft({ draftKey, text, setText, attachments, onAttach, onClearAttachments, isEditing });
   // An edit belongs to its chat: leaving the chat drops it.
   useEffect(() => stopEdit, [chatId, stopEdit]);
@@ -138,7 +140,6 @@ export const Composer = React.memo(function Composer({
   const openPicker = useOverlayStore((s) => s.openModelPicker);
   const openModelPicker = useCallback((): void => openPicker("current"), [openPicker]);
   // Re-validate against the live model so switching to a non-vision model flips already-attached images to invalid.
-  const { tray, keptBytes, count, attach, remove, take } = useEditTray({ chatId, editingId, attachments, onAttach, onRemoveAttachment });
   const validatedAttachments = useMemo<UiAttachment[]>(() => applyVisionGate(tray, hasVision), [tray, hasVision]);
   // A sent turn takes the + panel down with its draft, or the panel would sit over the reply that streams in.
   const handleSent = useCallback((): void => {
@@ -191,8 +192,8 @@ export const Composer = React.memo(function Composer({
     onRemoveAttachment: remove,
     isAttachOpen,
     onToggleAttach: isAttachOpen ? closeAttach : openAttach,
-    panel: IS_MAC_BUILD ? null : (
-      <AttachPanel isOpen={isAttachOpen} onClose={closeAttach} onAttach={attach} currentCount={count} chatId={chatId} isDisabled={isDisabled} />
+    panel: (room): React.ReactNode => IS_MAC_BUILD ? null : (
+      <AttachPanel room={room} isOpen={isAttachOpen} onClose={closeAttach} onAttach={attach} currentCount={count} chatId={chatId} isDisabled={isDisabled} />
     ),
     hasWebSearch,
     isSearchOn: webSearchEnabled,

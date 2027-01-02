@@ -3,7 +3,7 @@
 
 import clsx from "clsx";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { LayoutChangeEvent, Text, View } from "react-native";
+import { LayoutChangeEvent, View } from "react-native";
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -11,6 +11,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Pressable } from "@/components/ui/Pressable";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { useLensDrag, type LensDragEnd } from "@/components/ui/useLensDrag";
 import { useLensLook } from "@/components/ui/useLensLook";
 import { useHaptics } from "@/lib/hooks/useHaptics";
@@ -242,17 +243,17 @@ export function SegmentedControl<T extends string = string>({
               style={{ height: height - inset * 2, paddingHorizontal: SC.optionPaddingX, gap: SC.countGap }}
             >
               {/* Selection is the pill and the label's ink: the weight stays medium in both states. */}
-              <Text
+              <ScaledText
                 numberOfLines={1}
                 maxFontSizeMultiplier={textScaleCap.control}
                 className={clsx("shrink font-sans font-medium text-subhead", isSelected ? "text-foreground" : "text-label-secondary")}
               >
                 {opt.label}
-              </Text>
+              </ScaledText>
               {hasCount ? (
-                <Text numberOfLines={1} maxFontSizeMultiplier={textScaleCap.control} className="font-sans font-medium text-subhead text-label-secondary">
+                <ScaledText numberOfLines={1} maxFontSizeMultiplier={textScaleCap.control} className="font-sans font-medium text-subhead text-label-secondary">
                   {opt.count}
-                </Text>
+                </ScaledText>
               ) : null}
             </View>
           </Pressable>

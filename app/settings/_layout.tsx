@@ -11,6 +11,7 @@ import { useCloseOnEscape } from "@/components/settings/useCloseOnEscape";
 import { useDevice } from "@/lib/device/DeviceProvider";
 import { IS_MAC_BUILD } from "@/lib/device/macBuild";
 import { useThemeColors } from "@/lib/theme/ThemeContext";
+import { useSettingsOpenForLinks } from "@/modules/settings/lib/settingsLink";
 
 // The Mac's Settings are a window of their own, so an address that leads here opens it over the chats.
 export default function SettingsLayout(): React.ReactElement {
@@ -25,6 +26,7 @@ function SettingsStack(): React.ReactElement {
   const isPresented = useIsFormSheetRoute();
   // False for the page drawn ahead behind the chat (usePreloadSettings).
   const isOpen = useIsFocused();
+  useSettingsOpenForLinks(isOpen);
   // Closes the whole route, whichever page is showing inside it.
   const close = useCallback((): void => {
     if (navigation.canGoBack()) navigation.goBack();

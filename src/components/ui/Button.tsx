@@ -3,13 +3,14 @@
 import clsx from "clsx";
 import { type LucideIcon } from "lucide-react-native";
 import React, { useState } from "react";
-import { Text, View, type NativeSyntheticEvent, type TextLayoutEventData, type ViewStyle } from "react-native";
+import { View, type NativeSyntheticEvent, type TextLayoutEventData, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { Pressable } from "@/components/ui/Pressable";
+import { ScaledText } from "@/components/ui/ScaledText";
 import { Spinner } from "@/components/ui/Spinner";
 import type { Size, Tone } from "@/components/ui/vocabulary";
 import { useTextScale } from "@/lib/device/textScale";
@@ -150,7 +151,7 @@ export function Button({
   const labelText = isLabelledLoading ? loadingLabel : children;
   const label =
     typeof labelText === "string" || typeof labelText === "number" ? (
-      <Text
+      <ScaledText
         className={clsx(
           "shrink text-center font-sans font-semibold",
           isDestructive ? "text-destructive" : TEXT_CLASSES[variant],
@@ -160,7 +161,7 @@ export function Button({
         onTextLayout={handleTextLayout}
       >
         {labelText}
-      </Text>
+      </ScaledText>
     ) : (
       labelText
     );

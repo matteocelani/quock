@@ -49,10 +49,10 @@ export function retryFailedToast(onTryAgain: () => void): ToastOptions {
   };
 }
 
-export function editFailedToast(onTryAgain: () => void): ToastOptions {
+export function editFailedToast(onTryAgain: () => void, isBackInComposer = true): ToastOptions {
   return {
     title: "Couldn't send your edit.",
-    description: "Check your connection. Your edit is back in the composer.",
+    description: isBackInComposer ? "Check your connection. Your edit is back in the composer." : "Check your connection, then try again.",
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };
@@ -293,7 +293,7 @@ export function factRefusedToast(reason: FactRefusal): ToastOptions {
 export function deleteAllDataFailedToast(onTryAgain: () => void): ToastOptions {
   return {
     title: "Couldn't delete all data.",
-    description: "Check your connection, then try again.",
+    description: `Some of it may still be on this ${deviceNoun()}.`,
     tone: "error",
     action: tryAgainAction(onTryAgain),
   };

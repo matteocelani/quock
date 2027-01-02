@@ -9,8 +9,10 @@ import { useRevokeAiConsent } from "@/modules/settings/hooks/useRevokeAiConsent"
 const mockSignOut = jest.fn(() => Promise.resolve());
 const mockEraseOwnSignIn = jest.fn(() => Promise.resolve());
 jest.mock("@/lib/contexts/DbContext", () => ({
-  useDb: (): object => ({ memory: { clearAllDevice: () => Promise.resolve() } }),
+  useDb: (): object => ({ memory: { clearAllDevice: () => Promise.resolve() }, chats: { reclaimSpace: () => Promise.resolve() } }),
 }));
+jest.mock("expo-image", () => ({ Image: { clearDiskCache: (): Promise<boolean> => Promise.resolve(true) } }));
+jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
 jest.mock("@/lib/hooks/useToast", () => ({ useToast: (): jest.Mock => jest.fn() }));
 jest.mock("@/modules/chat/hooks/useDeviceStorage", () => ({
   useDeleteDeviceData: (): object => ({ clearDeviceData: () => Promise.resolve() }),

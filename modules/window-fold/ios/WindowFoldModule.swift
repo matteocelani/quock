@@ -74,6 +74,7 @@ final class WindowFold {
     let view = WindowFoldView(frame: window.bounds)
     view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     window.insertSubview(view, at: 0)
+    ScrollToTopGuard.attach(to: window)
     return true
   }
 

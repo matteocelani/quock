@@ -71,6 +71,15 @@ export function clearKeypairInFlight(): void {
   keypairInFlight = null;
 }
 
+// Throws when the seed is still there: the next launch would sign the same account back in.
+export async function eraseKeypairSeed(): Promise<void> {
+  await SecureStore.deleteItemAsync(KEYPAIR_SEED_STORE_KEY);
+  // Read back, because on iOS expo-secure-store drops the keychain's answer to a delete.
+  if ((await SecureStore.getItemAsync(KEYPAIR_SEED_STORE_KEY)) !== null) {
+    throw new Error("eraseKeypairSeed: the keychain kept the seed");
+  }
+}
+
 async function loadOrCreateKeypairUncached(): Promise<Keypair> {
   ensurePrng();
 

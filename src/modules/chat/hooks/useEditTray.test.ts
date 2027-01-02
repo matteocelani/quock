@@ -98,6 +98,19 @@ it("takes the files of a sent edit out for good, and those of a failed one out o
   expect(idsOf(now().tray.tray)).toEqual(["draft"]);
 });
 
+it("keeps the files of a failed edit that is open again, and gives them to the draft when it is stopped", () => {
+  const { now, edit } = renderTray(["draft"]);
+  edit(B);
+  act(() => void now().tray.attach(file("added")));
+  act(() => void now().tray.take(new Set(["added"])));
+  edit(null);
+  edit(B);
+  act(() => expect(now().tray.attach(file("added"), true)).toBe(true));
+  expect(idsOf(now().tray.tray)).toEqual(["added"]);
+  edit(null);
+  expect(idsOf(now().tray.tray)).toEqual(["draft", "added"]);
+});
+
 it("gives the draft a picture that arrives once its edit is over, whatever is edited by then", () => {
   const { now, edit } = renderTray(["draft"]);
   edit(B);

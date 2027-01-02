@@ -1,5 +1,5 @@
 import { __deriveKeypairFromSeedForTest, type Keypair } from "@/lib/crypto/keypair";
-import { fetchCurrentUser, signOut } from "@/modules/auth/api/auth";
+import { fetchCurrentUser, prepareSignOut } from "@/modules/auth/api/auth";
 import { ApiClient } from "@/lib/api/client";
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
@@ -85,18 +85,20 @@ describe("auth API", () => {
     });
   });
 
-  it("signOut POSTs to /api/signout", async () => {
+  it("prepareSignOut signs at once and POSTs to /api/signout only when told", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await signOut(makeClient());
+    const send = await prepareSignOut(makeClient());
+    expect(fetchMock).not.toHaveBeenCalled();
+    await send();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/^https:\/\/example\.com\/api\/signout\?ts=\d+$/);
     expect(init?.method).toBe("POST");
   });
 
-  it("signOut propagates errors as CloudAPIError", async () => {
+  it("prepareSignOut propagates errors as CloudAPIError", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(503, { error: "down" }));
-    await expect(signOut(makeClient())).rejects.toMatchObject({
+    await expect((await prepareSignOut(makeClient()))()).rejects.toMatchObject({
       name: "CloudAPIError",
       status: 503,
     });

@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { MessageRepository } from "@/lib/db/messageRepository";
+import { isSaidOnReply } from "@/lib/api/errors";
 import { pretendMac } from "@/lib/device/testMac";
 import { queryKeys } from "@/lib/hooks/queryKeys";
 import { ollamaClient } from "@/lib/ollama/client";
@@ -74,7 +75,9 @@ describe("runStream with the Mac's Ollama", () => {
 
   it("fails when Ollama goes away before the first word", async () => {
     answer("");
-    await expect(run()).rejects.toMatchObject({ reason: "stopped" });
+    const failure: unknown = await run().catch((err: unknown) => err);
+    expect(failure).toMatchObject({ reason: "stopped" });
+    expect(isSaidOnReply(failure)).toBe(true);
     expect(update.mock.lastCall?.[1]).toMatchObject({ status: "error", errorCode: "ollamaStopped" });
   });
 

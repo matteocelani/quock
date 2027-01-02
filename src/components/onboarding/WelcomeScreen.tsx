@@ -104,7 +104,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps): React.React
             </Animated.View>
           </Tile>
         </Animated.View>
-        <Animated.View style={headlineStyle} className="items-center" accessible accessibilityRole="header">
+        <Animated.View style={headlineStyle} className="items-center" accessible accessibilityRole="header" accessibilityLabel={`Your AI, on Ollama Cloud or on this ${deviceNoun()}.`}>
           <Text variant="largeTitle" weight="bold" cap="largeTitle" className="text-center" style={HEADLINE_TRACKING}>
             Your AI,
           </Text>

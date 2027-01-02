@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import React from "react";
+import { ScrollView } from "react-native";
 import { AttachPanel } from "@/components/chat/AttachSheet";
 import { attachLimitToast } from "@/lib/hooks/toastCatalog";
 import type { ToastOptions } from "@/lib/stores/toast.store";
@@ -21,6 +22,8 @@ jest.mock("lucide-react-native/icons/info", () => "Info");
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("expo-file-system", () => jest.requireActual("@/modules/chat/lib/testFileSystem"));
 jest.mock("@/components/ui/GlassOrb", () => ({ GlassOrb: "GlassOrb" }));
+jest.mock("@/components/ui/Icon", () => ({ Icon: "Icon" }));
+jest.mock("@/components/ui/Text", () => ({ Text: "Text" }));
 jest.mock("@/components/chat/AttachSheetRows", () => ({ AttachTile: "AttachTile", ThinkingRow: "ThinkingRow" }));
 jest.mock("@/lib/device/DeviceProvider", () => ({
   useDevice: (): object => ({ regions: { sheet: { height: 800 } } }),
@@ -80,6 +83,15 @@ describe("AttachPanel", () => {
     });
     expect(mockToast.mock.calls).toEqual([[attachLimitToast("images", ATTACHMENT_SELECTION_LIMIT)]]);
     expect([...disk.keys()]).toEqual(uris.slice(0, kept));
+  });
+
+  it("keeps within the room a tall composer leaves it, and scrolls there", () => {
+    render(
+      <AttachPanel isOpen onClose={jest.fn()} onAttach={jest.fn()} currentCount={8} chatId={asChatId("chat")} room={120} />,
+    );
+    const list = screen.UNSAFE_getByType(ScrollView);
+    expect(list.props.style).toEqual({ maxHeight: 120 });
+    expect(list.props.scrollEnabled).not.toBe(false);
   });
 
   it("names Apple Intelligence as people know it beside Thinking", () => {

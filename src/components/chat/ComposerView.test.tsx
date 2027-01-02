@@ -59,7 +59,7 @@ function Composer({ isDropTarget }: { isDropTarget: boolean }): React.ReactEleme
       onRemoveAttachment={noop}
       isAttachOpen={false}
       onToggleAttach={noop}
-      panel={null}
+      panel={(): null => null}
       hasWebSearch={false}
       isSearchOn={false}
       onToggleSearch={noop}

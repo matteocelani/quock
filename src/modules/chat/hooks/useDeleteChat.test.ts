@@ -17,6 +17,11 @@ jest.mock("@/lib/contexts/DbContext", () => ({
   useDb: (): object => ({ chats: mockChats, attachments: { listFiles: jest.fn().mockResolvedValue([]) } }),
 }));
 
+const mockForgetAnswers = jest.fn();
+jest.mock("@/lib/notifications/answerNotification", () => ({
+  forgetAnswers: async (...args: unknown[]): Promise<void> => void mockForgetAnswers(...args),
+}));
+
 const DELETED = asChatId("chat-1");
 const KEPT = asChatId("chat-2");
 
@@ -57,5 +62,24 @@ describe("deleting chats whose reply is under way", () => {
     const replies = startReplies();
     await clear();
     expect(replies.every((reply) => reply.signal.aborted)).toBe(true);
+  });
+});
+
+describe("the banners of deleted chats", () => {
+  beforeEach(() => mockForgetAnswers.mockClear());
+
+  it("go for the chats that went, not for one that stayed or another account's", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockChats.list.mockResolvedValueOnce([{ id: DELETED }, { id: KEPT }]);
+    mockChats.delete.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("disk full"));
+    const { result } = renderHook(() => useClearAllChats(), { wrapper });
+    await act(() => expect(result.current.clearAll()).rejects.toThrow("1 of 5"));
+    expect(mockForgetAnswers.mock.calls).toEqual([[[DELETED]]]);
+  });
+
+  it("all go when every account's chats do", async () => {
+    const { result } = renderHook(() => useDeleteDeviceData(), { wrapper });
+    await act(() => result.current.clearDeviceData());
+    expect(mockForgetAnswers.mock.calls).toEqual([[]]);
   });
 });
