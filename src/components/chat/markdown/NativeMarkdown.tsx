@@ -38,13 +38,12 @@ function shareHref(href: string, toast: (options: ToastOptions) => void): void {
 
 interface SelectableSegmentProps {
   blocks: SelectableBlock[];
-  // Under a code block or a table: TextKit gives no space over its own first line.
-  isUnderBlock?: boolean;
+  isReplyTop: boolean;
   // Its first height has come back.
   onMeasured?: () => void;
 }
 
-function SelectableSegment({ blocks, isUnderBlock = false, onMeasured }: SelectableSegmentProps): React.ReactElement | null {
+function SelectableSegment({ blocks, isReplyTop, onMeasured }: SelectableSegmentProps): React.ReactElement | null {
   const colors = useThemeColors();
   const selection = useSelectionActions();
   const replyMenu = useContext(ReplyMenuContext);
@@ -98,8 +97,8 @@ function SelectableSegment({ blocks, isUnderBlock = false, onMeasured }: Selecta
         height: Math.max(height, 1),
         opacity: height > 0 ? 1 : 0,
         marginBottom: grow(nativeText.blockGap, scale),
-        // The Mac sets a heading that opens the reply at its very top, streamed and landed alike.
-        marginTop: blocks[0]?.style.startsWith("heading") === true && (!IS_MAC_BUILD || isUnderBlock) ? grow(nativeText.headingTop, scale) : 0,
+        // TextKit gives no space over its own first line. The Mac wants none over a heading that opens the reply.
+        marginTop: blocks[0]?.style.startsWith("heading") === true && !(IS_MAC_BUILD && isReplyTop) ? grow(nativeText.headingTop, scale) : 0,
       }}
       onMenuAction={handleMenuAction}
       onLinkPress={(event): void => openHref(event.nativeEvent.href, toast)}
@@ -147,7 +146,7 @@ function renderSegments(
         <SelectableSegment
           key={`t${segment.start}`}
           blocks={segment.blocks}
-          isUnderBlock={segment.start > 0}
+          isReplyTop={!isQuoted && segment.start === 0}
           {...(props.onMeasured !== undefined ? { onMeasured: props.onMeasured } : {})}
         />,
         segment.start,

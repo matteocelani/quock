@@ -75,6 +75,8 @@ const MAC_NATIVE_TEXT = {
 // Mirrors the Markdown tiers so UITextView sets the same sizes, leading and gaps as the React tree.
 export const nativeText = forMac({
   codeFontSize: 15,
+  // The first face of `font-mono`, which the React tree draws code in.
+  codeFontFamily: "Menlo",
   blockGap: NATIVE_BLOCK_GAP,
   headingTop: NATIVE_HEADING_TOP,
   listGap: 4,
@@ -175,6 +177,7 @@ export const nativeText = forMac({
   },
 } as const satisfies {
   codeFontSize: number;
+  codeFontFamily: string;
   blockGap: number;
   headingTop: number;
   listGap: number;
