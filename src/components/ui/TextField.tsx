@@ -226,6 +226,7 @@ export function TextField({
 
   // No explicit `height` — RN auto-sizes the multiline TextInput between minHeight and maxHeight; past maxHeight it scrolls internally. Manual contentSize tracking jittered on iOS Fabric, so the platform owns the layout.
   const oneLineHeight = lineHeight + paddingY * 2;
+  const minHeight = settledLineHeight + paddingY * 2;
   const maxHeight = maxLines * lineHeight + paddingY * 2;
   // Pin to one line while empty: iOS Fabric keeps a stale multi-line contentSize for a frame after a programmatic
   // clear (e.g. on send), flashing the box to two lines. Deriving from value (not contentSize) avoids the jitter.
@@ -266,7 +267,7 @@ export function TextField({
           paddingTop: paddingY,
           paddingBottom: paddingY,
           textAlignVertical: "top",
-          minHeight: settledLineHeight + paddingY * 2,
+          minHeight,
           maxHeight,
           ...(isEmpty ? { height: oneLineHeight } : null),
         },
